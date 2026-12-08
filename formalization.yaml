@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# DRAFT — not submitted. Fill in repository/commit once Sven taps the Palomar
+# submission, and update sorry_count/axioms from the actual build output.
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 30: Erdős–Turán upper bound h(N) ≤ √N + O(N^{1/4})"
+  description: >-
+    Lean 4 formalization of the classical Erdős–Turán (1941) upper bound for
+    the maximum size h(N) of a Sidon set in {1, …, N}, in its asymptotic form
+    ∃ C, ∀ᶠ N, h(N) ≤ √N + C·N^{1/4}. Proved via Lindström's (1969) sharp
+    bound h(N) ≤ √N + N^{1/4} + 1 (take C = 2, using 1 ≤ N^{1/4} for N ≥ 1).
+    This is a formalization of a known classical result, not a new theorem.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B75"]
+
+sources:
+  - title: "On a problem of Sidon in additive number theory, and on some related problems"
+    authors:
+      - "Paul Erdős"
+      - "Pál Turán"
+    id: "ErTu41"
+    type: "article"
+    location: "J. London Math. Soc. 16 (1941), 212–215"
+    relationship: "formalizes"
+    note: "Proved h(N) ≤ N^{1/2} + O(N^{1/4}). The formalization proves the same bound in the ∃ C asymptotic form stated in formal-conjectures."
+    author_endorsement: "n/a"
+  - title: "An inequality for B₂-sequences"
+    authors:
+      - "Bernt Lindström"
+    id: "Li69"
+    type: "article"
+    location: "J. Combinatorial Theory 6 (1969), 211–212"
+    relationship: "formalizes"
+    note: >-
+      Source of the sharp bound h(N) ≤ N^{1/2} + N^{1/4} + 1 that this package
+      proves as its intermediate lemma. That bound itself is already
+      registered as PALOMAR-2026-11-29-000061 and is NOT re-registered here;
+      this entry's new claim is only the ∃ C asymptotic variant.
+    author_endorsement: "n/a"
+  - title: "A theorem in finite projective geometry and some applications to number theory"
+    authors:
+      - "James Singer"
+    id: "Si38"
+    type: "article"
+    location: "Trans. Amer. Math. Soc. 43 (1938), 377–385"
+    relationship: "background"
+    note: "Singer's lower bound h(N) ≥ (1 − o(1)) N^{1/2} is NOT formalized here; it is the second burner target for this problem, pending perfect difference sets."
+    author_endorsement: "n/a"
+  - title: "Erdős Problem 30"
+    authors:
+      - "Thomas Bloom"
+    id: "https://www.erdosproblems.com/30"
+    type: "web page"
+    location: "https://www.erdosproblems.com/30"
+    relationship: "background"
+    note: "Problem statement; the open question h(N) = N^{1/2} + O_ε(N^ε) is not resolved here."
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures"
+    relationship: "builds-on"
+    note: >-
+      The definitions IsSidon and Finset.maxSidonSubsetCard and the lemma
+      Finset.le_maxSidonSubsetCard_iff are copied verbatim from
+      FormalConjecturesForMathlib/Combinatorics/Basic.lean (Apache-2.0),
+      where the statement erdos_30.variants.erdos_turan is recorded as a
+      sorry. The Lindström counting proof is adapted from the registered
+      Palomar entry PALOMAR-2026-11-29-000061
+      (aimer-qz/erdos-406-lean4-certified, Erdos30.lean, Apache-2.0),
+      re-targeted from that entry's sSup-based h to the formal-conjectures
+      maxSidonSubsetCard API.
+  - id: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-29-000061&version=1"
+    relationship: "builds-on"
+    note: >-
+      Registered proof of the Lindström bound h(N) ≤ √N + N^{1/4} + 1 whose
+      Lean argument this package adapts. This entry does not duplicate that
+      registration: it proves the distinct ∃ C asymptotic variant.
+
+status:
+  scope: >-
+    Formalized: the Erdős–Turán upper bound in asymptotic form
+    ∃ C, ∀ᶠ N, h(N) ≤ √N + C·N^{1/4} (C = 2), via the Lindström bound.
+    Not formalized: Singer's lower bound h(N) ≥ (1 − o(1)) N^{1/2}
+    (needs perfect difference sets, not in Mathlib); the open problem
+    h(N) = N^{1/2} + O_ε(N^ε); the Balogh–Füredi–Roy / O'Bryant /
+    Carter–Hunter–O'Bryant refinements of the constant.
+  sorry_count: TBD — update from the build (goal: 0)
+  sorry_in_definitions: 0
+  axioms: TBD — update from `#print axioms` (goal: only propext, Quot.sound, Classical.choice)
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Muse Spark"]
+      framework: "n/a"
+      tool_setup: "AI assistant used to draft and repair Lean proofs, checked with Lean and Lake"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "not tracked"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: >-
+    The mathematical argument is classical (Lindström 1969). The Lean proof
+    is adapted from the registered Palomar entry PALOMAR-2026-11-29-000061
+    (see related_formalizations) and re-targeted to the formal-conjectures
+    API. The human author chose the statements and audited them against the
+    sources.
