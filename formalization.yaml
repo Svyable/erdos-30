@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# DRAFT — not submitted. Fill in repository/commit once Sven taps the Palomar
-# submission, and update sorry_count/axioms from the actual build output.
+# DRAFT — not submitted. Build green locally Dec 8 (lake build exit 0;
+# Erdos30.sidon_card_le_lindstrom, Erdos30.lindstrom, Erdos30.erdos_turan
+# all standard axioms only). Fill in repository/commit once Sven taps the
+# Palomar submission.
 version: "v0.4"
 
 project:
@@ -92,9 +94,9 @@ status:
     (needs perfect difference sets, not in Mathlib); the open problem
     h(N) = N^{1/2} + O_ε(N^ε); the Balogh–Füredi–Roy / O'Bryant /
     Carter–Hunter–O'Bryant refinements of the constant.
-  sorry_count: TBD — update from the build (goal: 0)
+  sorry_count: 0
   sorry_in_definitions: 0
-  axioms: TBD — update from `#print axioms` (goal: only propext, Quot.sound, Classical.choice)
+  axioms: []
 
 automation:
   methods:

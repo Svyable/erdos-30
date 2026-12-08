@@ -27,7 +27,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Finset.Powerset
-public import Mathlib.Data.Real.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Interval.Finset.Nat
 
 @[expose] public section
@@ -52,6 +52,11 @@ theorem IsSidon.subset {A B : Set α} (hB : IsSidon B) (hAB : A ⊆ B) : IsSidon
 end Set
 
 namespace Finset
+
+instance (A : Finset α) [DecidableEq α] : Decidable (IsSidon (A : Set α)) := by
+  refine decidable_of_iff (∀ᵉ (i₁ ∈ A) (j₁ ∈ A) (i₂ ∈ A) (j₂ ∈ A),
+    i₁ + i₂ = j₁ + j₂ → (i₁ = j₁ ∧ i₂ = j₂) ∨ (i₁ = j₂ ∧ i₂ = j₁)) ?_
+  rfl
 
 /-- The maximum size of a Sidon set in the supplied `Finset`.
 Vendored from `FormalConjecturesForMathlib/Combinatorics/Basic.lean`. -/
