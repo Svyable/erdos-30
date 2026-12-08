@@ -1,0 +1,43 @@
+name: Verify Lean proof
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Build
+        run: |
+          lake exe cache get
+          lake build
+      - name: Audit sorries and axioms
+        run: |
+          set -o pipefail
+          lake env lean Erdos30.lean | tee axioms.txt
+          lake env lean Solution.lean | tee -a axioms.txt
+          if grep -q "declaration uses 'sorry'" axioms.txt; then
+            echo "SORRY found in Solution path"; exit 1
+          fi
+          python3 - <<'PY'
+          import re, pathlib
+          s = pathlib.Path('axioms.txt').read_text()
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
+          assert groups, "no #print axioms output found"
+          for group in groups:
+              assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
+          print("axioms OK:", groups)
+          PY
