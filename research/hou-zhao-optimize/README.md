@@ -66,6 +66,7 @@ Their certificate: $R=8$, $m=32$, $L=4$, $\gamma_0 = \sqrt{ab} =
 | joint opt, $m{=}64, L{=}6, R{=}8$ | 0.9429206364 |
 | joint opt, $m{=}64, L{=}8, R{=}8$ | 0.9429206364 |
 | joint opt, $m{=}96, L{=}6, R{=}8$ | 0.9428591471 |
+| joint opt, $m{=}128, L{=}6, R{=}8$ | 0.9428373792 |
 
 Findings:
 - Joint optimization beats the greedy continuation by $2.5\times10^{-4}$
@@ -86,9 +87,11 @@ Findings:
 | `certs/cert_m48_L6_R8.json` | 0.943005439704227 | < 0.94301 |
 | `certs/cert_m64_L6_R8.json` | 0.942920636453995 | < 0.94293 |
 | `certs/cert_m96_L6_R8.json` | 0.942859147075093 | < 0.94287 |
+| `certs/cert_m128_L6_R8.json` | 0.942837379248193 | < 0.94284 |
 
-A further run at $m{=}128$ was in progress when this was written; if it
-certifies below 0.942859, it will be added to this branch.
+Further grids ($m{=}192$, …) would gain only ~$10^{-5}$ each by the
+$1/m^2$ trend, at ~$8\times$ the compute per step; $m{=}128$ is the
+stopping point for this track.
 
 Verify any certificate with (Python 3.9+, stdlib only, from the repo root):
 
