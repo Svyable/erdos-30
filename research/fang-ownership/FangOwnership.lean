@@ -35,7 +35,12 @@ def collisions (A : List Nat) (N : Nat) : Nat :=
 
 theorem signed_multiplicity_identity (r : Nat) :
     (1 : Int) - Int.ofNat r = Int.ofNat (1-r) - Int.ofNat (r-1) := by
-  omega
+  cases r with
+  | zero => decide
+  | succ r =>
+    rw [show 1 - (r+1) = 0 by omega, show (r+1)-1 = r by omega]
+    change (1 : Int) - (Int.ofNat r + 1) = 0 - Int.ofNat r
+    omega
 
 theorem progression_free : apFree marks = true := by decide
 
@@ -50,9 +55,42 @@ theorem exact_defects :
     missing marks 19 = 65 ∧ excess marks 19 = 65 ∧
     signed marks 19 = 0 ∧ collisions marks 57 = 12 := by decide
 
+/-- The averaged block-law support member is not Sidon even though its
+signed triangular deficit vanishes and it has no nontrivial AP. -/
+def DifferenceUnique (A : List Nat) : Prop :=
+  ∀ d : Nat, 0 < d → owners A d ≤ 1
+
+theorem not_difference_unique : ¬ DifferenceUnique marks := by
+  intro h
+  have h3 := h 3 (by decide)
+  rw [repeated_gap] at h3
+  omega
+
+theorem signed_zero_does_not_imply_unique :
+    signed marks 19 = 0 ∧ apFree marks = true ∧ ¬ DifferenceUnique marks :=
+  ⟨exact_defects.2.2.1, progression_free, not_difference_unique⟩
+
+/-- Within-zone ownership at a specified difference. -/
+def zoneOwners (A : List Nat) (lo hi d : Nat) : Nat :=
+  owners (A.filter (fun a => decide (lo ≤ a ∧ a ≤ hi))) d
+
+theorem cross_zone_gap_three :
+    zoneOwners marks 1 19 3 = 1 ∧
+    zoneOwners marks 20 38 3 = 1 ∧
+    zoneOwners marks 39 57 3 = 1 := by decide
+
+/-- The exact rational fourth-power threshold, with denominators cleared:
+(3^(3/4)/4)^4 * (2*sqrt(2)/3)^4 = 1/12.
+This checks the arithmetic only, not Fang's analytic inequality. -/
+theorem threshold_arithmetic : 12 * 27 * 64 = (256 : Nat) * 81 := by decide
+
 #print axioms signed_multiplicity_identity
 #print axioms progression_free
 #print axioms repeated_gap
 #print axioms ownership_witness
 #print axioms exact_defects
+#print axioms not_difference_unique
+#print axioms signed_zero_does_not_imply_unique
+#print axioms cross_zone_gap_three
+#print axioms threshold_arithmetic
 end FangOwnership
