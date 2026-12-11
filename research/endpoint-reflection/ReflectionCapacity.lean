@@ -61,7 +61,7 @@ theorem diagonal_plus_offDiagonal {α β : Type*} [DecidableEq α] [DecidableEq 
       subst x
       subst y
       simp [equalImagePairs, ha]
-  have h := Finset.filter_card_add_filter_neg_card_eq_card
+  have h := Finset.card_filter_add_card_filter_not
     (s := equalImagePairs f T) (fun p : α × α => p.1 = p.2)
   rw [hdiag, Finset.card_image_of_injOn hinj] at h
   exact h.symm
