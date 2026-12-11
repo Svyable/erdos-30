@@ -22,6 +22,13 @@ def audit(a, lo, hi):
         tail={q for q in collisions if q[1]-q[0]>=hi-lo-H}
         head={q for q in collisions if q[1]-q[0]<=H}
         assert {flip(q) for q in tail} <= head
+    for H in range((hi-lo+1)//2):
+        tail = {flip(q) for q in collisions if q[1]-q[0] >= hi-lo-H}
+        rectangles = {(x,c,b,e) for x,c in combinations(a,2)
+                      for b,e in combinations(a,2)
+                      if c<=lo+H and b>=hi-H and c-x==e-b
+                      and c-lo+hi-e<=H}
+        assert tail == rectangles
     assert len(collisions) == 2*len(rect)+len(ap)
     assert len(collisions) <= 2*len(short)
     assert bool(collisions)==bool(short)
