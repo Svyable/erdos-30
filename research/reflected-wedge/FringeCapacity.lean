@@ -22,8 +22,10 @@ theorem singleton_slack_injective {B : Int → Prop} {L U : Int}
   change (x,u,v) ∈ T at ht
   change (y,a,b) ∈ T at hs
   change (U-L)-(v-u) = (U-L)-(b-a) at he
-  obtain ⟨_,hu,hv,_,_,huv,_,_,huniq⟩ := hT (x,u,v) ht
-  obtain ⟨hy,ha,hb,hya,hyb,hab,hyl,hyr,_⟩ := hT (y,a,b) hs
+  have hx₀ : SingletonCenter B L U x u v := hT (x,u,v) ht
+  have hy₀ : SingletonCenter B L U y a b := hT (y,a,b) hs
+  obtain ⟨_,hu,hv,_,_,huv,_,_,huniq⟩ := hx₀
+  obtain ⟨hy,ha,hb,hya,hyb,hab,hyl,hyr,_⟩ := hy₀
   obtain ⟨h1,h2⟩ := hB hu hv ha hb huv hab (by omega)
   subst a
   subst b
