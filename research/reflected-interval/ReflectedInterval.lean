@@ -6,7 +6,7 @@ open scoped BigOperators
 
 namespace SidonReflectedInterval
 
-def prefix (M : Finset ℤ) (j : ℤ) : ℤ :=
+def prefixCount (M : Finset ℤ) (j : ℤ) : ℤ :=
   ((M.filter (fun z => z ≤ j)).card : ℤ)
 
 def clip (N j : ℤ) : ℤ := max 0 (min N j)
@@ -28,11 +28,11 @@ private theorem clipped_iff {N j z : ℤ} (hz0 : 1 ≤ z) (hzN : z ≤ N) :
   unfold clip
   omega
 
-/-- The number of marks in a clipped translated interval is a prefix difference. -/
+/-- The number of marks in a clipped translated interval is a prefixCount difference. -/
 theorem card_translated (M : Finset ℤ) {N u v e : ℤ}
     (hM : ∀ z ∈ M, 1 ≤ z ∧ z ≤ N) (huv : u ≤ v) :
     ((M.filter (fun z => u + e < z ∧ z ≤ v + e)).card : ℤ) =
-      prefix M (clip N (v + e)) - prefix M (clip N (u + e)) := by
+      prefixCount M (clip N (v + e)) - prefixCount M (clip N (u + e)) := by
   classical
   have heq :
       M.filter (fun z => u + e < z ∧ z ≤ v + e) =
@@ -63,14 +63,14 @@ theorem card_translated (M : Finset ℤ) {N u v e : ℤ}
   have hc := Finset.card_filter_add_card_filter_not
     (s := M.filter (fun z => z ≤ clip N (v + e))) (fun z => z ≤ clip N (u + e))
   rw [heq', ← heq] at hc
-  unfold prefix
+  unfold prefixCount
   omega
 
 /-- Discrepancy bound for a single translated reflection interval. -/
 theorem translated_discrepancy (M : Finset ℤ) {N u v e D : ℤ}
     (hM : ∀ z ∈ M, 1 ≤ z ∧ z ≤ N)
     (hu : 0 ≤ u) (hv : v ≤ N) (huv : u ≤ v)
-    (hD : ∀ j, 0 ≤ j → j ≤ N → |N * prefix M j - (M.card : ℤ) * j| ≤ D) :
+    (hD : ∀ j, 0 ≤ j → j ≤ N → |N * prefixCount M j - (M.card : ℤ) * j| ≤ D) :
     |N * ((M.filter (fun z => u + e < z ∧ z ≤ v + e)).card : ℤ) -
         (M.card : ℤ) * (v - u)| ≤ 2 * D + (M.card : ℤ) * |e| := by
   rw [card_translated M hM huv]
@@ -107,7 +107,7 @@ private theorem abs_sum_le_budget {α : Type*} (S : Finset α) (f : α → ℤ) 
 theorem reflected_interval_discrepancy (L M R : Finset ℤ) {N a b D S : ℤ}
     (ha : 1 ≤ a) (hb : b ≤ N) (hab : a ≤ b)
     (hM : ∀ z ∈ M, 1 ≤ z ∧ z ≤ N)
-    (hD : ∀ j, 0 ≤ j → j ≤ N → |N * prefix M j - (M.card : ℤ) * j| ≤ D)
+    (hD : ∀ j, 0 ≤ j → j ≤ N → |N * prefixCount M j - (M.card : ℤ) * j| ≤ D)
     (hS : ∀ l ∈ L, ∀ r ∈ R, |l + r - (N + 1)| ≤ S) :
     |N * reflectedCount L M R a b -
         ((L.card : ℤ) * (R.card : ℤ)) * ((M.card : ℤ) * (b - a + 1))| ≤
