@@ -127,7 +127,18 @@ It tests T=1..96, h=0..2T+2; envelope for 1<=Q<=floor(T/6).
 
 Lean command (pinned mathlib checkout):
 lake env lean -DwarningAsError=true research/fang-owner-mask/ExactTentGap.lean
-The file prints transitive axioms. Until exit 0 and a standard-only
-axiom audit, mark its three theorem declarations unverified.
+The direct standalone invocation used the pinned Mathlib cache and pinned
+Lean executable with `-DwarningAsError=true` (equivalent warning policy;
+this research file is not a Lake default target). First run exited 1:
+deprecated import and unused hypothesis. All three axiom reports were
+standard-only. Repaired both diagnostics, reran the exact changed file:
+exit 0, no diagnostics, and the following axiom audit:
 
-Local replay: process exited; no certification claimed without recorded successful exit and axioms.
+    'ExactTentGap.correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'ExactTentGap.moment_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'ExactTentGap.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+These three scalar lemmas are Lean-checked under their explicit premises.
+No Lake full build or independent kernel replay was run. The discrete sum
+identity, Sidon convolution bridge, initial-window criterion and uniform
+moment/count existence premises are not yet formalized end-to-end.

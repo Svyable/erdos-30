@@ -1,4 +1,4 @@
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
@@ -39,7 +39,7 @@ theorem correction (p z e d : ℝ)
     nlinarith only [hd, hm, hp1, hp3]
 
 theorem moment_factor (p M : ℝ)
-    (hp : 0 ≤ p) (hp1 : p ≤ 1)
+    (hp1 : p ≤ 1)
     (hM : M ≤ 1/12+p/400) :
     (1-p/8)*M ≤ 1/12 - 19*p/2400 := by
   have h := mul_le_mul_of_nonneg_left hM (show 0 ≤ 1-p/8 by linarith)
