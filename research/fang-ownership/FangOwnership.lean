@@ -1,9 +1,11 @@
-import Init
-import Std.Tactic.Omega
+import Lean
 
 /-! Finite stress test of endpoint ownership against a support member
 of Fang's averaged-difference block law (Hexagon 2612.01079v1).
 This does not prove the asymptotic paper or a Sidon bound. -/
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
+
 namespace FangOwnership
 
 def marks : List Nat := [8,11,16,23,26,32,42,45,54]
