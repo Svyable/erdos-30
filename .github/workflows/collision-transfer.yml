@@ -33,7 +33,9 @@ jobs:
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
           for short in ('flip_injective', 'flip_preserves_ownership', 'flip_valid',
                         'flip_exchanges_crossing', 'flip_fixed_of_ap', 'long_to_short',
-                        'gap_sum_span', 'tail_to_head', 'half_window_iff'):
+                        'gap_sum_span', 'tail_to_head', 'half_window_iff',
+                        'tail_collision_iff_endpoint_rectangle',
+                        'tail_collision_requires_shared_endpoint_gap'):
               name = 'SidonCollisionTransfer.' + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
               if m:
