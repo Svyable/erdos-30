@@ -113,4 +113,116 @@ theorem rectangle_start_unique {B S : Int → Prop} (hB : UniquePositiveDifferen
 #print axioms rectangle_transpose
 #print axioms rectangle_start_unique
 
+/-- A displacement-graph edge is realized by two starts in one ledger. -/
+def RectEdge (B S : Int → Prop) (d e : Int) : Prop :=
+  0 < e ∧ ∃ s, HasWedge B S d s ∧ HasWedge B S d (s + e)
+
+/-- The two-start map to its displacement is an exact bijection, presented
+as existence and uniqueness of the starting slot, with no finiteness
+or saturation hypotheses. -/
+theorem edge_iff_unique_start {B S : Int → Prop} (hB : UniquePositiveDifferences B)
+    {d e : Int} :
+    RectEdge B S d e ↔
+      0 < e ∧ ∃ s, HasWedge B S d s ∧ HasWedge B S d (s + e) ∧
+        ∀ t, HasWedge B S d t → HasWedge B S d (t + e) → t = s := by
+  constructor
+  · rintro ⟨he, s, hs, hse⟩
+    exact ⟨he, s, hs, hse, fun t ht hte =>
+      rectangle_start_unique hB he ht hte hs hse⟩
+  · rintro ⟨he, s, hs, hse, _⟩
+    exact ⟨he, s, hs, hse⟩
+
+theorem edge_symm {B S : Int → Prop} (hB : UniquePositiveDifferences B)
+    {d e : Int} (h : RectEdge B S d e) : RectEdge B S e d := by
+  obtain ⟨he, s, hs, hse⟩ := h
+  have hcopy := hs
+  obtain ⟨_, _, x, u, v, _, _, _, _, _, huv, hxu, hxv⟩ := hcopy
+  have hd : 0 < d := by omega
+  obtain ⟨_, h₁, h₂⟩ := rectangle_transpose hB he hs hse
+  exact ⟨hd, s, h₁, h₂⟩
+
+theorem edge_irrefl {B S : Int → Prop} (hB : UniquePositiveDifferences B)
+    {d : Int} : ¬ RectEdge B S d d := by
+  rintro ⟨hd, s, hs, hsd⟩
+  exact (rectangle_transpose hB hd hs hsd).1 rfl
+
+/-- Each neighbor consumes its own actual middle difference, lies below
+the residual width, and avoids every endpoint-owned difference. -/
+theorem edge_masked_capacity {A B S : Int → Prop} (hA : UniquePositiveDifferences A)
+    (hsub : ∀ ⦃x⦄, B x → A x) {L U d e : Int}
+    (hS : ∀ x, S x → L ≤ x ∧ x ≤ U) (h : RectEdge B S d e) :
+    d + e ≤ U - L ∧ d ≠ e ∧
+      (∃ a b, B a ∧ B b ∧ a < b ∧ b-a=e) ∧
+      (∀ a b, A a → A b → a < b → b-a=e → B a ∧ B b) := by
+  have hB : UniquePositiveDifferences B := by
+    intro a b c f ha hb hc hf hab hcf heq
+    exact hA (hsub ha) (hsub hb) (hsub hc) (hsub hf) hab hcf heq
+  obtain ⟨he, s, hs, hse⟩ := h
+  have hL := (hS s hs.1).1
+  have hU := (hS (s+e+d) hse.2.1).2
+  obtain ⟨hne, hw, _⟩ := rectangle_transpose hB he hs hse
+  obtain ⟨_, _, x, u, v, _, hu, hv, _, _, huv, hxu, hxv⟩ := hw
+  have hd : v-u=e := by omega
+  refine ⟨by omega, hne, ⟨u,v,hu,hv,huv,hd⟩, ?_⟩
+  intro a b ha hb hab heq
+  obtain ⟨h₁,h₂⟩ := hA ha hb (hsub hu) (hsub hv) hab huv (by omega)
+  exact ⟨h₁.symm ▸ hu, h₂.symm ▸ hv⟩
+
+#print axioms edge_iff_unique_start
+#print axioms edge_symm
+#print axioms edge_irrefl
+#print axioms edge_masked_capacity
+
+/-- Any two aligned independent edges of a reflected interval graph force
+the other two edges of a rectangle. This uses actual interval geometry,
+not just the abstract displacement graph. -/
+theorem interval_aligned_edges {B S : Int → Prop} {L U x z u v : Int}
+    (hS : ∀ t, S t ↔ L ≤ t ∧ t ≤ U)
+    (hx : B x) (hz : B z) (hu : B u) (hv : B v)
+    (hxz : x < z) (huv : u < v)
+    (hxu : x ≠ u) (hxv : x ≠ v) (hzu : z ≠ u) (hzv : z ≠ v)
+    (h₁ : S (x+u)) (h₂ : S (z+v)) :
+    RectEdge B S (v-u) (z-x) := by
+  have hlo := ((hS _).1 h₁).1
+  have hhi := ((hS _).1 h₂).2
+  have h₃ : S (x+v) := (hS _).2 ⟨by omega, by omega⟩
+  have h₄ : S (z+u) := (hS _).2 ⟨by omega, by omega⟩
+  refine ⟨by omega, x+u, ?_, ?_⟩
+  · refine ⟨h₁, ?_, x,u,v,hx,hu,hv,hxu,hxv,huv,rfl,by omega⟩
+    have he : x+u+(v-u)=x+v := by omega
+    rw [he]
+    exact h₃
+  · refine ⟨?_, ?_, z,u,v,hz,hu,hv,hzu,hzv,huv,by omega,by omega⟩
+    · have he : x+u+(z-x)=z+u := by omega
+      rw [he]
+      exact h₄
+    · have he : x+u+(z-x)+(v-u)=z+v := by omega
+      rw [he]
+      exact h₂
+
+/-- An intermediate middle mark splits a wedge into two smaller wedges.
+The original center must not coincide with the intermediate mark. -/
+theorem interval_wedge_split {B S : Int → Prop} {L U x u y v : Int}
+    (hS : ∀ t, S t ↔ L ≤ t ∧ t ≤ U)
+    (hx : B x) (hu : B u) (hy : B y) (hv : B v)
+    (huy : u < y) (hyv : y < v)
+    (hxu : x ≠ u) (hxy : x ≠ y) (hxv : x ≠ v)
+    (h₁ : S (x+u)) (h₂ : S (x+v)) :
+    HasWedge B S (y-u) (x+u) ∧ HasWedge B S (v-y) (x+y) := by
+  have hlo := ((hS _).1 h₁).1
+  have hhi := ((hS _).1 h₂).2
+  have hm : S (x+y) := (hS _).2 ⟨by omega, by omega⟩
+  constructor
+  · refine ⟨h₁, ?_, x,u,y,hx,hu,hy,hxu,hxy,huy,rfl,by omega⟩
+    have he : x+u+(y-u)=x+y := by omega
+    rw [he]
+    exact hm
+  · refine ⟨hm, ?_, x,y,v,hx,hy,hv,hxy,hxv,hyv,rfl,by omega⟩
+    have he : x+y+(v-y)=x+v := by omega
+    rw [he]
+    exact h₂
+
+#print axioms interval_aligned_edges
+#print axioms interval_wedge_split
+
 end SidonReflection

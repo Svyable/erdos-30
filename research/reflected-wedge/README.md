@@ -90,3 +90,64 @@ Lean exit 0; both new declarations and the three existing ones report
 only `propext, Quot.sound`. Finite stress test: 5436 configurations,
 24358 wedges, 11160 directed rectangle checks. No independent kernel
 replay or full project build is claimed. No Palomar submission.
+
+## Rectangle-only obstruction and interval geometry (2026-12-10)
+
+Six further supporting declarations, checked with the pinned core Lean
+v4.35.0-rc2 and warning-as-error: `edge_iff_unique_start`, `edge_symm`,
+`edge_irrefl`, `edge_masked_capacity`, `interval_aligned_edges`,
+`interval_wedge_split`. Each has only propext and Quot.sound in its
+axiom audit. The first is the pointwise bijection underlying the degree
+identity, not a formal finite-cardinality theorem. The fourth includes
+the actual ambient Sidon endpoint mask; the last two use interval
+geometry (without an asymptotic assumption).
+
+**Negative result (written proof, finite replay, not Lean-certified):**
+a rectangle-only capacity obstruction cannot be deduced from Sidon
+uniqueness and a linear-width interval of sum slots alone. For every
+positive integer n, let a_i=32n*5^i, d_i=3n+i, e_i=5n+i, c_i=i for
+0<=i<n. Take the four marks
+
+    -a_i, -a_i+d_i, a_i+c_i, a_i+c_i+e_i
+
+in each block, with S=[0,7n]. All unordered sums including diagonal sums
+are distinct: their coefficient vectors on the powers of 5 have
+entries in [-2,2]. Distinct vectors give integer base-5 values differing
+by at least one (the leading nonzero difference dominates all lower
+digits, whose absolute values are at most four). The offsets of every
+sum are in [0,14n), so multiplication by 32n separates different
+vectors. Within a nonzero vector, either a repeated sign/index gives
+the three distinct offsets 0,d_i,2d_i or the corresponding e_i
+increments (with a fixed shift), or two distinct signed indices give
+four distinct offsets, because their increments are positive and
+distinct across all signed indices. A zero vector consists of the
+two opposite signs in a single block, yielding offsets c_i, c_i+d_i,
+c_i+e_i, c_i+d_i+e_i. These four families occupy disjoint intervals
+[0,n), [3n,5n), [5n,7n), [8n,11n); each is injective in i.
+
+Only the first three zero-vector sums per block lie in S. Thus the
+sum graph is n disjoint four-vertex paths, with 3n edges, 2n wedges,
+and exactly one wedge at each distinct displacement d_i and e_i.
+There are no rectangles. With m=4n, the wedge load is m/2, exceeding
+the conditional minimum-width model's ~0.454m demand, and S has width
+7m/4 (<3m). Translation makes all marks nonnegative and shifts S,
+preserving every assertion. **The diameter grows exponentially**, so
+this is NOT a counterexample to the dense saturation model or to
+Erdős #30; nor does it realize that model's endpoint profile. It
+isolates the missing density/ownership bridge.
+
+Finite replay (independent of Lean): `python3 research/reflected-wedge/replay_singletons.py`
+checks n=1..32, 1584 edges and 1056 wedges in aggregate. These finite
+checks are not a substitute for the written unrestricted construction.
+
+**Re-ranked frontier.** A bound on rectangles, even with the residual
+width constraint, leaves singleton wedge mass uncontrolled. The next
+target is a quantitative joint bound on singleton wedge mass and
+multiple-wedge mass under the actual dense near-saturation hypotheses:
+diameter O(m^2), endpoint short-difference profile, and multiscale
+window/energy constraints. In the minimum-width model it must yield
+total wedge mass strictly below (5-2sqrt(31/6))m asymptotically.
+The new interval splitting and aligned-edge lemmas are possible
+interfaces; no such uniform bound has been proved. The full finite
+degree identity can be formalized later if this stronger route needs
+it. No independent kernel replay or full project build performed.
