@@ -1,0 +1,33 @@
+name: Verify Fang ownership stress test
+on:
+  pull_request:
+    paths:
+      - 'research/fang-ownership/**'
+      - '.github/workflows/fang-ownership.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - run: python3 research/fang-ownership/replay.py
+      - name: Standalone kernel check
+        run: |
+          set -o pipefail
+          lean -DwarningAsError=true research/fang-ownership/FangOwnership.lean | tee fang.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log=Path('fang.log').read_text()
+          for n in ['signed_multiplicity_identity','progression_free','repeated_gap','ownership_witness','exact_defects']:
+              m=re.search(r"'FangOwnership\."+n+r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])",log)
+              assert m,n
+              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
+          PY
