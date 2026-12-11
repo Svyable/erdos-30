@@ -55,6 +55,7 @@ import Mathlib.Data.Rat.Floor
 import Mathlib.Algebra.Order.Archimedean.Defs
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Algebra.Order.Field.Basic
 
 open Finset Filter
 
@@ -275,9 +276,11 @@ theorem boxWeight_le_of_lt_threshold {H H' T d : ℕ}
   have h1 : boxWeight H' d ≤ 1 / H := by
     rw [boxWeight_of_lt hdH']
     have hle : ((H' : ℝ) - d) / H' ^ 2 ≤ 1 / H' := by
-      rw [div_le_div_iff (by positivity) hH']
+      rw [div_le_iff₀ (by positivity : (0 : ℝ) < H' ^ 2)]
       have hd' : (0 : ℝ) ≤ d := by positivity
-      nlinarith [hH']
+      have he : (1 / H') * H' ^ 2 = H' := by field_simp
+      rw [he]
+      linarith
     refine le_trans hle ?_
     apply one_div_le_one_div_of_le hH
     exact_mod_cast hHH'
@@ -289,9 +292,11 @@ theorem boxWeight_le_of_lt_threshold {H H' T d : ℕ}
     have heq : (H / (H - T : ℝ)) * (((H : ℝ) - d) / H ^ 2)
         = ((H : ℝ) - d) / ((H - T) * H) := by
       field_simp
-      ring
-    rw [heq, div_le_div_iff hH (by positivity)]
-    nlinarith [hge, hH, hHT]
+    rw [heq, div_le_iff₀ hH]
+    have he2 : ((H : ℝ) - d) / ((H - T) * H) * H = ((H : ℝ) - d) / (H - T) := by
+      field_simp
+    rw [he2, le_div_iff₀ hHT]
+    nlinarith [hge, hHT]
   exact le_trans h1 h2
 
 /-- **α-transfer with explicit edge+tail residual.**  Kernel on the
@@ -347,6 +352,7 @@ theorem uniform_lagWeight_edge {H : ℕ} (hH : 0 < H) :
   rw [hrange, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   have hH' : (H : ℝ) ≠ 0 := by exact_mod_cast hH.ne'
   field_simp
+  push_cast
   ring
 
 /-- **Edge obstruction at `α = 2`.**  No constant `C` gives
@@ -397,7 +403,9 @@ theorem alpha_tail_not_comparable {C : ℝ} {H : ℕ} (hH : 0 < H) :
   have hrange : 2 * H - H = H := by omega
   rw [hrange, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   have hH' : (0 : ℝ) < H := by exact_mod_cast hH
-  positivity
+  intro hle
+  have hpos : (0 : ℝ) < H * (1 / (2 * H) * (1 / (2 * H))) := by positivity
+  linarith
 
 #print axioms boxWeight_le_of_lt_threshold
 #print axioms missingMass_alpha_split
