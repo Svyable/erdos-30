@@ -123,17 +123,22 @@ theorem reflected_interval_discrepancy (L M R : Finset ℤ) {N a b D S : ℤ}
           z ≤ N + 1 - a + (p.1 + p.2 - (N + 1))) := by
       ext z
       simp only [Finset.mem_filter]
-      omega
+      constructor
+      · rintro ⟨hz, hlo, hhi⟩
+        exact ⟨hz, by omega, by omega⟩
+      · rintro ⟨hz, hlo, hhi⟩
+        exact ⟨hz, by omega, by omega⟩
     dsimp only [f]
     rw [he]
     have hh := translated_discrepancy M (u := N - b) (v := N + 1 - a)
       (e := p.1 + p.2 - (N + 1)) hM (by omega) (by omega) (by omega) hD
     rw [show N + 1 - a - (N - b) = b - a + 1 by omega] at hh
-    exact hh.trans (add_le_add_left (mul_le_mul_of_nonneg_left
-      (hS p.1 hp'.1 p.2 hp'.2) (by positivity)) _)
+    have hm : 0 ≤ (M.card : ℤ) := by positivity
+    have hmul := mul_le_mul_of_nonneg_left (hS p.1 hp'.1 p.2 hp'.2) hm
+    exact hh.trans (by linarith only [hmul])
   have hh := abs_sum_le_budget (L ×ˢ R) f _ h
   simpa only [f, reflectedCount, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const,
-    nsmul_eq_mul, Finset.card_product, Nat.cast_mul] using hh
+    nsmul_eq_mul, Finset.card_product, Nat.cast_mul, mul_assoc, mul_left_comm, mul_comm] using hh
 
 #print axioms clip_length
 #print axioms card_translated
