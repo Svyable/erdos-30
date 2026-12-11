@@ -195,3 +195,25 @@ B={0,1,20,22,25,29}, window [21,29], unique centers 0 and 1 for
 leaf pairs (22,29) and (20,25), respectively; the intersection
 (22,25) is owned twice, and (0,1) has centers 22 and 25.
 No D-gap, uniform epsilon, or full solution claimed.
+
+## All-pair fringe localization
+Four additional candidate declarations: singleton_fringe_bounds,
+singleton_of_fringe_bounds, singleton_fringe_slack, ordered_fringe_coordinates.
+For actual predecessor p and successor q of x, if neither is a leaf,
+ordinary singleton pairs are exactly the pairs of distinct noncenter marks
+u<v in the two fringes [L-x,L-p) and (U-q,U-x]. The converse uses the
+no-intermediate-mark assumption. Thus for integer coordinates their
+displacement d has slack 0 <= (U-L)-d <= q-p-2.
+For consecutive centers the two families of fringes are separately
+disjoint. All ordinary singleton differences across centers are globally
+distinct by Sidon uniqueness (the same leaf pair cannot have two singleton
+centers). In particular, among centers with q-p <= H (integer H>=2),
+there are at most H-1 ordinary singleton wedges in total, because their
+differences occupy a common band of H-1 integer slots. This last
+cardinality corollary is written, not Lean formalized.
+At fixed H this is a genuine all-pair capacity rather than one
+representative per center. Large-gap and diagonal-exception populations,
+and the quantitative near-extremal profile transfer, remain open.
+Independent exhaustive enumeration on 384 Sidon sets / 65,664 windows
+checked 52 nonexceptional interior-center singleton occurrences.
+The seven candidate declarations are included in the isolated CI audit.

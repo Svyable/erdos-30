@@ -245,13 +245,15 @@ theorem singleton_center_antitone {B : Int → Prop} {L U x y u v a b : Int}
   obtain ⟨hxB, _, _, _, _, _, hxL, hxU, hxUnique⟩ := hx
   obtain ⟨hyB, _, _, _, _, _, hyL, hyU, hyUnique⟩ := hy
   have hleft : x+a < L := by
-    by_contra hn
-    have h := hyUnique x hxB hxa hxb (by omega) (by omega)
-    omega
+    by_cases hn : x+a < L
+    · exact hn
+    · have h := hyUnique x hxB hxa hxb (by omega) (by omega)
+      omega
   have hright : U < y+v := by
-    by_contra hn
-    have h := hxUnique y hyB hya hyb (by omega) (by omega)
-    omega
+    by_cases hn : U < y+v
+    · exact hn
+    · have h := hxUnique y hyB hya hyb (by omega) (by omega)
+      omega
   exact ⟨by omega, by omega⟩
 
 /-- Overlapping singleton leaf intervals force a multi-wedge rectangle
@@ -291,5 +293,69 @@ theorem singleton_center_of_unique_start {B S : Int → Prop} {L U x u v : Int}
 #print axioms singleton_center_antitone
 #print axioms singleton_overlap_rectangle
 #print axioms singleton_center_of_unique_start
+
+end SidonReflection
+
+namespace SidonReflection
+
+/-- The whole singleton ledger at a center is confined to two fringes.
+Diagonal exceptions are explicitly excluded. -/
+theorem singleton_fringe_bounds {B : Int → Prop} {L U p x q u v : Int}
+    (h : SingletonCenter B L U x u v)
+    (hp : B p) (hq : B q) (hpx : p < x) (hxq : x < q)
+    (hpu : p ≠ u) (hpv : p ≠ v) (hqu : q ≠ u) (hqv : q ≠ v) :
+    L-x ≤ u ∧ u < L-p ∧ U-q < v ∧ v ≤ U-x := by
+  obtain ⟨_, _, _, _, _, _, hl, hr, huniq⟩ := h
+  have hleft : p+u < L := by
+    by_cases ht : p+u < L
+    · exact ht
+    · have he := huniq p hp hpu hpv (by omega) (by omega)
+      omega
+  have hright : U < q+v := by
+    by_cases ht : U < q+v
+    · exact ht
+    · have he := huniq q hq hqu hqv (by omega) (by omega)
+      omega
+  exact ⟨by omega, by omega, by omega, by omega⟩
+
+/-- Conversely, with no other marks between the neighbors, the fringe
+conditions certify singleton ownership (even allowing no diagonal exclusions
+for the competing centers). -/
+theorem singleton_of_fringe_bounds {B : Int → Prop} {L U p x q u v : Int}
+    (hx : B x) (hu : B u) (hv : B v)
+    (hxu : x ≠ u) (hxv : x ≠ v) (huv : u < v)
+    (hgap : ∀ z, B z → z ≠ x → z ≤ p ∨ q ≤ z)
+    (hlu : L-x ≤ u) (hpu : u < L-p)
+    (hqv : U-q < v) (hvu : v ≤ U-x) :
+    SingletonCenter B L U x u v := by
+  refine ⟨hx,hu,hv,hxu,hxv,huv,by omega,by omega,?_⟩
+  intro z hz _ _ hzl hzr
+  by_cases he : z = x
+  · exact he
+  · rcases hgap z hz he with h | h <;> omega
+
+/-- All ordinary singleton pairs at a center spend a globally owned
+difference in a single high-displacement band. -/
+theorem singleton_fringe_slack {B : Int → Prop} {L U p x q u v : Int}
+    (h : SingletonCenter B L U x u v)
+    (hp : B p) (hq : B q) (hpx : p < x) (hxq : x < q)
+    (hpu : p ≠ u) (hpv : p ≠ v) (hqu : q ≠ u) (hqv : q ≠ v) :
+    0 ≤ (U-L)-(v-u) ∧ (U-L)-(v-u) ≤ q-p-2 := by
+  obtain ⟨h1,h2,h3,h4⟩ := singleton_fringe_bounds h hp hq hpx hxq hpu hpv hqu hqv
+  exact ⟨by omega,by omega⟩
+
+/-- Fringes of different ordered centers do not reuse either leaf coordinate
+when their chosen neighboring marks bracket the centers correctly. -/
+theorem ordered_fringe_coordinates {L U p x q p' y q' u v a b : Int}
+    (hxp : x ≤ p') (hqy : q ≤ y)
+    (hx : L-x ≤ u ∧ u < L-p ∧ U-q < v ∧ v ≤ U-x)
+    (hy : L-y ≤ a ∧ a < L-p' ∧ U-q' < b ∧ b ≤ U-y) :
+    a < u ∧ b < v := by
+  omega
+
+#print axioms singleton_fringe_bounds
+#print axioms singleton_of_fringe_bounds
+#print axioms singleton_fringe_slack
+#print axioms ordered_fringe_coordinates
 
 end SidonReflection
