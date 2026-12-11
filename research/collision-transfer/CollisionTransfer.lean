@@ -129,11 +129,58 @@ theorem half_window_iff {A : Int → Prop} {lo hi : Int}
     · by_cases hac : a < c
       · exact False.elim (no_collision_of_half bound hs ⟨a,b,c,e⟩
           ⟨ha,hb,hc,he,hac,hab,hce,hd⟩)
-      · exact False.elim (no_collision_of_half bound hs ⟨c,e,a,b⟩
-          ⟨hc,he,ha,hb,by omega,hce,hab,by omega⟩)
+      · have hca : c < a := by omega
+        have hrev : e - c = b - a := hd.symm
+        exact False.elim (no_collision_of_half bound hs ⟨c,e,a,b⟩
+          ⟨hc,he,ha,hb,hca,hce,hab,hrev⟩)
   · intro h a b c e ha hb hc he hab hce hd _
     exact h a b c e ha hb hc he hab hce hd
 
+/-- A repeated gap near the diameter is exactly a pair of equal internal
+endpoint gaps with a shared deficit budget. The inverse is constructive. -/
+theorem tail_collision_iff_endpoint_rectangle
+    (A : Int → Prop) (lo hi H : Int)
+    (bound : ∀ x, A x → lo ≤ x ∧ x ≤ hi)
+    (hH : 2 * H < hi - lo) :
+    (∃ q : Collision, Valid A q ∧ hi - lo - H ≤ gap q) ↔
+    (∃ a c b e : Int, A a ∧ A c ∧ A b ∧ A e ∧
+      lo ≤ a ∧ a < c ∧ c ≤ lo + H ∧
+      hi - H ≤ b ∧ b < e ∧ e ≤ hi ∧
+      c - a = e - b ∧ (c - lo) + (hi - e) ≤ H) := by
+  constructor
+  · rintro ⟨q, h, ht⟩
+    rcases h with ⟨ha, hb, hc, he, hac, hab, hce, hd⟩
+    have hla := (bound q.a ha).1
+    have hhe := (bound q.e he).2
+    change hi - lo - H ≤ q.b - q.a at ht
+    exact ⟨q.a, q.c, q.b, q.e, ha, hc, hb, he,
+      hla, hac, by omega, by omega, by omega, hhe, by omega, by omega⟩
+  · rintro ⟨a,c,b,e,ha,hc,hb,he,hla,hac,hcl,hhb,hbe,hhe,hd,hbudget⟩
+    have hab : a < b := by omega
+    have hce : c < e := by omega
+    have heq : b - a = e - c := by omega
+    have ht : hi - lo - H ≤ b - a := by omega
+    exact ⟨⟨a,b,c,e⟩, ⟨ha,hb,hc,he,hac,hab,hce,heq⟩, ht⟩
+
+/-- In a near-diameter collision every short-gap owner lies in an endpoint
+strip; it is not merely a collision somewhere in the middle. -/
+theorem tail_collision_requires_shared_endpoint_gap
+    {A : Int → Prop} {lo hi H : Int}
+    (bound : ∀ x, A x → lo ≤ x ∧ x ≤ hi)
+    {q : Collision} (h : Valid A q) (ht : hi - lo - H ≤ gap q) :
+    q.c ≤ lo + H ∧ hi - H ≤ q.b ∧
+      0 < gap (flip q) ∧ gap (flip q) ≤ H := by
+  have hs := tail_to_head h (bound q.a h.1).1 (bound q.e h.2.2.2.1).2 ht
+  rcases h with ⟨ha,hb,hc,he,hac,hab,hce,hd⟩
+  have hla := (bound q.a ha).1
+  have hhe := (bound q.e he).2
+  change hi - lo - H ≤ q.b - q.a at ht
+  refine ⟨by omega, by omega, ?_, hs.2⟩
+  change 0 < q.c - q.a
+  omega
+
+#print axioms tail_collision_iff_endpoint_rectangle
+#print axioms tail_collision_requires_shared_endpoint_gap
 #print axioms flip_injective
 #print axioms flip_preserves_ownership
 #print axioms flip_valid
