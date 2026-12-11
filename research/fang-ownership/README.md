@@ -95,3 +95,33 @@ completeness or supplies an additional independent observable.
 
 Lean candidates cover finite witness and pointwise signed decomposition.
 Local Lean unavailable; dedicated verification required. No submission.
+
+## Uniform reduction (Lean)
+
+The nine declarations in FangOwnership.lean passed the pinned toolchain and
+standard-axiom audit at 2635594dd2386b8218f5819353543e1c7658d344,
+[run 48702867937](https://github.com/Svyable/erdos-30/actions/runs/48702867937).
+The new UniformCeilingGap.lean pins the exact all-Sidon target using the
+repository's IsSidon, a first-half missing-square definition, and the
+following independent premises:
+
+1. AnalyticAdapter: for each eta>0 uniformly at large N,
+   27*max(0,score-eta)^4 <= 256*moment. Derive this from the source
+   theorem with its hypotheses, including the error and cutoff details;
+   the source theorem is not yet certified. Prove the rank-filter
+   enumeration agrees with Fang's first missing indices.
+2. ProfileGap: one delta>0 bounds every valid profile moment by 1/12-delta.
+   This is a new moment-specific obligation; not asserted identical to
+   the existing profile D-gap.
+3. InverseComplete: near-ceiling Sidon instances admit valid profiles
+   with the required one-sided moment approximation. Weak convergence
+   alone does not imply this; connect to the actual profile class.
+
+The candidate uniform_of_profiles composes all three to the exact
+uniform target, with eta=min(delta/4,ceiling/8) and a common N0.
+The proof uses the fourth-power factorization and ceiling<=1; no
+asymptotic root extraction or compactness is hidden in this final step.
+The new difference_pair_unique derives pairwise positive-difference
+ownership directly from the actual Sidon predicate. The new module
+has a dedicated CI kernel/axiom gate; certification of this revision
+is pending. No open premise is discharged by the conditional theorem.
