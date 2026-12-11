@@ -1,0 +1,18 @@
+research/endpoint-window-ownership/EndpointWindow.lean:92:4: error: unsolved goals
+case neg
+A : List Nat
+owner : Nat → Nat
+hS : Sidon A
+d : Nat
+ds : List Nat
+ih : tally (fun d => ¬internal A owner d) ds = tally (fun d => ¬realized A d) ds + tally (cross A owner) ds
+hr : ¬realized A d
+hi : ¬internal A owner d
+hc : ¬cross A owner d
+⊢ 1 + (tally (fun d => ¬realized A d) ds + tally (cross A owner) ds) =
+    1 + tally (fun d => ¬realized A d) ds + tally (cross A owner) ds
+'EndpointWindow.positive_gap_unique' depends on axioms: [propext, Quot.sound]
+'EndpointWindow.realized_iff' does not depend on any axioms
+'EndpointWindow.no_mixed' depends on axioms: [propext, Quot.sound]
+'EndpointWindow.strict_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EndpointWindow.strict_count' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]

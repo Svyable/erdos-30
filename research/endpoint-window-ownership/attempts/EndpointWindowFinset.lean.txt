@@ -1,0 +1,106 @@
+import Mathlib.Data.Finset.Prod
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.Finset.Card
+import Lean.Elab.Tactic.Omega
+
+/-! Exact finite ownership accounting for Sidon short differences.
+The strict missing count includes cross-owner differences; the global missing
+count does not. No asymptotic gap is asserted. -/
+
+namespace EndpointWindow
+
+def shortPairs (A : Finset ℕ) (H : ℕ) : Finset (ℕ × ℕ) :=
+  (A ×ˢ A).filter fun p => p.1 < p.2 ∧ p.2 - p.1 ≤ H
+
+def gap (p : ℕ × ℕ) : ℕ := p.2 - p.1
+
+def internal (A : Finset ℕ) (H : ℕ) (owner : ℕ → ℕ) :=
+  (shortPairs A H).filter fun p => owner p.1 = owner p.2
+
+def cross (A : Finset ℕ) (H : ℕ) (owner : ℕ → ℕ) :=
+  (shortPairs A H).filter fun p => owner p.1 ≠ owner p.2
+
+def strictHoles (A : Finset ℕ) (H : ℕ) (owner : ℕ → ℕ) :=
+  Finset.Icc 1 H \ (internal A H owner).image gap
+
+def globalHoles (A : Finset ℕ) (H : ℕ) :=
+  Finset.Icc 1 H \ (shortPairs A H).image gap
+
+/-- The source Sidon sum condition implies injective positive differences. -/
+theorem gap_inj (A : Finset ℕ) (H : ℕ)
+    (hS : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+      a + b = c + d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)) :
+    Set.InjOn gap (shortPairs A H : Set (ℕ × ℕ)) := by
+  rintro ⟨a,b⟩ hp ⟨c,d⟩ hq he
+  simp only [Finset.mem_coe, shortPairs, Finset.mem_filter, Finset.mem_product] at hp hq
+  change b - a = d - c at he
+  have hs := hS b hp.1.2 c hq.1.1 d hq.1.2 a hp.1.1 (by omega)
+  rcases hs with hs | hs
+  · exact Prod.ext hs.2.symm hs.1
+  · omega
+
+/-- Every short cross-owner difference is strictly missing, and every strictly
+missing difference is either globally missing or cross-owned. -/
+theorem strict_partition (A : Finset ℕ) (H : ℕ) (owner : ℕ → ℕ)
+    (hi : Set.InjOn gap (shortPairs A H : Set (ℕ × ℕ))) :
+    strictHoles A H owner =
+      globalHoles A H ∪ (cross A H owner).image gap := by
+  ext d
+  simp only [strictHoles, globalHoles, Finset.mem_sdiff, Finset.mem_union,
+    Finset.mem_image, internal, cross, Finset.mem_filter]
+  constructor
+  · rintro ⟨hd, hn⟩
+    by_cases h : ∃ p ∈ shortPairs A H, gap p = d
+    · obtain ⟨p, hp, he⟩ := h
+      right
+      exact ⟨p, ⟨hp, fun ho => hn ⟨p, ⟨hp, ho⟩, he⟩⟩, he⟩
+    · exact Or.inl ⟨hd, h⟩
+  · rintro (⟨hd, hn⟩ | ⟨p, ⟨hp, ho⟩, he⟩)
+    · exact ⟨hd, fun ⟨q, ⟨hq, _⟩, hq'⟩ => hn ⟨q, hq, hq'⟩⟩
+    · refine ⟨?_, ?_⟩
+      · rw [← he]
+        simp only [shortPairs, Finset.mem_filter, Finset.mem_product] at hp
+        exact Finset.mem_Icc.mpr ⟨by unfold gap; omega, hp.2.2⟩
+      · rintro ⟨q, ⟨hq, hqo⟩, hqe⟩
+        have hpq := hi hp hq (he.trans hqe.symm)
+        exact ho (hpq ▸ hqo)
+
+/-- Exact count, separating true holes from cross-owner differences. -/
+theorem strict_card (A : Finset ℕ) (H : ℕ) (owner : ℕ → ℕ)
+    (hi : Set.InjOn gap (shortPairs A H : Set (ℕ × ℕ))) :
+    (strictHoles A H owner).card =
+      (globalHoles A H).card + (cross A H owner).card := by
+  have hd : Disjoint (globalHoles A H) ((cross A H owner).image gap) := by
+    apply Finset.disjoint_left.mpr
+    intro d hd hc
+    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hc
+    exact (Finset.mem_sdiff.mp hd).2
+      (Finset.mem_image.mpr ⟨p, (Finset.mem_filter.mp hp).1, rfl⟩)
+  rw [strict_partition A H owner hi, Finset.card_union_of_disjoint hd,
+    Finset.card_image_of_injOn]
+  exact fun _ hp _ hq he => hi (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hq).1 he
+
+/-- A rectangular family of short cross-owner pairs charges its entire size
+to strict holes. This is a quantitative endpoint-window / moat constraint. -/
+theorem window_product_le_holes (A L M : Finset ℕ) (H : ℕ) (owner : ℕ → ℕ)
+    (hi : Set.InjOn gap (shortPairs A H : Set (ℕ × ℕ)))
+    (hL : L ⊆ A) (hM : M ⊆ A)
+    (hw : ∀ l ∈ L, ∀ m ∈ M, l < m ∧ m - l ≤ H ∧ owner l ≠ owner m) :
+    L.card * M.card ≤ (strictHoles A H owner).card := by
+  have hs : L ×ˢ M ⊆ cross A H owner := by
+    rintro ⟨l,m⟩ hp
+    obtain ⟨hl, hm⟩ := Finset.mem_product.mp hp
+    obtain ⟨hlt, hle, hne⟩ := hw l hl m hm
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hL hl,hM hm⟩,hlt,hle⟩,hne⟩
+  have hc := Finset.card_le_card hs
+  rw [Finset.card_product] at hc
+  rw [strict_card A H owner hi]
+  omega
+
+#print axioms gap_inj
+#print axioms strict_partition
+#print axioms strict_card
+#print axioms window_product_le_holes
+
+end EndpointWindow

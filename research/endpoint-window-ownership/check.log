@@ -1,0 +1,12 @@
+Parent revision: fc487316e3c21cca8128ff977e879c1b2ee5d3c8
+Lean (version 4.35.0-rc2, arm64-apple-darwin24.6.0, commit 11acb17ec6b07a8f9e9173e6845197929540936b, Release)
+Mathlib pin (unused by core proof): 065356127b1dc0016f66b7283ce0ce2c4055aa55
+afcfe0c72e98c0742ebb050730ccc9d7e702ae2bddc88aa92d59f59237fc4729  research/endpoint-window-ownership/EndpointWindow.lean
+Command: lean -DwarningAsError=true research/endpoint-window-ownership/EndpointWindow.lean
+'EndpointWindow.cross_le_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EndpointWindow.positive_gap_unique' depends on axioms: [propext, Quot.sound]
+'EndpointWindow.realized_iff' does not depend on any axioms
+'EndpointWindow.no_mixed' depends on axioms: [propext, Quot.sound]
+'EndpointWindow.strict_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EndpointWindow.strict_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT=0
