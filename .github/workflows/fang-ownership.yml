@@ -31,3 +31,17 @@ jobs:
               assert m,n
               assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
           PY
+      - name: Uniform ceiling reduction kernel and axiom audit
+        run: |
+          set -o pipefail
+          lake build Erdos30
+          lake env lean -DwarningAsError=true research/fang-ownership/UniformCeilingGap.lean | tee uniform.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log=Path('uniform.log').read_text()
+          for n in ['ceiling_pos','ceiling_fourth','missing_of_ge','difference_pair_unique','moment_nonneg','scalar_gap','uniform_of_profiles']:
+              m=re.search(r"'Erdos30\.CeilingGap\."+n+r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])",log)
+              assert m,n
+              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
+          PY
