@@ -29,8 +29,10 @@ jobs:
           set -o pipefail
           lake env lean Erdos30.lean | tee axioms.txt
           lake env lean Solution.lean | tee -a axioms.txt
+          lake env lean SingerCore.lean | tee -a axioms.txt
+          lake env lean Singer.lean | tee -a axioms.txt
           if grep -q "declaration uses 'sorry'" axioms.txt; then
-            echo "SORRY found in Solution path"; exit 1
+            echo "SORRY found in audited path"; exit 1
           fi
           python3 - <<'PY'
           import re, pathlib

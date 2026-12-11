@@ -1,6 +1,6 @@
 name = "Erdos30"
 version = "0.1.0"
-defaultTargets = ["Erdos30", "Challenge", "Solution"]
+defaultTargets = ["Erdos30", "Challenge", "Solution", "Singer"]
 
 [leanOptions]
 autoImplicit = false
@@ -21,3 +21,15 @@ roots = ["Challenge"]
 [[lean_lib]]
 name = "Solution"
 roots = ["Solution"]
+
+[[lean_lib]]
+name = "PntSpike"
+globs = ["PrimeNumberTheoremAnd.*", "MediumTheta", "PrimeGap"]
+
+[[lean_lib]]
+name = "SingerCore"
+roots = ["SingerCore"]
+
+[[lean_lib]]
+name = "Singer"
+roots = ["Singer"]
