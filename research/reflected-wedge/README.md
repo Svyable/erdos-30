@@ -151,3 +151,47 @@ The new interval splitting and aligned-edge lemmas are possible
 interfaces; no such uniform bound has been proved. The full finite
 degree identity can be formalized later if this stronger route needs
 it. No independent kernel replay or full project build performed.
+
+## Singleton fringe / overlap coupling (candidate, Dec 10)
+Isolated continuation from 75c4148. Claim: singleton/multiple wedge
+coupling in actual interval sum graphs, not the full asymptotic theorem.
+For x<y and singleton leaf pairs (u,v),(a,b), assuming neither center
+is a leaf of the other's pair, uniqueness implies x+a<L and y+v>U:
+otherwise the other center would also own the pair. Thus a<u and b<v.
+When u<b, interval convexity gives the four sums x+u,x+b,y+u,y+b
+in the window, producing RectEdge (b-u) (y-x). The transpose makes
+y-x a multiple-wedge displacement.
+
+Written counting corollary (not Lean formalized): choose one singleton
+pair per center, r centers. At most 2r unordered center pairs are
+diagonal exceptions (each chosen pair names only two leaves). For
+every other positive-overlap pair, charge y-x to a multiple-wedge
+displacement. The Sidon property makes this charge injective over
+distinct center pairs. Hence #positive overlaps among representatives
+is <= M+2r, with M the number of multiple-wedge displacements, and
+all nonexceptional endpoint coordinates are strictly antitone.
+In particular, the overlap graph has an independent set of size
+at least r^2/(5r+2M) for r>0 (standard greedy/random-order bound).
+This is a coupling, not yet a coercive inequality at the pinned
+coefficient. Selecting one pair per center can lose singleton mass;
+touching intervals also need separate treatment. Next obligation:
+quantify concentration of multiple singleton pairs per center and
+use the actual endpoint mask and near-extremal gap distribution to
+turn the coupling into a uniform normalized defect.
+
+Three candidate Lean declarations appended: singleton_center_antitone,
+singleton_overlap_rectangle, singleton_center_of_unique_start.
+Replay with pinned core Lean 4.35.0-rc2 and warning-as-error:
+  lean +leanprover/lean4:v4.35.0-rc2 -DwarningAsError=true research/reflected-wedge/ReflectedWedge.lean
+The check was launched but not completed at checkpoint, under severe
+machine swap pressure; no new Lean certification or axiom-audit result
+is claimed. Independently run Python replay:
+  python3 research/reflected-wedge/replay_singleton_fringe.py
+Initial local enumeration: 384 Sidon sets, 65664 windows, 33724
+singleton occurrences, 12670 representative pairs, 12642 diagonal
+exceptions, 0 positive nonexceptional overlaps. A separate explicit
+six-mark fixture supplies the nonvacuous positive-overlap case:
+B={0,1,20,22,25,29}, window [21,29], unique centers 0 and 1 for
+leaf pairs (22,29) and (20,25), respectively; the intersection
+(22,25) is owned twice, and (0,1) has centers 22 and 25.
+No D-gap, uniform epsilon, or full solution claimed.

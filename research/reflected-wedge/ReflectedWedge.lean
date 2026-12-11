@@ -226,3 +226,70 @@ theorem interval_wedge_split {B S : Int → Prop} {L U x u y v : Int}
 #print axioms interval_wedge_split
 
 end SidonReflection
+
+namespace SidonReflection
+
+/-- Singleton ownership with the same loop exclusion as HasWedge. -/
+def SingletonCenter (B : Int → Prop) (L U x u v : Int) : Prop :=
+  B x ∧ B u ∧ B v ∧ x ≠ u ∧ x ≠ v ∧ u < v ∧
+  L ≤ x+u ∧ x+v ≤ U ∧
+  ∀ z, B z → z ≠ u → z ≠ v → L ≤ z+u → z+v ≤ U → z = x
+
+/-- Two singleton wedges at different centers are strictly antitone in
+both leaf coordinates, unless a cross-center is an excluded diagonal. -/
+theorem singleton_center_antitone {B : Int → Prop} {L U x y u v a b : Int}
+    (hx : SingletonCenter B L U x u v)
+    (hy : SingletonCenter B L U y a b) (hxy : x < y)
+    (hya : y ≠ u) (hyb : y ≠ v) (hxa : x ≠ a) (hxb : x ≠ b) :
+    a < u ∧ b < v := by
+  obtain ⟨hxB, _, _, _, _, _, hxL, hxU, hxUnique⟩ := hx
+  obtain ⟨hyB, _, _, _, _, _, hyL, hyU, hyUnique⟩ := hy
+  have hleft : x+a < L := by
+    by_contra hn
+    have h := hyUnique x hxB hxa hxb (by omega) (by omega)
+    omega
+  have hright : U < y+v := by
+    by_contra hn
+    have h := hxUnique y hyB hya hyb (by omega) (by omega)
+    omega
+  exact ⟨by omega, by omega⟩
+
+/-- Overlapping singleton leaf intervals force a multi-wedge rectangle
+at their intersection. This charges singleton overlap to an actual
+positive center difference and a positive leaf difference. -/
+theorem singleton_overlap_rectangle {B S : Int → Prop} {L U x y u v a b : Int}
+    (hS : ∀ t, S t ↔ L ≤ t ∧ t ≤ U)
+    (hx : SingletonCenter B L U x u v)
+    (hy : SingletonCenter B L U y a b) (hxy : x < y)
+    (hyu : y ≠ u) (hyv : y ≠ v) (hxa : x ≠ a) (hxb : x ≠ b)
+    (hoverlap : u < b) :
+    RectEdge B S (b-u) (y-x) := by
+  obtain ⟨hau, hbv⟩ := singleton_center_antitone hx hy hxy hyu hyv hxa hxb
+  obtain ⟨hxB, huB, _, hxu, _, _, hxL, hxU, _⟩ := hx
+  obtain ⟨hyB, _, hbB, _, hyb, _, hyL, hyU, _⟩ := hy
+  have h1 : S (x+u) := (hS _).2 ⟨hxL, by omega⟩
+  have h2 : S (y+b) := (hS _).2 ⟨by omega, hyU⟩
+  exact interval_aligned_edges hS hxB hyB huB hbB hxy hoverlap
+    hxu hxb hyu hyb h1 h2
+
+/-- If the entire wedge ledger has a unique start, its exhibited pair has
+singleton center ownership, with exactly the original diagonal exclusion. -/
+theorem singleton_center_of_unique_start {B S : Int → Prop} {L U x u v : Int}
+    (hS : ∀ t, S t ↔ L ≤ t ∧ t ≤ U)
+    (hx : B x) (hu : B u) (hv : B v) (hxu : x ≠ u) (hxv : x ≠ v)
+    (huv : u < v) (hl : L ≤ x+u) (hr : x+v ≤ U)
+    (hunique : ∀ s, HasWedge B S (v-u) s → s = x+u) :
+    SingletonCenter B L U x u v := by
+  refine ⟨hx,hu,hv,hxu,hxv,huv,hl,hr,?_⟩
+  intro z hz hzu hzv hzl hzr
+  have hw : HasWedge B S (v-u) (z+u) := by
+    refine ⟨(hS _).2 ⟨hzl,by omega⟩, (hS _).2 ⟨by omega,by omega⟩,
+      z,u,v,hz,hu,hv,hzu,hzv,huv,rfl,by omega⟩
+  have he := hunique _ hw
+  omega
+
+#print axioms singleton_center_antitone
+#print axioms singleton_overlap_rectangle
+#print axioms singleton_center_of_unique_start
+
+end SidonReflection
