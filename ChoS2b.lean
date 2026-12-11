@@ -1785,12 +1785,12 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
             ≥ max ((w₂ - w₁ - 2 * (0.86838 : ℝ)) * (T : ℝ) - 2) 0 := by
           apply max_le_max _ le_rfl
           -- (w₂−w₁)T − 2cT − 2 ≤ (m₂−m₁−T′) + (n₂−n₁−T′)
-            rw [hsum]
-            have h4 : (w₂ - w₁) * (T : ℝ) - 2 * (T' : ℝ)
-                ≥ (w₂ - w₁ - 2 * (0.86838 : ℝ)) * (T : ℝ) - 2 := by
-              have h5 : 2 * (T' : ℝ) ≤ 2 * ((0.86838 : ℝ) * (T : ℝ) + 1) := by linarith only [hT'le]
-              nlinarith only [h5]
-            exact h4
+          rw [hsum]
+          have h4 : (w₂ - w₁) * (T : ℝ) - 2 * (T' : ℝ)
+              ≥ (w₂ - w₁ - 2 * (0.86838 : ℝ)) * (T : ℝ) - 2 := by
+            have h5 : 2 * (T' : ℝ) ≤ 2 * ((0.86838 : ℝ) * (T : ℝ) + 1) := by linarith only [hT'le]
+            nlinarith only [h5]
+          exact h4
         have h3 : max ((w₂ - w₁ - 2 * (0.86838 : ℝ)) * (T : ℝ) - 2) 0
             ≥ max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (T : ℝ) - 2 := by
           rcases le_total (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 with hcase | hcase
