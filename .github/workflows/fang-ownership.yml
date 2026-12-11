@@ -26,7 +26,7 @@ jobs:
           import re
           from pathlib import Path
           log=Path('fang.log').read_text()
-          for n in ['signed_multiplicity_identity','progression_free','repeated_gap','ownership_witness','exact_defects']:
+          for n in ['signed_multiplicity_identity','progression_free','repeated_gap','ownership_witness','exact_defects','not_difference_unique','signed_zero_does_not_imply_unique','cross_zone_gap_three','threshold_arithmetic']:
               m=re.search(r"'FangOwnership\."+n+r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])",log)
               assert m,n
               assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
