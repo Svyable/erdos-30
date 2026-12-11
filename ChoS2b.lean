@@ -1447,6 +1447,7 @@ lemma dichotomy_bound (w₁ w₂ : ℝ) (hw₁ : 0 ≤ w₁) (hw : w₁ ≤ w₂
 /-- The diameter bound of CHO Thm 2.1, finitary form: a `k`-element Sidon
 set `A ⊆ [0, d]` with `0, d ∈ A` and `k ≥ 16` has
 `d ≥ k² − 1.99058·k^{3/2} − 70k`. -/
+set_option maxHeartbeats 1600000 in
 lemma diam_bound (A : Finset ℤ) (d : ℤ)
     (hSidon : IsSidon (A : Set ℤ))
     (hA0 : ∀ a ∈ A, 0 ≤ a) (hAd : ∀ a ∈ A, a ≤ d)
@@ -1703,7 +1704,6 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
             + coeff * (1.07950 : ℝ) ^ 3 * (2 * 1 * (1.07950 : ℝ) + 1 ^ 2) / (1.07950 : ℝ) ^ 4 + 1
             = 1 / (1.07950 : ℝ) ^ 2 + coeff * (2 * (1.07950 : ℝ) + 1) / (1.07950 : ℝ) + 1 := by
           field_simp
-          ring
         rw [h1]
         have h2 : coeff * (2 * (1.07950 : ℝ) + 1) / (1.07950 : ℝ)
             ≤ (2 * (1 - 0.72720) ^ 2 + 2 * (1.31609 - 1) ^ 2) * (2 * (1.07950 : ℝ) + 1) / (1.07950 : ℝ) := by
@@ -1719,12 +1719,11 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
             - (1.07950 : ℝ) * (w₁ * (1 - 0.72720) ^ 2 + (2 - w₂) * (1.31609 - 1) ^ 2) := by
         rw [hcoeff_def]
         field_simp
-        ring
       rw [hB1v] at hB1
       have h4 : (1 / (1.07950 : ℝ) ^ 2
           + coeff * (1.07950 : ℝ) ^ 3 * (2 * 1 * (1.07950 : ℝ) + 1 ^ 2) / (1.07950 : ℝ) ^ 4 + 1) * k
           ≤ 3 * k := by
-        apply mul_le_mul_of_nonneg_right hO1 (by positivity)
+        apply mul_le_mul_of_nonneg_right hO1 hk0
       linarith only [hB1, h4]
     -- BOUND (2): `V′ ≥ coeff′·τ³·u⁵ − 30u⁴`
     have hmean'_eq : mean' = (A.card : ℝ) * (T' : ℝ) / ((T' : ℝ) + (d : ℝ)) := rfl
@@ -2101,6 +2100,7 @@ This is NOT the formal-conjectures variant `carter_hunter_obryant`
 (coefficient `0.98183`, which needs the §3 verified-LP pipeline);
 `0.99529 = 1.99058 / 2` is the hand-verifiable §2 coefficient, a genuine
 new record beating O'Bryant's `0.99703`. -/
+set_option maxHeartbeats 1600000 in
 theorem cho_s2 : ∃ C : ℝ, ∀ᶠ N in atTop,
     (h N : ℝ) ≤ (N : ℝ).sqrt + (0.99529 : ℝ) * (N : ℝ) ^ (4⁻¹ : ℝ) + C := by
   refine ⟨140, ?_⟩
