@@ -18,3 +18,7 @@ python3 research/collision-transfer/replay.py
 lean -DwarningAsError=true research/collision-transfer/CollisionTransfer.lean
 
 Python replay passed locally. Lean candidate has no placeholders or introduced axioms; kernel replay is pending. The CI workflow checks the standalone module and transitive axioms.
+
+## Exact endpoint rectangle inverse (follow-up)
+
+For an interval [lo,hi] of length L=hi-lo and 2H<L, a collision of gap d>=L-H has starts a<c and ends b<e. Its two short owners satisfy c<=lo+H, b>=hi-H, c-a=e-b>0 and (c-lo)+(hi-e)<=H. Conversely these conditions reconstruct the original repeated long difference b-a=e-c>=L-H. This is an exact bijection after the middle transposition, not just a necessary mask. The deficit budget is essential for the converse; disjoint endpoint gap supports are sufficient but not necessary to prevent every collision in a specified tail. Independent JS exhaustive check: 43,692 subset/cutoff pairs, 25,423 matched rectangle witnesses, no mismatch. The committed Python replay now checks equality of the full witness sets. New Lean declarations: tail_collision_iff_endpoint_rectangle and tail_collision_requires_shared_endpoint_gap. Prior CI reported standard axioms on 8 audited declarations; half_window_iff failed because omega saw opaque record projections in the reversed branch. The repair proves the two scalar inequalities before constructing the record. All 11 declarations require fresh CI replay. No uniform profile D-gap or inverse completeness claimed.
