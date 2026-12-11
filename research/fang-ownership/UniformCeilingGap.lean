@@ -80,6 +80,18 @@ theorem missing_of_ge {N : ℕ} {A : Finset ℕ} (hN : 0 < N)
   have hb' := Finset.mem_Icc.mp (hA.1 hb)
   omega
 
+/-- Pointwise ownership is a genuine consequence of the repository's Sidon
+predicate, not an extra assumption imposed on the target. -/
+theorem difference_pair_unique {N : ℕ} {A : Finset ℕ}
+    (hA : Admissible N A) {a b c d : ℕ}
+    (ha : a ∈ A) (hb : b ∈ A) (hc : c ∈ A) (hd : d ∈ A)
+    (hab : a < b) (hcd : c < d) (heq : b-a = d-c) :
+    a = c ∧ b = d := by
+  have hs : b+c = d+a := by omega
+  rcases hA.2 b hb d hd c hc a ha hs with h | h
+  · exact ⟨h.2.symm,h.1⟩
+  · omega
+
 theorem moment_nonneg (N : ℕ) (A : Finset ℕ) : 0 ≤ moment N A := by
   unfold moment
   positivity
@@ -152,6 +164,7 @@ theorem uniform_of_profiles {Profile : Type*} (valid : Profile → Prop)
 #print axioms ceiling_pos
 #print axioms ceiling_fourth
 #print axioms missing_of_ge
+#print axioms difference_pair_unique
 #print axioms moment_nonneg
 #print axioms scalar_gap
 #print axioms uniform_of_profiles
