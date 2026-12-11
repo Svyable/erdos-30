@@ -26,7 +26,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           s = pathlib.Path('axiom-audit.txt').read_text()
-          for name in ('singleton_center_antitone','singleton_overlap_rectangle','singleton_center_of_unique_start','singleton_fringe_bounds','singleton_of_fringe_bounds','singleton_fringe_slack','ordered_fringe_coordinates','singleton_slack_injective','bounded_fringe_masked_capacity','bounded_fringe_capacity'):
+          for name in ('singleton_center_antitone','singleton_overlap_rectangle','singleton_center_of_unique_start','singleton_fringe_bounds','singleton_of_fringe_bounds','singleton_fringe_slack','ordered_fringe_coordinates','singleton_slack_injective','bounded_fringe_masked_capacity','bounded_fringe_capacity','choose_nonleaf_from_three','nonleaf_neighbors_of_six','singleton_six_neighbor_slack','boundedFringe_of_six_neighbors','bounded_fringe_endpoint_capacity'):
               match = re.search(r"'" + r"SidonReflection\." + name + r"' depends on axioms: \[(.*?)\]", s, re.S)
               assert match, name
               assert set(x.strip() for x in match.group(1).split(',') if x.strip()) <= {'propext','Quot.sound','Classical.choice'}, match.group(0)

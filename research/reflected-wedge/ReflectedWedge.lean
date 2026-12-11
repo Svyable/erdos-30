@@ -359,3 +359,57 @@ theorem ordered_fringe_coordinates {L U p x q p' y q' u v a b : Int}
 #print axioms ordered_fringe_coordinates
 
 end SidonReflection
+
+namespace SidonReflection
+
+/-- Three distinct candidates suffice to avoid both diagonal leaves. -/
+theorem choose_nonleaf_from_three {a b c u v : Int} (hab : a < b) (hbc : b < c) :
+    ∃ z, (z = a ∨ z = b ∨ z = c) ∧ z ≠ u ∧ z ≠ v := by
+  by_cases hau : a = u
+  · by_cases hbv : b = v
+    · exact ⟨c,Or.inr (Or.inr rfl),by omega,by omega⟩
+    · exact ⟨b,Or.inr (Or.inl rfl),by omega,hbv⟩
+  · by_cases hav : a = v
+    · by_cases hbu : b = u
+      · exact ⟨c,Or.inr (Or.inr rfl),by omega,by omega⟩
+      · exact ⟨b,Or.inr (Or.inl rfl),hbu,by omega⟩
+    · exact ⟨a,Or.inl rfl,hau,hav⟩
+
+/-- Select valid neighboring centers even when one or two adjacent marks
+are the leaves of the wedge. The outer six-neighbor span controls slack. -/
+theorem nonleaf_neighbors_of_six {B : Int → Prop} {p₁ p₂ p₃ x q₁ q₂ q₃ u v : Int}
+    (hp₁ : B p₁) (hp₂ : B p₂) (hp₃ : B p₃)
+    (hq₁ : B q₁) (hq₂ : B q₂) (hq₃ : B q₃)
+    (hp12 : p₁ < p₂) (hp23 : p₂ < p₃) (hpx : p₃ < x)
+    (hxq : x < q₁) (hq12 : q₁ < q₂) (hq23 : q₂ < q₃) :
+    ∃ p q, B p ∧ B q ∧ p < x ∧ x < q ∧
+      p ≠ u ∧ p ≠ v ∧ q ≠ u ∧ q ≠ v ∧ q-p ≤ q₃-p₁ := by
+  obtain ⟨p,hp,hpu,hpv⟩ := choose_nonleaf_from_three (u:=u) (v:=v) hp12 hp23
+  obtain ⟨q,hq,hqu,hqv⟩ := choose_nonleaf_from_three (u:=u) (v:=v) hq12 hq23
+  have hpB : B p := by rcases hp with h | h | h <;> subst p <;> assumption
+  have hqB : B q := by rcases hq with h | h | h <;> subst q <;> assumption
+  have hpL : p₁ ≤ p := by rcases hp with h | h | h <;> omega
+  have hpR : p < x := by rcases hp with h | h | h <;> omega
+  have hqL : x < q := by rcases hq with h | h | h <;> omega
+  have hqR : q ≤ q₃ := by rcases hq with h | h | h <;> omega
+  exact ⟨p,q,hpB,hqB,hpR,hqL,hpu,hpv,hqu,hqv,by omega⟩
+
+/-- No diagonal exception for any singleton with three marks on each side. -/
+theorem singleton_six_neighbor_slack {B : Int → Prop} {L U p₁ p₂ p₃ x q₁ q₂ q₃ u v : Int}
+    (h : SingletonCenter B L U x u v)
+    (hp₁ : B p₁) (hp₂ : B p₂) (hp₃ : B p₃)
+    (hq₁ : B q₁) (hq₂ : B q₂) (hq₃ : B q₃)
+    (hp12 : p₁ < p₂) (hp23 : p₂ < p₃) (hpx : p₃ < x)
+    (hxq : x < q₁) (hq12 : q₁ < q₂) (hq23 : q₂ < q₃) :
+    0 ≤ (U-L)-(v-u) ∧ (U-L)-(v-u) ≤ q₃-p₁-2 := by
+  obtain ⟨p,q,hp,hq,hpx',hxq',hpu,hpv,hqu,hqv,hs⟩ :=
+    nonleaf_neighbors_of_six (u:=u) (v:=v) hp₁ hp₂ hp₃ hq₁ hq₂ hq₃
+      hp12 hp23 hpx hxq hq12 hq23
+  obtain ⟨hlo,hhi⟩ := singleton_fringe_slack h hp hq hpx' hxq' hpu hpv hqu hqv
+  exact ⟨hlo,by omega⟩
+
+#print axioms choose_nonleaf_from_three
+#print axioms nonleaf_neighbors_of_six
+#print axioms singleton_six_neighbor_slack
+
+end SidonReflection

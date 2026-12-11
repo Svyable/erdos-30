@@ -68,3 +68,46 @@ theorem bounded_fringe_capacity {B : Int → Prop} {L U H : Int}
 #print axioms bounded_fringe_capacity
 
 end SidonReflection
+
+namespace SidonReflection
+
+/-- Bridge six-neighbor geometry to finite capacity without excluding
+diagonal leaf coincidences. -/
+theorem boundedFringe_of_six_neighbors {B : Int → Prop}
+    {L U H p₁ p₂ p₃ x q₁ q₂ q₃ u v : Int}
+    (h : SingletonCenter B L U x u v)
+    (hp₁ : B p₁) (hp₂ : B p₂) (hp₃ : B p₃)
+    (hq₁ : B q₁) (hq₂ : B q₂) (hq₃ : B q₃)
+    (hp12 : p₁ < p₂) (hp23 : p₂ < p₃) (hpx : p₃ < x)
+    (hxq : x < q₁) (hq12 : q₁ < q₂) (hq23 : q₂ < q₃)
+    (hH : q₃-p₁ ≤ H) : BoundedFringe B L U H (x,u,v) := by
+  obtain ⟨p,q,hp,hq,hpx',hxq',hpu,hpv,hqu,hqv,hs⟩ :=
+    nonleaf_neighbors_of_six (u:=u) (v:=v) hp₁ hp₂ hp₃ hq₁ hq₂ hq₃
+      hp12 hp23 hpx hxq hq12 hq23
+  exact ⟨h,p,q,hp,hq,hpx',hxq',hpu,hpv,hqu,hqv,by omega⟩
+
+/-- Actual endpoint-owned differences supply a justified forbidden mask,
+rather than an abstract or independently chosen exclusion. -/
+theorem bounded_fringe_endpoint_capacity {A B : Int → Prop} {L U H : Int}
+    (hA : UniquePositiveDifferences A) (hsub : ∀ ⦃x⦄, B x → A x)
+    (T : Finset (Int × Int × Int)) (F : Finset Int)
+    (hT : ∀ t ∈ T, BoundedFringe B L U H t)
+    (hF : ∀ s ∈ F, ∃ a b, A a ∧ A b ∧ a < b ∧
+      b-a = (U-L)-s ∧ (¬ B a ∨ ¬ B b)) :
+    T.card ≤ (Finset.Icc (0 : Int) (H-2) \ F).card := by
+  have hB : UniquePositiveDifferences B := by
+    intro a b c e ha hb hc he hab hce hd
+    exact hA (hsub ha) (hsub hb) (hsub hc) (hsub he) hab hce hd
+  apply bounded_fringe_masked_capacity hB T F hT
+  intro t ht hmem
+  obtain ⟨a,b,ha,hb,hab,hd,hout⟩ := hF _ hmem
+  obtain ⟨_,hu,hv,_,_,huv,_,_,_⟩ := (hT t ht).1
+  obtain ⟨he₁,he₂⟩ := hA ha hb (hsub hu) (hsub hv) hab huv (by omega)
+  rcases hout with h | h
+  · exact h (he₁.symm ▸ hu)
+  · exact h (he₂.symm ▸ hv)
+
+#print axioms boundedFringe_of_six_neighbors
+#print axioms bounded_fringe_endpoint_capacity
+
+end SidonReflection

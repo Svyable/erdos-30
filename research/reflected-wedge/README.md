@@ -229,3 +229,20 @@ This supplies a direct Finset cardinal inequality, not a claim that
 a particular asymptotic endpoint mask has already been justified.
 CI compiles the core module and the Mathlib interval counting adapter,
 then audits all ten new declarations. Verification pending at commit.
+
+## Eliminate interior diagonal exceptions with six-neighbor span
+Choose three distinct marks on each side of the singleton center.
+At most two are its leaves, so a nonleaf neighbor exists on each side.
+The slack bound now uses the outer span and applies to every singleton
+center with three neighbors on either side, regardless of diagonal
+coincidences. The at-most-six boundary centers and centers with large
+six-neighbor span still require control. All such bounded-span singleton
+triples, without representative loss, satisfy the same masked capacity.
+Also added the actual endpoint-owned mask bridge: if a slack slot has a
+positive-difference owner with at least one endpoint outside B but
+inside ambient Sidon A, no singleton middle triple can occupy that slot.
+Five additional candidate declarations are included in CI. The seven
+core declarations at fff50bf were independently verified in run
+48704219658 with clean axiom output and the exact finite replay.
+The subsequent cardinality and six-neighbor declarations remain pending
+at this checkpoint. No asymptotic D-gap or improved coefficient claimed.
