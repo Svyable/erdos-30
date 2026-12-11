@@ -1882,17 +1882,18 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
         -- assemble with the error terms
         have herr : (max ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) 0
               + max ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ)) 0) * (4 * u)
-            + ((m₁ : ℝ) + (n₁ : ℝ)) * (2 * u) ≤ 13 * u ^ 4 := by
+            + ((m₁ : ℝ) + (n₁ : ℝ)) * (2 * u) ≤ 14 * u ^ 4 := by
           have h9 : (max ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) 0
               + max ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ)) 0) * (4 * u)
               ≤ 2 * (T : ℝ) * (4 * u) := by
             apply mul_le_mul_of_nonneg_right hMle (by linarith only [hu0])
           have h10 : ((m₁ : ℝ) + (n₁ : ℝ)) * (2 * u) ≤ 2 * (T : ℝ) * (2 * u) := by
             apply mul_le_mul_of_nonneg_right hLle2 (by linarith only [hu0])
-          have h11 : 2 * (T : ℝ) * (4 * u) + 2 * (T : ℝ) * (2 * u) ≤ 13 * u ^ 4 := by
+          have h11 : 2 * (T : ℝ) * (4 * u) + 2 * (T : ℝ) * (2 * u) ≤ 14 * u ^ 4 := by
             have h12 : (T : ℝ) ≤ (1.07950 : ℝ) * u ^ 3 + 1 := hThi
-            have h13 : (0:ℝ) ≤ u := hu0
-            nlinarith only [h12, h13, hu4, sq_nonneg (u - 4),
+            have h13 : (T : ℝ) * u ≤ ((1.07950 : ℝ) * u ^ 3 + 1) * u :=
+              mul_le_mul_of_nonneg_right h12 hu0
+            nlinarith only [h13, hu4, sq_nonneg (u - 4),
               mul_nonneg (sub_nonneg.mpr hu4) (pow_nonneg hu0 3)]
           linarith only [h9, h10, h11]
         have hcoeff'exp : coeff' * (1.07950 : ℝ) ^ 3 * u ^ 5
@@ -1959,11 +1960,12 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
               = ((m₁ : ℝ) + (n₁ : ℝ)) * ((0.14118 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2)
               - ((m₁ : ℝ) + (n₁ : ℝ)) * (2 * u) := by ring
           rw [h18, h19]
-          have h20 : 2 * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) ≤ 17 * u ^ 4 := by
+          have h20 : 2 * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) ≤ 16 * u ^ 4 := by
             nlinarith only [hu4, sq_nonneg (u - 4),
               mul_nonneg (sub_nonneg.mpr hu4) (pow_nonneg hu0 2)]
           linarith only [hmain2, herr, h20]
-        exact le_trans hfinal hV2
+        exact hfinal
+      exact le_trans hmain hV2
     -- cor12, bound (2) with `τ ↦ cτ`, `v = coeff′·τ³`, `C₂ = 30`, `E = 2`
     have hB2 := cor12 A T' d hA0 hAd hSidon hT'pos hd0z (by omega : 1 ≤ A.card)
       ((0.86838 : ℝ) * (1.07950 : ℝ)) (by positivity)
@@ -2001,8 +2003,8 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
             + (2 * (0.27949 : ℝ) ^ 2 + 2 * (0.14118 : ℝ) ^ 2) * (1.07950 : ℝ) ^ 3
               * (2 * 2 * ((0.86838 : ℝ) * (1.07950 : ℝ)) + 2 ^ 2)
               / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 4 + 2 := by
-          apply add_le_add_right _ 2
-          apply add_le_add_left _ _
+          apply add_le_add _ le_rfl
+          apply add_le_add le_rfl _
           apply div_le_div_of_nonneg_right _ (by positivity)
           apply mul_le_mul_of_nonneg_right h1 (by positivity)
         have h3 : 30 / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 2
