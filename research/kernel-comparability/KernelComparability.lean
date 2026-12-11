@@ -278,7 +278,7 @@ theorem boxWeight_le_of_lt_threshold {H H' T d : ℕ}
     have hle : ((H' : ℝ) - d) / H' ^ 2 ≤ 1 / H' := by
       rw [div_le_iff₀ (by positivity : (0 : ℝ) < H' ^ 2)]
       have hd' : (0 : ℝ) ≤ d := by positivity
-      have he : (1 / H') * H' ^ 2 = H' := by field_simp
+      have he : (1 / (H' : ℝ)) * (H' : ℝ) ^ 2 = (H' : ℝ) := by field_simp
       rw [he]
       linarith
     refine le_trans hle ?_
