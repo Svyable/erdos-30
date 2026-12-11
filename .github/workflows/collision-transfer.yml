@@ -1,0 +1,47 @@
+name: Collision transfer verification
+on:
+  pull_request:
+    paths:
+      - 'research/collision-transfer/**'
+      - '.github/workflows/collision-transfer.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay finite checks
+        run: python3 research/collision-transfer/replay.py
+      - name: Kernel and axiom audit
+        run: |
+          set -o pipefail
+          lean -DwarningAsError=true research/collision-transfer/CollisionTransfer.lean 2>&1 | tee collision-transfer.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/collision-transfer/CollisionTransfer.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', source)
+          log = Path('collision-transfer.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for short in ('flip_injective', 'flip_preserves_ownership', 'flip_valid',
+                        'flip_exchanges_crossing', 'flip_fixed_of_ap', 'long_to_short',
+                        'gap_sum_span', 'tail_to_head', 'half_window_iff'):
+              name = 'SidonCollisionTransfer.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
