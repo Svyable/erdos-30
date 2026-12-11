@@ -2006,7 +2006,8 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           apply add_le_add _ le_rfl
           apply add_le_add le_rfl _
           apply div_le_div_of_nonneg_right _ (by positivity)
-          apply mul_le_mul_of_nonneg_right h1 (by positivity)
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          exact mul_le_mul_of_nonneg_right h1 (by positivity)
         have h3 : 30 / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 2
             + (2 * (0.27949 : ℝ) ^ 2 + 2 * (0.14118 : ℝ) ^ 2) * (1.07950 : ℝ) ^ 3
               * (2 * 2 * ((0.86838 : ℝ) * (1.07950 : ℝ)) + 2 ^ 2)
