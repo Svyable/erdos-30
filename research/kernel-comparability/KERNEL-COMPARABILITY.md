@@ -110,3 +110,40 @@ kernels `(1/2,0,…,0,1/2)` have `C_p(H−1) = 1/4` vs
   kernel-independent upper constant.
 - **Residual:** α-pin / tail mass; per-parent lower-profile finite
   check for the reverse direction; δ itself (ML/OWN, unchanged).
+
+## 6. α-pin attacked (Dec 11): α = 1 cannot be pinned for free
+
+**Status: obstruction + exact residual. No `δ`, no coefficient
+below `2√2/3` claimed; reverse per-parent `δ` untouched.**
+Lean additions in `KernelComparability.lean` (standard axioms,
+zero sorry): `boxWeight_le_of_lt_threshold`,
+`missingMass_alpha_split`, `uniform_lagWeight_edge`,
+`not_alpha_edge_comparable`, `alpha_tail_not_comparable`.
+
+The parent window is `H ≍ √(a/b) N^{3/4}` (phase1 pin:
+`H ≈ √(a/b)N^{3/4}`), so against boxcar `⌊N^{3/4}⌋` the scale is
+`α = √(a/b)`, not pinned to `1` by the framework. Transfer across
+`α ≠ 1` without extra hypotheses is **false**, already at `α = 2`
+with a uniform bounded-density kernel:
+
+- **Edge:** at lag `H-1` (inside the boxcar window) the uniform
+  `2H`-kernel weight is `(H+1)/(4H²)` vs boxcar `1/H²`, ratio
+  `(H+1)/4 → ∞` (`not_alpha_edge_comparable`). Missing mass in the
+  edge band `d ≈ H` is seen at `α`-scale and nearly invisible at
+  boxcar scale. Scaling form: missing lags = last `~N^{1/2}` lags
+  below `H` give `d_N^{(α)} ≍ const > 0` but `d_N^{box} = o(1)`.
+- **Tail:** lag `H` has positive `2H`-kernel weight and
+  `boxWeight H H = 0` (`alpha_tail_not_comparable`).
+
+**Sufficiency with residual explicit** (`missingMass_alpha_split`):
+for `T < H ≤ H'`, density `≤ M/H'`,
+`mass_K(H') ≤ M²[(H/(H-T))·mass_box,H(missing < T) + mass_box,H'(missing ≥ T)]`.
+So ML transfer across `α` holds iff the edge+tail term
+`N^{1/4}·mass_box,αH(missing lags ≥ T)` is `o(1)` for some
+`T = (1-ε)H` (then constant `1/ε`), i.e. exactly a HIDE-type
+edge/tail missing-mass estimate on `𝒫`. That estimate, the
+per-parent lower-profile check (§4), and `δ` itself remain open.
+Next flip: prove edge+tail `o(1)` on near-extremal `𝒫` from
+first-moment/`λ(σ)` data, or exhibit a near-extremal family with
+edge-concentrated missing mass (which would kill α-transfer, not
+ML itself).

@@ -243,4 +243,166 @@ theorem not_upper_comparable_uniform :
 #print axioms not_lower_comparable_all_kernels
 #print axioms not_upper_comparable_uniform
 
+/-! ## Support-scale `α ≠ 1`: edge/tail mass is necessary and sufficient
+
+The comparability above pins kernel and boxcar to the same window.
+The parent's window is `H ≍ √(a/b) N^{3/4}`, i.e. `αH` against
+boxcar `H = ⌊N^{3/4}⌋` with `α = √(a/b)` not pinned to `1`.
+Below: (i) unconditional transfer at `α = 2` is false even for
+bounded-density (uniform) kernels and missing lags strictly inside
+the boxcar window — the edge band near `d = H` is where mass hides,
+ratio `(H+1)/4 → ∞`; (ii) lags in the tail `[H, αH)` are invisible
+to boxcar; (iii) with the edge+tail mass kept explicit, transfer
+holds with constant `H/(H-T)` on lags below any threshold `T < H`.
+So `α = 1` cannot be pinned for free, and the exact residual is
+edge+tail missing mass `= o(1)` at the `N^{1/4}` scale.  No `δ`
+is produced here. -/
+
+/-- On lags bounded away from the edge (`d < T < H ≤ H'`), the
+larger-window boxcar weight is controlled by the `H`-boxcar weight
+with constant `H/(H-T)`. -/
+theorem boxWeight_le_of_lt_threshold {H H' T d : ℕ}
+    (hT : T < H) (hd : d < T) (hHH' : H ≤ H') :
+    boxWeight H' d ≤ (H / (H - T : ℝ)) * boxWeight H d := by
+  have hH : (0 : ℝ) < H := by exact_mod_cast lt_of_le_of_lt (Nat.zero_le T) hT
+  have hH' : (0 : ℝ) < H' := by
+    exact_mod_cast lt_of_lt_of_le (lt_of_le_of_lt (Nat.zero_le T) hT) hHH'
+  have hdH : d < H := lt_trans hd hT
+  have hdH' : d < H' := lt_of_lt_of_le hdH hHH'
+  have hHT : (0 : ℝ) < H - T := by
+    have : (T : ℝ) < H := by exact_mod_cast hT
+    linarith
+  have h1 : boxWeight H' d ≤ 1 / H := by
+    rw [boxWeight_of_lt hdH']
+    have hle : ((H' : ℝ) - d) / H' ^ 2 ≤ 1 / H' := by
+      rw [div_le_div_iff (by positivity) hH']
+      have hd' : (0 : ℝ) ≤ d := by positivity
+      nlinarith [hH']
+    refine le_trans hle ?_
+    apply one_div_le_one_div_of_le hH
+    exact_mod_cast hHH'
+  have h2 : (1 : ℝ) / H ≤ (H / (H - T : ℝ)) * boxWeight H d := by
+    rw [boxWeight_of_lt hdH]
+    have hge : ((H : ℝ) - T) ≤ H - d := by
+      have h1' : (d : ℝ) ≤ T := by exact_mod_cast hd.le
+      linarith
+    have heq : (H / (H - T : ℝ)) * (((H : ℝ) - d) / H ^ 2)
+        = ((H : ℝ) - d) / ((H - T) * H) := by
+      field_simp
+      ring
+    rw [heq, div_le_div_iff hH (by positivity)]
+    nlinarith [hge, hH, hHT]
+  exact le_trans h1 h2
+
+/-- **α-transfer with explicit edge+tail residual.**  Kernel on the
+larger window `H' ≥ H` with density `≤ M/H'`: its missing mass is
+controlled by the `H`-boxcar mass below threshold `T`, plus the
+`H'`-boxcar mass of the edge+tail lags `≥ T`, kept explicit.
+Transfer of an ML lower bound therefore needs exactly that
+edge+tail term to be `o(1)` at scale; it cannot be dropped
+(next theorems). -/
+theorem missingMass_alpha_split {p : ℕ → ℝ} {H H' T : ℕ} {M : ℝ}
+    (hH : 0 < H) (hT : T < H) (hHH' : H ≤ H')
+    (hp0 : ∀ i, 0 ≤ p i) (hpM : ∀ i, p i ≤ M / H') (hM : 0 ≤ M)
+    {missing : Finset ℕ} (hmiss : ∀ d ∈ missing, d < H') :
+    missingMass (lagWeight p H') missing
+      ≤ M ^ 2 * ((H / (H - T : ℝ))
+          * missingMass (boxWeight H) (missing.filter (· < T))
+        + missingMass (boxWeight H') (missing.filter (fun d => ¬ d < T))) := by
+  have hH' : 0 < H' := lt_of_lt_of_le hH hHH'
+  have hmain := missingMass_le_of_density_le hH' hp0 hpM hM hmiss
+  have hsplit : missingMass (boxWeight H') missing
+      = missingMass (boxWeight H') (missing.filter (· < T))
+        + missingMass (boxWeight H') (missing.filter (fun d => ¬ d < T)) := by
+    unfold missingMass
+    rw [← Finset.sum_filter_add_sum_filter_not missing (· < T) (boxWeight H')]
+  have hfilter : missingMass (boxWeight H') (missing.filter (· < T))
+      ≤ (H / (H - T : ℝ)) * missingMass (boxWeight H) (missing.filter (· < T)) := by
+    unfold missingMass
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro d hd
+    rw [Finset.mem_filter] at hd
+    exact boxWeight_le_of_lt_threshold hT hd.2 hHH'
+  have hM2 : (0 : ℝ) ≤ M ^ 2 := by positivity
+  calc missingMass (lagWeight p H') missing
+      ≤ M ^ 2 * missingMass (boxWeight H') missing := hmain
+    _ = M ^ 2 * (missingMass (boxWeight H') (missing.filter (· < T))
+          + missingMass (boxWeight H') (missing.filter (fun d => ¬ d < T))) := by
+        rw [hsplit]
+    _ ≤ M ^ 2 * ((H / (H - T : ℝ))
+          * missingMass (boxWeight H) (missing.filter (· < T))
+        + missingMass (boxWeight H') (missing.filter (fun d => ¬ d < T))) := by
+        apply mul_le_mul_of_nonneg_left _ hM2
+        linarith [hfilter]
+
+/-- Uniform-density kernel on window `2H` (density `1`, i.e.
+`p i = 1/(2H)`): lag weight at the edge lag `H - 1` is
+`(H+1)/(4H²)` against boxcar `1/H²`. -/
+theorem uniform_lagWeight_edge {H : ℕ} (hH : 0 < H) :
+    lagWeight (fun _ => 1 / (2 * H : ℝ)) (2 * H) (H - 1)
+      = (H + 1) / (4 * H ^ 2) := by
+  unfold lagWeight
+  have hrange : 2 * H - (H - 1) = H + 1 := by omega
+  rw [hrange, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hH' : (H : ℝ) ≠ 0 := by exact_mod_cast hH.ne'
+  field_simp
+  ring
+
+/-- **Edge obstruction at `α = 2`.**  No constant `C` gives
+`C_{K,2H}(d) ≤ C · C_box,H(d)` for all bounded-density kernels and
+lags `d < H`: the uniform kernel at edge lag `H - 1` has ratio
+`(H+1)/4 → ∞`.  Hence ML transfer across `α ≠ 1` without an
+edge-mass hypothesis is false, even restricting to missing lags
+inside the boxcar window. -/
+theorem not_alpha_edge_comparable :
+    ¬ ∃ C : ℝ, ∀ (H : ℕ) (p : ℕ → ℝ), 0 < H →
+        (∀ i, 0 ≤ p i) → (∀ i, p i ≤ 1 / (2 * H : ℝ)) →
+        lagWeight p (2 * H) (H - 1) ≤ C * boxWeight H (H - 1) := by
+  rintro ⟨C, hC⟩
+  obtain ⟨H, hH⟩ := exists_nat_gt (4 * max C 0 + 4)
+  have hHpos : 0 < H := by
+    by_contra h
+    interval_cases H
+    simp at hH
+    linarith [le_max_right C 0]
+  have h := hC H (fun _ => 1 / (2 * H : ℝ)) hHpos
+    (fun _ => by positivity) (fun _ => le_rfl)
+  rw [uniform_lagWeight_edge hHpos] at h
+  have hbox : boxWeight H (H - 1) = 1 / H ^ 2 := by
+    rw [boxWeight_of_lt (by omega : H - 1 < H), Nat.cast_sub (by omega : 1 ≤ H)]
+    push_cast
+    have h1 : (H : ℝ) - (H - 1) = 1 := by ring
+    rw [h1]
+  rw [hbox] at h
+  have hH' : (0 : ℝ) < H := by exact_mod_cast hHpos
+  have hkey : ((H : ℝ) + 1) / 4 ≤ C := by
+    have h2 := mul_le_mul_of_nonneg_left h (le_of_lt (by positivity : (0:ℝ) < H ^ 2))
+    rw [mul_div_assoc'] at h2
+    field_simp at h2
+    nlinarith [h2]
+  have : (4 * max C 0 + 4 : ℝ) < H := hH
+  have hc : C ≤ max C 0 := le_max_left _ _
+  linarith
+
+/-- **Tail obstruction at `α = 2`.**  Lag `H` contributes positively
+to the `2H`-window kernel but is invisible to `H`-boxcar
+(`boxWeight H H = 0`): no constant repairs the tail. -/
+theorem alpha_tail_not_comparable {C : ℝ} {H : ℕ} (hH : 0 < H) :
+    ¬ lagWeight (fun _ => 1 / (2 * H : ℝ)) (2 * H) H
+        ≤ C * boxWeight H H := by
+  have hbox : boxWeight H H = 0 := by simp [boxWeight]
+  rw [hbox, mul_zero]
+  unfold lagWeight
+  have hrange : 2 * H - H = H := by omega
+  rw [hrange, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hH' : (0 : ℝ) < H := by exact_mod_cast hH
+  positivity
+
+#print axioms boxWeight_le_of_lt_threshold
+#print axioms missingMass_alpha_split
+#print axioms uniform_lagWeight_edge
+#print axioms not_alpha_edge_comparable
+#print axioms alpha_tail_not_comparable
+
 end KernelComparability
