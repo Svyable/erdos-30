@@ -1444,10 +1444,10 @@ lemma dichotomy_bound (w₁ w₂ : ℝ) (hw₁ : 0 ≤ w₁) (hw : w₁ ≤ w₂
     · push_neg at hL
       rw [min_eq_right (by linarith only [hL])]
       linarith only [hL, hw₁, hw, hw₂, hM]
+set_option maxHeartbeats 1600000 in
 /-- The diameter bound of CHO Thm 2.1, finitary form: a `k`-element Sidon
 set `A ⊆ [0, d]` with `0, d ∈ A` and `k ≥ 16` has
 `d ≥ k² − 1.99058·k^{3/2} − 70k`. -/
-set_option maxHeartbeats 1600000 in
 lemma diam_bound (A : Finset ℤ) (d : ℤ)
     (hSidon : IsSidon (A : Set ℤ))
     (hA0 : ∀ a ∈ A, 0 ≤ a) (hAd : ∀ a ∈ A, a ≤ d)
@@ -1749,6 +1749,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
       exact_mod_cast h1
     have hV2 := varV_lower_two A T T' d mean mean' u hA0 hAd hTpos hT'pos hT'T hd0z
       hmean_pos hmean'_pos hTd hTd2 hmean_eq hmean'_eq hu4 hmean_ub hmean'_lb
+    rw [← hm₁_def, ← hm₂_def, ← hn₁_def, ← hn₂_def] at hV2
     set coeff' : ℝ := max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (0.27949 : ℝ) ^ 2
       + w₁ * (0.14118 : ℝ) ^ 2 with hcoeff'_def
     have hcoeff'0 : (0 : ℝ) ≤ coeff' := by
@@ -1782,9 +1783,8 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           exact max_le_iff.mpr ⟨h2, h3⟩
         have h2 : max (((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) + ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ))) 0
             ≥ max ((w₂ - w₁ - 2 * (0.86838 : ℝ)) * (T : ℝ) - 2) 0 := by
-          apply max_le_max_right
-          · exact le_max_left _ _
-          · -- (w₂−w₁)T − 2cT − 2 ≤ (m₂−m₁−T′) + (n₂−n₁−T′)
+          apply max_le_max _ le_rfl
+          -- (w₂−w₁)T − 2cT − 2 ≤ (m₂−m₁−T′) + (n₂−n₁−T′)
             rw [hsum]
             have h4 : (w₂ - w₁) * (T : ℝ) - 2 * (T' : ℝ)
                 ≥ (w₂ - w₁ - 2 * (0.86838 : ℝ)) * (T : ℝ) - 2 := by
@@ -1841,14 +1841,17 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
               * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2 - 4 * u)
             + ((m₁ : ℝ) + (n₁ : ℝ))
               * ((0.14118 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2 - 2 * u) := by
-        have hδ2 : (0:ℝ) ≤ (0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2 := by positivity
-        have hδ1 : (0:ℝ) ≤ (0.14118 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2 := by positivity
+        have hδ2 : (0:ℝ) ≤ (0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2 :=
+          mul_nonneg (by norm_num) (sq_nonneg _)
+        have hδ1 : (0:ℝ) ≤ (0.14118 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2 :=
+          mul_nonneg (by norm_num) (sq_nonneg _)
         have hTge : (1.07950 : ℝ) * u ^ 3 ≤ (T : ℝ) := hTlo
         have hstep1 : (max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (0.27949 : ℝ) ^ 2)
               * ((1.07950 : ℝ) * u) ^ 2 * (T : ℝ)
             ≤ (max ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) 0
               + max ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ)) 0)
-              * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) := by
+              * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2)
+              + 2 * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) := by
           have h5 : max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (T : ℝ)
               ≤ max ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) 0
                 + max ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ)) 0 + 2 := by linarith only [hMge]
@@ -1871,11 +1874,11 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
                 * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2)
                 + 2 * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) := by ring
           rw [h8] at h7
-          linarith only [h7, hδ2]
+          linarith only [h7]
         have hstep2 : (w₁ * (0.14118 : ℝ) ^ 2) * ((1.07950 : ℝ) * u) ^ 2 * (T : ℝ)
             ≤ ((m₁ : ℝ) + (n₁ : ℝ)) * ((0.14118 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) := by
           rw [hLle]
-          ring_nf
+          exact le_of_eq (by ring)
         -- assemble with the error terms
         have herr : (max ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) 0
               + max ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ)) 0) * (4 * u)
@@ -1883,14 +1886,14 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           have h9 : (max ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) 0
               + max ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ)) 0) * (4 * u)
               ≤ 2 * (T : ℝ) * (4 * u) := by
-            apply mul_le_mul_of_nonneg_right hMle (by positivity)
+            apply mul_le_mul_of_nonneg_right hMle (by linarith only [hu0])
           have h10 : ((m₁ : ℝ) + (n₁ : ℝ)) * (2 * u) ≤ 2 * (T : ℝ) * (2 * u) := by
-            apply mul_le_mul_of_nonneg_right hLle2 (by positivity)
+            apply mul_le_mul_of_nonneg_right hLle2 (by linarith only [hu0])
           have h11 : 2 * (T : ℝ) * (4 * u) + 2 * (T : ℝ) * (2 * u) ≤ 13 * u ^ 4 := by
             have h12 : (T : ℝ) ≤ (1.07950 : ℝ) * u ^ 3 + 1 := hThi
             have h13 : (0:ℝ) ≤ u := hu0
             nlinarith only [h12, h13, hu4, sq_nonneg (u - 4),
-              mul_nonneg (sub_nonneg.mpr hu4) (show (0:ℝ) ≤ u ^ 3 by positivity)]
+              mul_nonneg (sub_nonneg.mpr hu4) (pow_nonneg hu0 3)]
           linarith only [h9, h10, h11]
         have hcoeff'exp : coeff' * (1.07950 : ℝ) ^ 3 * u ^ 5
             = (max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (0.27949 : ℝ) ^ 2)
@@ -1905,7 +1908,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
         have hcorr1 : (max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (0.27949 : ℝ) ^ 2)
               * (((1.07950 : ℝ) * u) ^ 2 * (T : ℝ) - (1.07950 : ℝ) ^ 3 * u ^ 5) ≥ 0 := by
           apply mul_nonneg _ _
-          · positivity
+          · exact mul_nonneg (le_max_right _ _) (by norm_num)
           · have h14 : ((1.07950 : ℝ) * u) ^ 2 * (T : ℝ) ≥ (1.07950 : ℝ) ^ 3 * u ^ 5 := by
               have h15 : (1.07950 : ℝ) * u ^ 3 ≤ (T : ℝ) := hTge
               nlinarith only [h15, hu0]
@@ -1913,7 +1916,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
         have hcorr2 : (w₁ * (0.14118 : ℝ) ^ 2)
               * (((1.07950 : ℝ) * u) ^ 2 * (T : ℝ) - (1.07950 : ℝ) ^ 3 * u ^ 5) ≥ 0 := by
           apply mul_nonneg _ _
-          · positivity
+          · exact mul_nonneg hw₁0 (by norm_num)
           · have h14 : ((1.07950 : ℝ) * u) ^ 2 * (T : ℝ) ≥ (1.07950 : ℝ) ^ 3 * u ^ 5 := by
               have h15 : (1.07950 : ℝ) * u ^ 3 ≤ (T : ℝ) := hTge
               nlinarith only [h15, hu0]
@@ -1958,7 +1961,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           rw [h18, h19]
           have h20 : 2 * ((0.27949 : ℝ) ^ 2 * ((1.07950 : ℝ) * u) ^ 2) ≤ 17 * u ^ 4 := by
             nlinarith only [hu4, sq_nonneg (u - 4),
-              mul_nonneg (sub_nonneg.mpr hu4) (show (0:ℝ) ≤ u ^ 2 by positivity)]
+              mul_nonneg (sub_nonneg.mpr hu4) (pow_nonneg hu0 2)]
           linarith only [hmain2, herr, h20]
         exact le_trans hfinal hV2
     -- cor12, bound (2) with `τ ↦ cτ`, `v = coeff′·τ³`, `C₂ = 30`, `E = 2`
@@ -1998,7 +2001,8 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
             + (2 * (0.27949 : ℝ) ^ 2 + 2 * (0.14118 : ℝ) ^ 2) * (1.07950 : ℝ) ^ 3
               * (2 * 2 * ((0.86838 : ℝ) * (1.07950 : ℝ)) + 2 ^ 2)
               / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 4 + 2 := by
-          apply add_le_add (add_le_add le_rfl _ le_rfl)
+          apply add_le_add_right _ 2
+          apply add_le_add_left _ _
           apply div_le_div_of_nonneg_right _ (by positivity)
           apply mul_le_mul_of_nonneg_right h1 (by positivity)
         have h3 : 30 / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 2
@@ -2011,12 +2015,11 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           = (0.86838 : ℝ) * (1.07950 : ℝ) + 1 / ((0.86838 : ℝ) * (1.07950 : ℝ))
             - ((1.07950 : ℝ) / (0.86838 : ℝ) ^ 2) * coeff' := by
         field_simp
-        ring
       rw [hB2v] at hB2
       have h4 : (30 / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 2
           + coeff' * (1.07950 : ℝ) ^ 3 * (2 * 2 * ((0.86838 : ℝ) * (1.07950 : ℝ)) + 2 ^ 2)
             / ((0.86838 : ℝ) * (1.07950 : ℝ)) ^ 4 + 2) * k ≤ 70 * k := by
-        apply mul_le_mul_of_nonneg_right hO2 (by positivity)
+        apply mul_le_mul_of_nonneg_right hO2 hk0
       linarith only [hB2, h4]
     -- dichotomy + finish
     have hcoeff'_eq : coeff' = max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (0.27949 : ℝ) ^ 2
@@ -2027,7 +2030,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           - (1.07950 : ℝ) * (w₁ * (1 - 0.72720) ^ 2 + (2 - w₂) * (1.31609 - 1) ^ 2)) * u ^ 3
         - 70 * k ≤ (d : ℝ) := by
       have h5 : (3:ℝ) * k ≤ 70 * k := by
-        apply mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
+        apply mul_le_mul_of_nonneg_right (by norm_num) hk0
       linarith only [hB1', h5]
     have hfin : k ^ 2 - (1.99058 : ℝ) * u ^ 3 - 70 * k ≤ (d : ℝ) := by
       rcases le_total ((1.07950 : ℝ) + 1 / (1.07950 : ℝ)
@@ -2037,30 +2040,22 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
       · have h6 : ((1.07950 : ℝ) + 1 / (1.07950 : ℝ)
             - (1.07950 : ℝ) * (w₁ * (1 - 0.72720) ^ 2 + (2 - w₂) * (1.31609 - 1) ^ 2))
             ≤ (1.99058 : ℝ) := by
-          have h7 := min_le_left ((1.07950 : ℝ) + 1 / (1.07950 : ℝ)
-            - (1.07950 : ℝ) * (w₁ * (1 - 0.72720) ^ 2 + (2 - w₂) * (1.31609 - 1) ^ 2))
-            ((0.86838 : ℝ) * (1.07950 : ℝ) + 1 / ((0.86838 : ℝ) * (1.07950 : ℝ))
-              - ((1.07950 : ℝ) / (0.86838 : ℝ) ^ 2) * coeff')
-          rw [hcoeff'_eq] at h7
-          exact le_trans h7 hdich
+          rw [← hcoeff'_eq, min_eq_left hcase] at hdich
+          exact hdich
         have h8 : (1.99058 : ℝ) * u ^ 3
             ≥ ((1.07950 : ℝ) + 1 / (1.07950 : ℝ)
               - (1.07950 : ℝ) * (w₁ * (1 - 0.72720) ^ 2 + (2 - w₂) * (1.31609 - 1) ^ 2)) * u ^ 3 := by
-          apply mul_le_mul_of_nonneg_right h6 (by positivity)
+          apply mul_le_mul_of_nonneg_right h6 (pow_nonneg hu0 3)
         linarith only [hB1'', h8]
       · have h6 : ((0.86838 : ℝ) * (1.07950 : ℝ) + 1 / ((0.86838 : ℝ) * (1.07950 : ℝ))
             - ((1.07950 : ℝ) / (0.86838 : ℝ) ^ 2) * coeff')
             ≤ (1.99058 : ℝ) := by
-          have h7 := min_le_right ((1.07950 : ℝ) + 1 / (1.07950 : ℝ)
-            - (1.07950 : ℝ) * (w₁ * (1 - 0.72720) ^ 2 + (2 - w₂) * (1.31609 - 1) ^ 2))
-            ((0.86838 : ℝ) * (1.07950 : ℝ) + 1 / ((0.86838 : ℝ) * (1.07950 : ℝ))
-              - ((1.07950 : ℝ) / (0.86838 : ℝ) ^ 2) * coeff')
-          rw [hcoeff'_eq] at h7
-          exact le_trans h7 hdich
+          rw [← hcoeff'_eq, min_eq_right hcase] at hdich
+          exact hdich
         have h8 : (1.99058 : ℝ) * u ^ 3
             ≥ ((0.86838 : ℝ) * (1.07950 : ℝ) + 1 / ((0.86838 : ℝ) * (1.07950 : ℝ))
               - ((1.07950 : ℝ) / (0.86838 : ℝ) ^ 2) * coeff') * u ^ 3 := by
-          apply mul_le_mul_of_nonneg_right h6 (by positivity)
+          apply mul_le_mul_of_nonneg_right h6 (pow_nonneg hu0 3)
         linarith only [hB2', h8]
     -- convert back to `sqrt` form
     have hfin2 : (A.card : ℝ) ^ 2 - (1.99058 : ℝ) * (A.card : ℝ).sqrt ^ 3
@@ -2092,6 +2087,7 @@ lemma IsSidon_image_int_sub (B : Finset ℕ) (m : ℕ) (hSidon : IsSidon (B : Se
   · exact Or.inl ⟨by rw [h], by rw [h']⟩
   · exact Or.inr ⟨by rw [h], by rw [h']⟩
 
+set_option maxHeartbeats 1600000 in
 /-- **Carter–Hunter–O'Bryant §2, finitary form (Svyable-only variant).**
 The hand-verifiable bound `b ≤ 1.99058` gives, via Prop 1.3,
 `h(N) ≤ √N + 0.99529·N^{1/4} + O(1)`.
@@ -2100,7 +2096,6 @@ This is NOT the formal-conjectures variant `carter_hunter_obryant`
 (coefficient `0.98183`, which needs the §3 verified-LP pipeline);
 `0.99529 = 1.99058 / 2` is the hand-verifiable §2 coefficient, a genuine
 new record beating O'Bryant's `0.99703`. -/
-set_option maxHeartbeats 1600000 in
 theorem cho_s2 : ∃ C : ℝ, ∀ᶠ N in atTop,
     (h N : ℝ) ≤ (N : ℝ).sqrt + (0.99529 : ℝ) * (N : ℝ) ^ (4⁻¹ : ℝ) + C := by
   refine ⟨140, ?_⟩
