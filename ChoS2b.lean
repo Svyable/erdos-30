@@ -593,6 +593,9 @@ lemma varV_lower_one (A : Finset ℤ) (T : ℕ) (d : ℤ) (mean : ℝ)
       intro i _
       simp only [not_lt]
     rw [hneg] at h
+    have hf : ((Finset.Ico (1 : ℤ) ((T : ℤ) + 1)).filter
+        (fun i => (winCount A T i : ℝ) < 1.31609 * mean)).card = m₂ := rfl
+    rw [hf] at h
     omega
   have hcR2 : sR2.card = T - n₂ := by
     have h := Finset.card_filter_add_card_filter_not
@@ -935,7 +938,7 @@ lemma varV_lower_two (A : Finset ℤ) (T T' : ℕ) (d : ℤ) (mean mean' u : ℝ
     (hA0 : ∀ a ∈ A, 0 ≤ a) (hAd : ∀ a ∈ A, a ≤ d)
     (hT : 0 < T) (hT' : 0 < T') (hT'T : T' < T) (hd : 0 ≤ d)
     (hmean_pos : 0 < mean) (hmean'_pos : 0 < mean')
-    (hTd : (T : ℤ) ≤ d)
+    (hTd : (T : ℤ) ≤ d) (hTd2 : 2 * (T : ℤ) + 2 ≤ d + (T' : ℤ))
     (hmean : mean = (A.card : ℝ) * (T : ℝ) / ((T : ℝ) + (d : ℝ)))
     (hmean' : mean' = (A.card : ℝ) * (T' : ℝ) / ((T' : ℝ) + (d : ℝ)))
     (hu : 4 ≤ u)
@@ -975,6 +978,26 @@ lemma varV_lower_two (A : Finset ℤ) (T T' : ℕ) (d : ℤ) (mean mean' u : ℝ
       exact Int.toNat_natCast T
     rw [hT'] at h
     rw [hn₂_def]
+    exact h
+  have hm₁T : m₁ ≤ T := by
+    have h := Finset.card_filter_le (Finset.Ico (1 : ℤ) ((T : ℤ) + 1))
+      (fun i => (winCount A T i : ℝ) < 0.72720 * mean)
+    rw [Int.card_Ico] at h
+    have hT' : ((T : ℤ) + 1 - 1).toNat = T := by
+      rw [show (T : ℤ) + 1 - 1 = (T : ℤ) by ring]
+      exact Int.toNat_natCast T
+    rw [hT'] at h
+    rw [hm₁_def]
+    exact h
+  have hn₁T : n₁ ≤ T := by
+    have h := Finset.card_filter_le (Finset.Ico (1 : ℤ) ((T : ℤ) + 1))
+      (fun i => (winCount A' T i : ℝ) < 0.72720 * mean)
+    rw [Int.card_Ico] at h
+    have hT' : ((T : ℤ) + 1 - 1).toNat = T := by
+      rw [show (T : ℤ) + 1 - 1 = (T : ℤ) by ring]
+      exact Int.toNat_natCast T
+    rw [hT'] at h
+    rw [hn₁_def]
     exact h
   have hA'0 : ∀ a ∈ A', 0 ≤ a := by
     intro a ha
@@ -1665,7 +1688,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
     -- cor12, bound (1)
     have hB1 := cor12 A T d hA0 hAd hSidon hTpos hd0z (by omega : 1 ≤ A.card)
       (1.07950 : ℝ) (by norm_num) (coeff * (1.07950 : ℝ) ^ 3) 1
-      (by positivity) (by norm_num) 1 (by norm_num) hTlo hThi hV1'
+      (mul_nonneg hcoeff0 (by positivity)) (by norm_num) 1 (by norm_num) hTlo hThi hV1'
     -- hB1 : k^2 - (τ + 1/τ - coeff·τ³/τ²)·sqrt^3 - (1/τ² + coeff·τ³·(2τ+1)/τ⁴ + 1)·k ≤ d
     -- rewrite in terms of `u` and `B₁`
     have hsqrt : (A.card : ℝ).sqrt = u := by rw [← hk_def, ← hu_def]
@@ -1705,8 +1728,28 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
       linarith only [hB1, h4]
     -- BOUND (2): `V′ ≥ coeff′·τ³·u⁵ − 30u⁴`
     have hmean'_eq : mean' = (A.card : ℝ) * (T' : ℝ) / ((T' : ℝ) + (d : ℝ)) := rfl
-    have hV2 := varV_lower_two A T T' d mean mean' u hA0 hAd hTpos hT'pos hT'T hd0
-      hmean_pos hmean'_pos hTd hmean_eq hmean'_eq hu4 hmean_ub hmean'_lb
+    have hTd2 : 2 * (T : ℤ) + 2 ≤ d + (T' : ℤ) := by
+      have h1 : (2 : ℝ) * (T : ℝ) + 2 ≤ (d : ℝ) + (T' : ℝ) := by
+        have hkk : k ^ 2 = u ^ 4 := by rw [← hu2]; ring
+        have hexp : u ^ 4
+            - (2 + 2 * (1.07950 : ℝ) - (0.86838 : ℝ) * (1.07950 : ℝ)) * u ^ 3
+            - 2 * u ^ 2 - 5
+            = (u - 4) ^ 4 + (12.77841621 : ℝ) * (u - 4) ^ 3
+              + (55.34099452 : ℝ) * (u - 4) ^ 2
+              + (85.36397808 : ℝ) * (u - 4) + 12.81863744 := by ring
+        have ht : (0 : ℝ) ≤ u - 4 := by linarith only [hu4]
+        have hpos : (0 : ℝ) ≤ u ^ 4
+            - (2 + 2 * (1.07950 : ℝ) - (0.86838 : ℝ) * (1.07950 : ℝ)) * u ^ 3
+            - 2 * u ^ 2 - 5 := by
+          rw [hexp]
+          have h2 : (0 : ℝ) ≤ (u - 4) ^ 4 := by positivity
+          have h3 : (0 : ℝ) ≤ (u - 4) ^ 3 := pow_nonneg ht 3
+          have h4 : (0 : ℝ) ≤ (u - 4) ^ 2 := by positivity
+          linarith only [h2, h3, h4, ht]
+        linarith only [hdlo, hThi, hT'lo2, hkk, hpos]
+      exact_mod_cast h1
+    have hV2 := varV_lower_two A T T' d mean mean' u hA0 hAd hTpos hT'pos hT'T hd0z
+      hmean_pos hmean'_pos hTd hTd2 hmean_eq hmean'_eq hu4 hmean_ub hmean'_lb
     set coeff' : ℝ := max (w₂ - w₁ - 2 * (0.86838 : ℝ)) 0 * (0.27949 : ℝ) ^ 2
       + w₁ * (0.14118 : ℝ) ^ 2 with hcoeff'_def
     have hcoeff'0 : (0 : ℝ) ≤ coeff' := by
@@ -1722,7 +1765,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
         have hsum : ((m₂ : ℝ) - (m₁ : ℝ) - (T' : ℝ)) + ((n₂ : ℝ) - (n₁ : ℝ) - (T' : ℝ))
             = (w₂ - w₁) * (T : ℝ) - 2 * (T' : ℝ) := by
           rw [hw₁_def, hw₂_def]
-          have hTne : ((T : ℝ)) ≠ 0 := by exact_mod_cast (Nat.pos_of_ne_zero (by omega : T ≠ 0))
+          have hTne : ((T : ℝ)) ≠ 0 := by exact_mod_cast hTpos.ne'
           field_simp
           push_cast
           ring
@@ -1764,7 +1807,7 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
         exact le_trans h3 (le_trans h2 h1)
       have hLle : ((m₁ : ℝ) + (n₁ : ℝ)) = w₁ * (T : ℝ) := by
         rw [hw₁_def]
-        have hTne : ((T : ℝ)) ≠ 0 := by exact_mod_cast (Nat.pos_of_ne_zero (by omega : T ≠ 0))
+        have hTne : ((T : ℝ)) ≠ 0 := by exact_mod_cast hTpos.ne'
         field_simp
         push_cast
         ring
@@ -1920,9 +1963,10 @@ lemma diam_bound (A : Finset ℤ) (d : ℤ)
           linarith only [hmain2, herr, h20]
         exact le_trans hfinal hV2
     -- cor12, bound (2) with `τ ↦ cτ`, `v = coeff′·τ³`, `C₂ = 30`, `E = 2`
-    have hB2 := cor12 A T' d hA0 hAd hSidon hT'pos hd0 (by omega : 1 ≤ A.card)
+    have hB2 := cor12 A T' d hA0 hAd hSidon hT'pos hd0z (by omega : 1 ≤ A.card)
       ((0.86838 : ℝ) * (1.07950 : ℝ)) (by positivity)
-      (coeff' * (1.07950 : ℝ) ^ 3) 30 hcoeff'0 (by norm_num) 2 (by norm_num)
+      (coeff' * (1.07950 : ℝ) ^ 3) 30 (mul_nonneg hcoeff'0 (by positivity))
+      (by norm_num) 2 (by norm_num)
       (by rw [hsqrt]; exact hT'lo2) (by rw [hsqrt]; exact hT'hi2) hV2'
     rw [hsqrt] at hB2
     have hB2' : k ^ 2 - ((0.86838 : ℝ) * (1.07950 : ℝ) + 1 / ((0.86838 : ℝ) * (1.07950 : ℝ))
