@@ -246,3 +246,20 @@ core declarations at fff50bf were independently verified in run
 48704219658 with clean axiom output and the exact finite replay.
 The subsequent cardinality and six-neighbor declarations remain pending
 at this checkpoint. No asymptotic D-gap or improved coefficient claimed.
+
+## Acceptance record
+
+All 15 singleton-fringe declarations and 11 prerequisite reflected-wedge
+lemmas were checked at `193ab9fd7ffe1c013b334ed519ce9b54b9cb0bab`
+with the pinned Lean v4.35.0-rc2 and warning-as-error. The GitHub Actions
+[run 48704781840](https://github.com/Svyable/erdos-30/actions/runs/48704781840)
+passed, with all printed axioms contained in `propext`, `Quot.sound`,
+and `Classical.choice`; the exact finite replay passed. This supersedes
+all pending certification notes above for those declarations only.
+The common-band and endpoint-mask cardinality bounds are certified
+supporting lemmas. The representative-overlap graph counting corollary,
+large-span/boundary mass bounds, asymptotic D-gap and inverse completeness
+are not certified here. No improved coefficient, solution, or Palomar
+submission is claimed. The PR acceptance gate checks the same Lean
+files, full dependency axiom list, and finite replays on the proposed
+merge; the main project verification remains unchanged.
