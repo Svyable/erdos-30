@@ -217,3 +217,15 @@ and the quantitative near-extremal profile transfer, remain open.
 Independent exhaustive enumeration on 384 Sidon sets / 65,664 windows
 checked 52 nonexceptional interior-center singleton occurrences.
 The seven candidate declarations are included in the isolated CI audit.
+
+## Finite common-band capacity with mask
+FringeCapacity.lean adds three candidate finite declarations:
+singleton_slack_injective, bounded_fringe_masked_capacity,
+bounded_fringe_capacity. The map from all singleton triples (x,u,v)
+to (U-L)-(v-u) is injective by positive difference ownership and
+singleton uniqueness. The bounded-fringe family embeds in the
+integer interval [0,H-2], with any justified forbidden slots removed.
+This supplies a direct Finset cardinal inequality, not a claim that
+a particular asymptotic endpoint mask has already been justified.
+CI compiles the core module and the Mathlib interval counting adapter,
+then audits all ten new declarations. Verification pending at commit.
