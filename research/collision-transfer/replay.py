@@ -17,6 +17,11 @@ def audit(a, lo, hi):
     assert {flip(q) for q in collisions} == collisions
     assert all(flip(flip(q)) == q and set(q)==set(flip(q)) for q in collisions)
     assert {flip(q) for q in long} <= short
+    assert all((q[1]-q[0])+(q[2]-q[0])==q[3]-q[0] for q in collisions)
+    for H in range((hi-lo)//2+1):
+        tail={q for q in collisions if q[1]-q[0]>=hi-lo-H}
+        head={q for q in collisions if q[1]-q[0]<=H}
+        assert {flip(q) for q in tail} <= head
     assert len(collisions) == 2*len(rect)+len(ap)
     assert len(collisions) <= 2*len(short)
     assert bool(collisions)==bool(short)
