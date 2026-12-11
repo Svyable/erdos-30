@@ -1,0 +1,41 @@
+name: Verify finite integer fiber capacity
+on:
+  pull_request:
+    paths:
+      - 'research/integer-fiber-capacity/**'
+      - '.github/workflows/integer-fiber-capacity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - run: python3 research/integer-fiber-capacity/replay.py
+      - run: lake exe cache get
+      - name: Lean and exact-head axiom audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true research/integer-fiber-capacity/IntegerCapacity.lean 2>&1 | tee check.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path('research/integer-fiber-capacity/IntegerCapacity.lean').read_text()
+          log = Path('check.log').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom|native_decide)\b', s)
+          for short in 'integer_secant integer_fiber_capacity integer_capacity_combined strict_improvement_example'.split():
+              q = "'SidonIntegralCapacity." + short + "'"
+              m = re.search(re.escape(q) + r' depends on axioms: \[([^\]]*)\]', log)
+              if m:
+                  assert {v.strip() for v in m[1].split(',') if v.strip()} <= {'propext', 'Quot.sound', 'Classical.choice'}
+              else:
+                  assert q + ' does not depend on any axioms' in log, q
+              print(q, 'verified')
+          PY
