@@ -66,4 +66,51 @@ theorem wedge_starts_sidon {B S : Int → Prop} (hB : UniquePositiveDifferences 
 #print axioms endpoint_gap_blocks_wedge
 #print axioms wedge_starts_sidon
 
+/-- A rectangle of sum slots couples two displacement ledgers. Its two
+positive displacements cannot coincide, and transposing its sides gives
+wedges at the other displacement. -/
+theorem rectangle_transpose {B S : Int → Prop} (hB : UniquePositiveDifferences B)
+    {d e s : Int} (he : 0 < e)
+    (h₁ : HasWedge B S d s) (h₂ : HasWedge B S d (s + e)) :
+    d ≠ e ∧ HasWedge B S e s ∧ HasWedge B S e (s + d) := by
+  obtain ⟨hs, hsd, x, u, v, hx, hu, hv, hxu, hxv, huv, hxuS, hxvS⟩ := h₁
+  obtain ⟨hse, hsed, z, a, b, hz, ha, hb, hza, hzb, hab, hzaS, hzbS⟩ := h₂
+  have hd : v - u = b - a := by omega
+  obtain ⟨hua, hvb⟩ := hB hu hv ha hb huv hab hd
+  subst a
+  subst b
+  have hxz : x < z := by omega
+  constructor
+  · intro hde
+    have heq : v - u = z - x := by omega
+    obtain ⟨hux, _⟩ := hB hu hv hx hz huv hxz heq
+    exact hxu hux.symm
+  constructor
+  · exact ⟨hs, hse, u, x, z, hu, hx, hz, Ne.symm hxu, Ne.symm hza,
+      hxz, by omega, by omega⟩
+  · refine ⟨hsd, ?_, v, x, z, hv, hx, hz, Ne.symm hxv, Ne.symm hzb,
+      hxz, by omega, by omega⟩
+    have hswap : s + d + e = s + e + d := by omega
+    rw [hswap]
+    exact hsed
+
+/-- Two fixed positive displacements determine at most one starting slot
+for a rectangle. Both pairs of middle owners are fixed by Sidon uniqueness. -/
+theorem rectangle_start_unique {B S : Int → Prop} (hB : UniquePositiveDifferences B)
+    {d e s t : Int} (he : 0 < e)
+    (hs : HasWedge B S d s) (hse : HasWedge B S d (s + e))
+    (ht : HasWedge B S d t) (hte : HasWedge B S d (t + e)) : s = t := by
+  have hcopy := hs
+  obtain ⟨_, _, x, u, v, _, hu, hv, _, _, huv, hxu, hxv⟩ := hcopy
+  have hd : v - u = d := by omega
+  have h₁ := ((wedge_iff_of_pair hB hu hv huv hd).1 hs).2.2.1
+  have h₂ := ((wedge_iff_of_pair hB hu hv huv hd).1 hse).2.2.1
+  have h₃ := ((wedge_iff_of_pair hB hu hv huv hd).1 ht).2.2.1
+  have h₄ := ((wedge_iff_of_pair hB hu hv huv hd).1 hte).2.2.1
+  obtain ⟨hl, _⟩ := hB h₁ h₂ h₃ h₄ (by omega) (by omega) (by omega)
+  omega
+
+#print axioms rectangle_transpose
+#print axioms rectangle_start_unique
+
 end SidonReflection

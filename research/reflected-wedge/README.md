@@ -50,3 +50,43 @@ node research/reflected-wedge/replay.mjs
 ```
 
 Verified with Lean v4.35.0-rc2. The three declarations report only `propext` and `Quot.sound`.
+
+## Cross-scale rectangle coupling (2026-12-10)
+
+Claimed scope: extend the reflected-wedge ledger, based on
+`0e55ca79bccda15a8c33be3862d42df6208b5df9`, rather than duplicate the
+endpoint-ownership burners. The missing target is a uniform upper bound on
+the wedge ledger after imposing the actual endpoint-owned difference mask,
+strong enough to contradict the saturation demand. Neither that bound nor
+the transfer to the unrestricted asymptotic target is established.
+
+**Lean-checked supporting results.** If two starts `s, s+e` belong to
+`W_d` with `e>0`, then `d≠e` and `s,s+d` belong to `W_e`.
+Moreover for fixed `(d,e)` there is at most one such starting slot.
+The proof fixes the owners of each positive difference using Sidon
+uniqueness; the two pairs of owners are disjoint.
+
+Consequently, as a written combinatorial corollary, make a simple
+undirected graph whose vertices are positive middle differences, with
+edge d--e when the two ledgers support a rectangle. The degree at d is
+exactly choose(|W_d|,2): every pair of starts at d determines e, uniqueness
+makes that map injective, and the transpose makes adjacency symmetric.
+For S contained in [L,U], every edge additionally satisfies d+e ≤ U−L.
+The pair of owners of e is disjoint from that of d. In particular
+endpoint-owned differences cannot be vertices. This is a coupled
+capacity constraint, not an independent per-scale slot count.
+
+Next exact obligation: formalize the graph degree identity and derive
+a competing upper bound with the actual endpoint mask, rather than a
+free abstract graph. The rectangle theorems alone do not prove a
+positive uniform defect or a new asymptotic coefficient.
+
+Verification on the pinned Lean v4.35.0-rc2, using only Lean core:
+
+    lean +leanprover/lean4:v4.35.0-rc2 -DwarningAsError=true research/reflected-wedge/ReflectedWedge.lean
+    python3 research/reflected-wedge/replay_rectangles.py
+
+Lean exit 0; both new declarations and the three existing ones report
+only `propext, Quot.sound`. Finite stress test: 5436 configurations,
+24358 wedges, 11160 directed rectangle checks. No independent kernel
+replay or full project build is claimed. No Palomar submission.
