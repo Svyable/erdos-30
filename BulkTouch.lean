@@ -239,9 +239,131 @@ theorem card_internal_le_pairs {A L R : Finset ℤ} {N sL : ℤ}
       rw [hdisj] at hmem
       exact Finset.notMem_empty (b u) hmem
 
+/-- Difference sets of disjoint subclusters of a Sidon set are disjoint:
+a positive difference has a unique owner pair, so it cannot be owned
+inside two disjoint subclusters.  This is the finite difference-budget
+input that distribution-only (pair-count) tail pricing lacks: congruent
+multi-scale clusters repeat differences and are not Sidon. -/
+theorem posDiffs_disjoint_of_disjoint {A S₁ S₂ : Finset ℤ}
+    (hA : IsSidonDiff A) (h₁ : S₁ ⊆ A) (h₂ : S₂ ⊆ A)
+    (hdisj : Disjoint S₁ S₂) :
+    Disjoint (posDiffs S₁) (posDiffs S₂) := by
+  rw [Finset.disjoint_left]
+  intro u hu₁ hu₂
+  rw [mem_posDiffs] at hu₁ hu₂
+  obtain ⟨x, hx, y, hy, hlt, hu_eq⟩ := hu₁
+  obtain ⟨x', hx', y', hy', hlt', hu_eq'⟩ := hu₂
+  have h := owner_unique hA (h₁ hx) (h₁ hy) (h₂ hx') (h₂ hy')
+    (by omega) (by omega)
+  have hmem : x ∈ S₁ ∩ S₂ :=
+    Finset.mem_inter.mpr ⟨hx, h.1 ▸ hx'⟩
+  rw [Finset.disjoint_iff_inter_eq_empty] at hdisj
+  rw [hdisj] at hmem
+  exact Finset.notMem_empty x hmem
+
+/-- Difference budget over a family of pairwise disjoint subclusters:
+the sum of their internal difference counts is at most the total
+difference count of the ambient Sidon set.  Dyadic location shells of an
+atom cluster therefore cannot each spend a fresh shell capacity. -/
+theorem sum_card_posDiffs_le {A : Finset ℤ} {ι : Type*} {s : Finset ι}
+    {S : ι → Finset ℤ} (hA : IsSidonDiff A)
+    (hsub : ∀ i ∈ s, S i ⊆ A)
+    (hdisj : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (S i) (S j)) :
+    ∑ i ∈ s, (posDiffs (S i)).card ≤ (posDiffs A).card := by
+  have hpair : ∀ i ∈ s, ∀ j ∈ s, i ≠ j →
+      Disjoint (posDiffs (S i)) (posDiffs (S j)) := by
+    intro i hi j hj hij
+    exact posDiffs_disjoint_of_disjoint hA (hsub i hi) (hsub j hj)
+      (hdisj i hi j hj hij)
+  rw [← Finset.card_biUnion hpair]
+  apply Finset.card_le_card
+  intro u hu
+  rw [Finset.mem_biUnion] at hu
+  obtain ⟨i, hi, hu⟩ := hu
+  rw [mem_posDiffs] at hu ⊢
+  obtain ⟨x, hx, y, hy, hlt, hu_eq⟩ := hu
+  exact ⟨x, hsub i hi hx, y, hsub i hi hy, hlt, hu_eq⟩
+
+/-- Shell deficit (finite C-ALIGN core).  For subclusters `L₁ ⊆ L`,
+`R₁ ⊆ R` with wrap values `W₁` bounded by `S`, every wrap value in the
+tail `(t, S]` is either missing from `Δ(A)`, owned inside `L` or `R`
+with difference in the shell `(t, S]`, or bulk-owned.  Hence
+`tail ≤ bulk + missing + shell_L + shell_R`: a uniform shell deficit
+`tail - shell_L - shell_R ≥ δ w²` at some subcluster scale/threshold
+forces `Θ(w²)` bulk owners (alignment deficit for internal owners),
+modulo the missing-present term.  No coefficient is claimed here; the
+scale-selection inequality is the residual stated in
+`research/ALIGN-DEFICIT.md`. -/
+theorem shell_deficit_le_bulk_add_missing {A L R L₁ R₁ : Finset ℤ}
+    {N B t S : ℤ}
+    (hL : L ⊆ A) (hR : R ⊆ A) (hL₁ : L₁ ⊆ L) (hR₁ : R₁ ⊆ R)
+    (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
+    (hW : ∀ u ∈ wrapSet L R N, u ≤ B)
+    (hS : ∀ u ∈ wrapSet L₁ R₁ N, u ≤ S) :
+    ((wrapSet L₁ R₁ N).filter fun u => t < u).card ≤
+      ((wrapSet L R N) ∩ bulkTouchDiffs A L R).card +
+      ((wrapSet L₁ R₁ N) \ posDiffs A).card +
+      ((posDiffs L).filter fun u => t < u ∧ u ≤ S).card +
+      ((posDiffs R).filter fun u => t < u ∧ u ≤ S).card := by
+  have hmono : wrapSet L₁ R₁ N ⊆ wrapSet L R N := by
+    intro u hu
+    rw [wrapSet, Finset.mem_image] at hu ⊢
+    obtain ⟨⟨l, r⟩, hlr, hlu⟩ := hu
+    rw [Finset.mem_product] at hlr
+    exact ⟨⟨l, r⟩, Finset.mem_product.mpr ⟨hL₁ hlr.1, hR₁ hlr.2⟩, hlu⟩
+  have hsub : (wrapSet L₁ R₁ N).filter (fun u => t < u) ⊆
+      ((wrapSet L R N) ∩ bulkTouchDiffs A L R) ∪
+      ((wrapSet L₁ R₁ N) \ posDiffs A) ∪
+      ((posDiffs L).filter fun u => t < u ∧ u ≤ S) ∪
+      ((posDiffs R).filter fun u => t < u ∧ u ≤ S) := by
+    intro u hu
+    rw [Finset.mem_filter] at hu
+    obtain ⟨huW₁, htu⟩ := hu
+    by_cases hpres : u ∈ posDiffs A
+    · have h := present_subset hL hR hsep hW
+        (Finset.mem_inter.mpr ⟨hmono huW₁, hpres⟩)
+      rw [Finset.mem_union, Finset.mem_union] at h
+      rcases h with (h | h) | h
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _
+          (Finset.mem_filter.mpr ⟨h, htu, hS u huW₁⟩))
+      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr
+          ⟨h, htu, hS u huW₁⟩)
+      · exact Finset.mem_union_left _ (Finset.mem_union_left _
+          (Finset.mem_union_left _ (Finset.mem_inter.mpr
+            ⟨hmono huW₁, h⟩)))
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _
+        (Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨huW₁, hpres⟩)))
+  calc ((wrapSet L₁ R₁ N).filter fun u => t < u).card
+      ≤ (((wrapSet L R N) ∩ bulkTouchDiffs A L R) ∪
+          ((wrapSet L₁ R₁ N) \ posDiffs A) ∪
+          ((posDiffs L).filter fun u => t < u ∧ u ≤ S) ∪
+          ((posDiffs R).filter fun u => t < u ∧ u ≤ S)).card :=
+        Finset.card_le_card hsub
+    _ ≤ ((wrapSet L R N) ∩ bulkTouchDiffs A L R).card +
+          ((wrapSet L₁ R₁ N) \ posDiffs A).card +
+          ((posDiffs L).filter fun u => t < u ∧ u ≤ S).card +
+          ((posDiffs R).filter fun u => t < u ∧ u ≤ S).card := by
+        have h1 := Finset.card_union_le
+          (((wrapSet L R N) ∩ bulkTouchDiffs A L R) ∪
+            ((wrapSet L₁ R₁ N) \ posDiffs A) ∪
+            ((posDiffs L).filter fun u => t < u ∧ u ≤ S))
+          ((posDiffs R).filter fun u => t < u ∧ u ≤ S)
+        have h2 := Finset.card_union_le
+          (((wrapSet L R N) ∩ bulkTouchDiffs A L R) ∪
+            ((wrapSet L₁ R₁ N) \ posDiffs A))
+          ((posDiffs L).filter fun u => t < u ∧ u ≤ S)
+        have h3 := Finset.card_union_le
+          ((wrapSet L R N) ∩ bulkTouchDiffs A L R)
+          ((wrapSet L₁ R₁ N) \ posDiffs A)
+        omega
+
+
 end BulkTouch
 
 #print axioms BulkTouch.card_posDiffs_eq_choose
 #print axioms BulkTouch.card_image_add_LR
 #print axioms BulkTouch.present_le_choose_add_bulk
 #print axioms BulkTouch.card_internal_le_pairs
+#print axioms BulkTouch.posDiffs_disjoint_of_disjoint
+#print axioms BulkTouch.sum_card_posDiffs_le
+#print axioms BulkTouch.shell_deficit_le_bulk_add_missing
