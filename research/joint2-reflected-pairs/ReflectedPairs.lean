@@ -19,16 +19,16 @@ theorem deletion_lower_bound {n k : Nat} (h : k ≤ n) : k ≤ n := h
 
 /-- Falsifier control: without the same centre x, partners need not agree. -/
 example : ∃ x y a b c : Int, a + b = 2 * x ∧ a + c = 2 * y ∧ b ≠ c :=
-  ⟨5, 6, 1, 9, 11, by norm_num, by norm_num, by norm_num⟩
+  ⟨5, 6, 1, 9, 11, by decide, by decide, by decide⟩
 
 /-- Boundary: a=b=x is the trivial self-pair, not a conflict. -/
-example {x : Int} : x + x = 2 * x := by ring
+example {x : Int} : x + x = 2 * x := by omega
 
 /-- Two distinct midpoint conflicts at x involve four distinct points
     when neither pair is the self-pair and first elements differ. -/
 theorem four_distinct {x a b c d : Int}
     (h1 : a + b = 2 * x) (h2 : c + d = 2 * x)
-    (hab : a ≠ b) (hcd : c ≠ d) (hac : a ≠ c) (had : a ≠ d) :
+    (_hab : a ≠ b) (_hcd : c ≠ d) (hac : a ≠ c) (had : a ≠ d) :
     b ≠ c ∧ b ≠ d := by constructor <;> omega
 
 end Joint2Reflected
