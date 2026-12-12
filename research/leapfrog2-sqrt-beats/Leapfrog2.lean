@@ -20,8 +20,10 @@
      `(p + 1) - √(p² + p + 1) = p / (p + 1 + √(p² + p + 1)) > 1/3`
      for `p ≥ 2`, tending to `1/2`.  We do **not** import that
      construction here: the published Lean formalization
-     (Hulak–Ramos–de Queiroz, arXiv:2605.03274) has no located
-     public repository/license we can vendor from, and
+     (Hulak–Ramos–de Queiroz, arXiv:2605.03274) is public at
+     https://github.com/d0d1/singer-theorem-lean (pinned
+     4a19ca6167dd160b6d16f762c586cfd22d631c69, GPL-3.0-only).
+     We do not copy GPL source into this repo. Independently,
      laughingbear's `erdos-30-lean` (Apache-2.0) proves the
      Bose–Chowla form, not the `p + 1` form.  So the Singer margin
      is stated as a conditional implication with the construction
