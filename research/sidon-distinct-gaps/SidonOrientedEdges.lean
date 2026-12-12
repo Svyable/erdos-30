@@ -38,18 +38,19 @@ theorem oriented_difference_unique {A : Set α}
   · exact False.elim (hne h.1)
 
 theorem oriented_edge_injective {ι : Type*}
-    (f : ι ↪ α) (succFn : ι → ι) (hfix : ∀ i, succFn i ≠ i)
+    (f : ι → α) (hf : Function.Injective f)
+    (succFn : ι → ι) (hfix : ∀ i, succFn i ≠ i)
     (hS : GroupSidon (Set.range f)) :
     Function.Injective (fun i => f (succFn i) - f i) := by
   intro i j heq
   have hne : f (succFn i) ≠ f i := by
     intro h
-    exact hfix i (f.injective h)
+    exact hfix i (hf h)
   have h := oriented_difference_unique hS
     (Set.mem_range_self (succFn i)) (Set.mem_range_self i)
     (Set.mem_range_self (succFn j)) (Set.mem_range_self j)
     hne heq
-  exact f.injective h.2
+  exact hf h.2
 
 #print axioms CyclicGapBudget.oriented_difference_unique
 #print axioms CyclicGapBudget.oriented_edge_injective
