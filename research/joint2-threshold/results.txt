@@ -1,0 +1,38 @@
+{'label': 'bose-chowla p=199', 'kind': 'strip', 'anchors': 'endpoint-pt', 'W': 2793, 'Jmid': 1315, 'B': 31320, 'Bstrip': 31320, 'ratio': 0.042, 'ratio_strip': 0.042}
+{'label': 'bose-chowla p=199', 'kind': 'strip', 'anchors': 'all-A', 'W': 2793, 'Jmid': 19847, 'B': 38883, 'Bstrip': 37051, 'ratio': 0.5104, 'ratio_strip': 0.5357}
+bose-chowla p=199 occupancy cap C(M_d,2) <= W-d verified for all d
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': -1.0, 'ratio': 0.4344}
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': -0.5, 'ratio': 0.4805}
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': -0.25, 'ratio': 0.507}
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': 0.0, 'ratio': 0.5104}
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': 0.25, 'ratio': 0.3627}
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': 0.5, 'ratio': 0.2459}
+{'label': 'bose-chowla p=199', 'kind': 'weighted', 'beta': 1.0, 'ratio': 0.1198}
+{'label': 'bose-chowla p=199', 'kind': 'floor', 'cluster': 'L', 'cluster_size': 5, 'diam': 1349, 'floor': 6780, 'B': 31320, 'floor_over_B': 0.2165, 'S': 18, 'm_star': 28, 'max_window_occ': 19, 'sidon_occ_cap': 74.7}
+{'label': 'bose-chowla p=199', 'kind': 'floor', 'cluster': 'R-W', 'cluster_size': 13, 'diam': 809, 'floor': 24648, 'B': 31320, 'floor_over_B': 0.787, 'S': 18, 'm_star': 53, 'max_window_occ': 19, 'sidon_occ_cap': 74.7}
+{'label': 'bose-chowla p=401', 'kind': 'strip', 'anchors': 'endpoint-pt', 'W': 8007, 'Jmid': 7730, 'B': 118387, 'Bstrip': 118387, 'ratio': 0.0653, 'ratio_strip': 0.0653}
+{'label': 'bose-chowla p=401', 'kind': 'strip', 'anchors': 'all-A', 'W': 8007, 'Jmid': 80194, 'B': 149165, 'Bstrip': 138858, 'ratio': 0.5376, 'ratio_strip': 0.5775}
+bose-chowla p=401 occupancy cap C(M_d,2) <= W-d verified for all d
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': -1.0, 'ratio': 0.4175}
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': -0.5, 'ratio': 0.509}
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': -0.25, 'ratio': 0.5588}
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': 0.0, 'ratio': 0.5376}
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': 0.25, 'ratio': 0.3565}
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': 0.5, 'ratio': 0.2405}
+{'label': 'bose-chowla p=401', 'kind': 'weighted', 'beta': 1.0, 'ratio': 0.1166}
+{'label': 'bose-chowla p=401', 'kind': 'floor', 'cluster': 'L', 'cluster_size': 8, 'diam': 3394, 'floor': 35456, 'B': 118387, 'floor_over_B': 0.2995, 'S': 26, 'm_star': 53, 'max_window_occ': 31, 'sidon_occ_cap': 126.5}
+{'label': 'bose-chowla p=401', 'kind': 'floor', 'cluster': 'R-W', 'cluster_size': 18, 'diam': 3750, 'floor': 73368, 'B': 118387, 'floor_over_B': 0.6197, 'S': 26, 'm_star': 76, 'max_window_occ': 31, 'sidon_occ_cap': 126.5}
+{'label': 'greedy m=80', 'kind': 'strip', 'anchors': 'endpoint-pt', 'W': 1402, 'Jmid': 3284, 'B': 21802, 'Bstrip': 21802, 'ratio': 0.1506, 'ratio_strip': 0.1506}
+{'label': 'greedy m=80', 'kind': 'strip', 'anchors': 'all-A', 'W': 1402, 'Jmid': 4411, 'B': 23319, 'Bstrip': 23319, 'ratio': 0.1892, 'ratio_strip': 0.1892}
+greedy m=80 occupancy cap C(M_d,2) <= W-d verified for all d
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': -1.0, 'ratio': 0.2071}
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': -0.5, 'ratio': 0.2271}
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': -0.25, 'ratio': 0.2046}
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': 0.0, 'ratio': 0.1892}
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': 0.25, 'ratio': 0.1785}
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': 0.5, 'ratio': 0.1711}
+{'label': 'greedy m=80', 'kind': 'weighted', 'beta': 1.0, 'ratio': 0.1623}
+{'label': 'greedy m=80', 'kind': 'floor', 'cluster': 'L', 'cluster_size': 23, 'diam': 661, 'floor': 11201, 'B': 21802, 'floor_over_B': 0.5138, 'S': 25, 'm_star': 31, 'max_window_occ': 31, 'sidon_occ_cap': 53.0}
+{'label': 'greedy m=80', 'kind': 'floor', 'cluster': 'R-W', 'cluster_size': 2, 'diam': 522, 'floor': 1252, 'B': 21802, 'floor_over_B': 0.0574, 'S': 25, 'm_star': 11, 'max_window_occ': 31, 'sidon_occ_cap': 53.0}
+homometric weighted counts differ: 6 != 3 (identical lag multisets)
+all threshold checks passed
