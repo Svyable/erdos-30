@@ -29,7 +29,7 @@ theorem exists_cyclic_hole {m k : ℕ} [NeZero m] (A : Finset (ZMod m))
       _ = A.card * (k - 1) := by simp [P]
   have hex : ∃ u : ZMod m, u ∉ bad := by
     by_contra hn
-    push_neg at hn
+    push Not at hn
     have hsub : (Finset.univ : Finset (ZMod m)) ⊆ bad := by
       intro u _
       exact hn u
