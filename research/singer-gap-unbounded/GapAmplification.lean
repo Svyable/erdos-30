@@ -90,7 +90,7 @@ theorem singerCut_excess_at_least (p g K : ℕ)
           Real.sqrt (singerCutEndpoint p g : ℝ)) := by
     push_cast at hgapR
     nlinarith
-  exact (mul_le_mul_left (by positivity : 0 < 2 * ((p : ℝ) + 1))).mp hmul
+  exact (mul_le_mul_iff_of_pos_left (by positivity : 0 < 2 * ((p : ℝ) + 1))).mp hmul
 
 /-- The precise missing large-gap/cut input implies unbounded positive
 Sidon excess along endpoints. This is a *conditional* theorem.
