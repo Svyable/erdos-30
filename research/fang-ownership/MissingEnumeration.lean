@@ -1,4 +1,4 @@
-import Erdos30
+import UniformCeilingGap
 import Mathlib.Tactic
 import Mathlib.Order.Interval.Finset.Fin
 
@@ -84,10 +84,8 @@ theorem rank_filter_card (s : Finset ℕ) (k : ℕ) (hk : k ≤ s.card) :
   rw [rank_filter_eq, Finset.card_image_of_injective _ (s.orderEmbOfFin rfl).injective]
   exact index_prefix_card s.card k hk
 
-/-- Same missing predicate as UniformCeilingGap.missing; the integration
-module checks this definition against that module rather than assuming it. -/
-def missing (A : Finset ℕ) (d : ℕ) : Prop :=
-  0 < d ∧ ¬ ∃ a ∈ A, ∃ b ∈ A, b = a + d
+/-- Reuse the exact missing predicate from the merged reduction. -/
+abbrev missing := Erdos30.CeilingGap.missing
 
 noncomputable def pool (N : ℕ) (A : Finset ℕ) : Finset ℕ := by
   classical
@@ -143,16 +141,22 @@ theorem selected_eq (N : ℕ) (A : Finset ℕ) :
   ext d
   constructor
   · intro hd
+    unfold selected at hd
     have hh := Finset.mem_filter.mp hd
-    have hp : d ∈ pool N A := Finset.mem_filter.mpr ⟨hh.1,hh.2.1⟩
+    have hp : d ∈ pool N A := by
+      unfold pool
+      exact Finset.mem_filter.mpr ⟨hh.1,hh.2.1⟩
     exact Finset.mem_filter.mpr ⟨hp,by rw [pool_rank hp]; exact hh.2.2⟩
   · intro hd
     have hh := Finset.mem_filter.mp hd
-    have hp := Finset.mem_filter.mp hh.1
-    exact Finset.mem_filter.mpr ⟨hp.1,hp.2,by
+    have hmem : d ∈ pool N A := hh.1
+    unfold pool at hmem
+    have hp := Finset.mem_filter.mp hmem
+    unfold selected
+    exact Finset.mem_filter.mpr ⟨hp.1,⟨hp.2,by
       have h := hh.2
       rw [pool_rank hh.1] at h
-      exact h⟩
+      exact h⟩⟩
 
 theorem selected_card {N : ℕ} {A : Finset ℕ} (hN : 0 < N)
     (hA : A ⊆ Finset.Icc 1 N) : (selected N A).card = A.card/2 := by
@@ -172,6 +176,24 @@ theorem selected_empty (N : ℕ) : selected N ∅ = ∅ := by
   rw [selected_initial_segment]
   simp
 
+/-- The actual previously merged statistic is the sum over the exact
+initial segment; no disconnected redefinition of that statistic. -/
+theorem missingSquare_eq_initial_sum (N : ℕ) (A : Finset ℕ) :
+    Erdos30.CeilingGap.missingSquare N A =
+      ∑ i ∈ ((Finset.univ : Finset (Fin (pool N A).card)).filter
+        (fun i => (i : ℕ) < A.card/2)),
+        ((pool N A).orderEmbOfFin rfl i)^2 := by
+  classical
+  change (∑ d ∈ selected N A, d^2) = _
+  rw [selected_initial_segment, Finset.sum_image]
+  intro a _ b _ h
+  exact ((pool N A).orderEmbOfFin rfl).injective h
+
+theorem selected_singleton (N a : ℕ) : selected N {a} = ∅ := by
+  classical
+  rw [selected_initial_segment]
+  simp
+
 #print axioms rank_orderEmb
 #print axioms rank_filter_eq
 #print axioms index_prefix_card
@@ -183,5 +205,7 @@ theorem selected_empty (N : ℕ) : selected N ∅ = ∅ := by
 #print axioms selected_card
 #print axioms selected_initial_segment
 #print axioms selected_empty
+#print axioms selected_singleton
+#print axioms missingSquare_eq_initial_sum
 
 end Erdos30.MissingEnumeration
