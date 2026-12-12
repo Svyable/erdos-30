@@ -23,6 +23,7 @@ jobs:
           lake exe cache get
           lake env lean -DwarningAsError=true research/sidon-distinct-gaps/CyclicGapBudget.lean | tee gap-budget.log
           lake env lean -DwarningAsError=true research/sidon-distinct-gaps/SidonOrientedEdges.lean | tee oriented-edges.log
+          lake env lean -DwarningAsError=true research/sidon-distinct-gaps/GapToSurplus.lean | tee gap-to-surplus.log
       - name: Check proof escapes and standard transitive axioms
         run: |
           set -euo pipefail
@@ -33,6 +34,7 @@ jobs:
           checks = {
             'CyclicGapBudget.lean': ('gap-budget.log', ('distinct_gap_budget', 'max_gap_two_mul_ge')),
             'SidonOrientedEdges.lean': ('oriented-edges.log', ('oriented_difference_unique', 'oriented_edge_injective')),
+            'GapToSurplus.lean': ('gap-to-surplus.log', ('singer_gap_surplus_real', 'singer_gap_forces_excess')),
           }
           for source, (log_name, decls) in checks.items():
               code = (prefix / source).read_text()
