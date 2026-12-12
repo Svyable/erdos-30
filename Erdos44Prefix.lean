@@ -167,6 +167,28 @@ theorem separated_union {A B : Finset ℕ} {N s L : ℕ}
       (first | have h_l := hlo l hl | have h_l := hhi l hl)
       omega
 
+/-- Under the disjoint sum-band inequalities, disjoint positive
+differences are also NECESSARY. This is the precise translation-only wall. -/
+theorem separated_union_iff {A B : Finset ℕ} {N s L : ℕ}
+    (hA : IsSidon (A : Set ℕ)) (hB : IsSidon (B : Set ℕ))
+    (hlo : ∀ a ∈ A, a ≤ N)
+    (hhi : ∀ b ∈ B, s+1 ≤ b ∧ b ≤ s+L)
+    (hgap : 2*N < s+1) (hgap' : N+(s+L) < 2*(s+1)) :
+    IsSidon (↑(A ∪ B) : Set ℕ) ↔ ∀ d ∈ posDiffs A, Avoids B d := by
+  constructor
+  · intro hs d hd b hb c hc hbc
+    obtain ⟨a,ha,a',ha',hlt,he⟩ := posDiffs_mem.mp hd
+    have haU : a ∈ (A ∪ B) := Finset.mem_union.mpr (Or.inl ha)
+    have ha'U : a' ∈ (A ∪ B) := Finset.mem_union.mpr (Or.inl ha')
+    have hbU : b ∈ (A ∪ B) := Finset.mem_union.mpr (Or.inr hb)
+    have hcU : c ∈ (A ∪ B) := Finset.mem_union.mpr (Or.inr hc)
+    rcases hs a haU a' ha'U c hcU b hbU (by omega) with h | h
+    · omega
+    · have hl := hlo a ha
+      have hh := hhi b hb
+      omega
+  · exact separated_union hA hB hlo hhi hgap hgap'
+
 /-- Finite prefix extension with an explicit loss budget and interval.
 The suffix is a shifted subset of the supplied Sidon block. -/
 theorem extend_with_budget (A B : Finset ℕ) (N L : ℕ)
@@ -251,6 +273,7 @@ end Erdos44.Prefix
 #print axioms Erdos44.Prefix.shift_sidon
 #print axioms Erdos44.Prefix.shift_avoids
 #print axioms Erdos44.Prefix.separated_union
+#print axioms Erdos44.Prefix.separated_union_iff
 #print axioms Erdos44.Prefix.extend_with_budget
 #print axioms Erdos44.Prefix.extend_max
 #print axioms Erdos44.Prefix.positive_test
