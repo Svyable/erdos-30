@@ -19,3 +19,4 @@ jobs:
         run: |
           lake build Erdos30
           lake env lean -DwarningAsError=true research/bose-gap/CyclicGap.lean
+          python3 research/bose-gap/replay.py
