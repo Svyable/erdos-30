@@ -31,6 +31,7 @@ jobs:
           lake env lean Solution.lean | tee -a axioms.txt
           lake env lean SingerCore.lean | tee -a axioms.txt
           lake env lean Singer.lean | tee -a axioms.txt
+          lake env lean IsEquivalentSqrt.lean | tee -a axioms.txt
           if grep -q "declaration uses 'sorry'" axioms.txt; then
             echo "SORRY found in audited path"; exit 1
           fi

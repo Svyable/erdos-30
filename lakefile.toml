@@ -1,6 +1,6 @@
 name = "Erdos30"
 version = "0.1.0"
-defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer"]
+defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer", "IsEquivalentSqrt"]
 
 [leanOptions]
 autoImplicit = false
@@ -37,3 +37,7 @@ roots = ["SingerCore"]
 [[lean_lib]]
 name = "Singer"
 roots = ["Singer"]
+
+[[lean_lib]]
+name = "IsEquivalentSqrt"
+roots = ["IsEquivalentSqrt"]
