@@ -1,0 +1,11 @@
+# Fang block-law stress test
+
+Source: Chengyi Fang, Difference constraints, rigidity, and windows for finite Sidon sets, Hexagon 2612.01079v1 (2026-12-10), §2, https://hexagonmath.org/2612.01079v1. AI-assisted; human verification not claimed. These are independent finite checks of the exact subfamily following Theorem 2.1, not certification of the paper.
+
+For m blocks of length L=m²(m−1)+1 choose m sites uniformly and independently per block. N=mL. At m=2 the 100 equiprobable sets have 66 non-Sidon outcomes. Mean difference counts are 96,92,88,84,80,64,48,32,16 divided by 100. At width w=1, 36 non-Sidon outcomes pass both endpoint-pair uniqueness and disjoint endpoint/middle gap supports. Example {1,3,6,9}. At m=3, N=57, {4,10,19,22,23,26,43,51,53} is in the support, is 3-AP-free, and passes the same two tests at w=10 with two marks on each side; middle differences 3 and 4 each occur twice. These are not examples from the stronger Theorem 2.3 law, and no claim about its weighted three-point tests is made. Averaged feasibility is a property of the probability law, not of each outcome.
+
+This falsifies the weak endpoint mask as a standalone Sidon discriminator; not full cover-zero, nor an asymptotic obstruction at the method ceiling. Middle-pair uniqueness is essential. No implication to a uniform coefficient improvement.
+
+Normalization bridge (conditional on Fang Theorem 2.4): for fixed q, let h_i list missing multiples qh, i≤floor(k/2), and let S_q = sum h_i². Rearranging gives q³ S_q ≥ (27/256) N (k−sqrt(N)−q/sqrt(N))_+^4. At k−sqrt(N) ~ (2sqrt(2)/3)N^(1/4), liminf q³ S_q/N² ≥ 1/12. Thus a uniform upper gap below 1/12 for this normalized moment on all ceiling-approaching sequences would exclude ceiling saturation, provided the theorem is verified. The paper's Theorem 2.5 D=(k/2−M)_+ is a count deficit, not automatically the same as a profile loss D; an exact adapter is needed. No inverse completeness or uniform D-gap established here.
+
+Reproduce: python3 research/fang-owner-mask/replay.py; lean -DwarningAsError=true research/fang-owner-mask/FangOwnerMask.lean. Lean source is a candidate, not locally compiled. Python enumerations were independently checked in this session; the committed script is provided for replay. No sorry or new axioms authored.
