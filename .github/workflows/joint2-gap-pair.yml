@@ -1,0 +1,55 @@
+name: Joint2 gap-pair wall
+on:
+  pull_request:
+    paths:
+      - 'research/joint2-gap-pair/**'
+      - '.github/workflows/joint2-gap-pair.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check gap-pair file and computation
+        run: |
+          lake exe cache get
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/joint2-gap-pair/GapPair.lean 2>&1 | tee joint2-gap-pair.log
+          python3 research/joint2-gap-pair/check.py
+          python3 -O research/joint2-gap-pair/check.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/joint2-gap-pair/GapPair.lean').read_text()
+          if re.search(r'\b(?:sorry|admit|native_decide)\b', source):
+              raise SystemExit('forbidden tactic in source')
+          log = Path('joint2-gap-pair.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for short in ('gapPair_injOn_triples',
+                        'triple_card_le',
+                        'joint_triple_card_le',
+                        'sidon_witness',
+                        'not_sidon_witness',
+                        'triples_witness_card',
+                        'boundary_control',
+                        'gapPair_not_inj_without_sidon'):
+              name = 'Joint2GapPair.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              if not actual <= allowed:
+                  raise SystemExit((name, actual))
+              print(name, sorted(actual))
+          PY
