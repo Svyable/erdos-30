@@ -85,6 +85,12 @@ def run():
     bad_gaps = [1, 1, 6]
     check(not sidon(bad, 8), "modular-Sidon falsifier was accepted")
     check(len(set(bad_gaps)) < len(bad_gaps), "gap-repeat falsifier absent")
+    # The converse is false: every cyclic adjacent gap can be distinct
+    # even though the points have a nontrivial Sidon collision.
+    converse_bad = [0, 1, 3, 6]
+    converse_gaps = [1, 2, 3, 4]
+    check(len(set(converse_gaps)) == 4, "converse witness gaps repeat")
+    check(not sidon(converse_bad, 10), "converse witness unexpectedly Sidon")
 
     # Independent exhaustive finite controls for the distinct-gap budget.
     trials = 0
@@ -98,7 +104,7 @@ def run():
     print("PASS: Bose modular Sidon, rotation, distinct gaps, 3/4 threshold",
           len(samples), "odd prime examples")
     print("PASS: positive-gap budget exhaustive", trials, "finite sets")
-    print("PASS: genuine non-Sidon counterexample")
+    print("PASS: genuine non-Sidon counterexample and converse falsifier")
     for p, m, G, N in samples:
         print(f"  p={p:2} | modulus={m:3} | max gap={G:3} | N={N:3}")
 
