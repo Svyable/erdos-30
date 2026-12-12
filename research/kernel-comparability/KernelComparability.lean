@@ -56,6 +56,8 @@ import Mathlib.Algebra.Order.Archimedean.Defs
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Order.Interval.Finset.Nat
 
 open Finset Filter
 
@@ -412,5 +414,236 @@ theorem alpha_tail_not_comparable {C : ℝ} {H : ℕ} (hH : 0 < H) :
 #print axioms uniform_lagWeight_edge
 #print axioms not_alpha_edge_comparable
 #print axioms alpha_tail_not_comparable
+
+
+/-! ## 7. HIDE split: edge mass is quadratically priced, tail mass is not
+
+The `α`-transfer residual of §6 was an edge+tail missing-mass estimate.
+The two halves are not symmetric:
+
+* **Edge** (missing lags `d < H`, however close to `H`): a missing set
+  of size `L` inside the boxcar window pays boxcar mass at least
+  `L(L-1)/(2H²)` (`edge_boxMass_lower`), because the edge distances
+  `H - d` are `L` distinct positive integers.  Hence any kernel weight
+  bounded by `C/H` on the edge has edge mass `μ` with
+  `μ² ≤ 4C² · (boxcar edge mass)` (`edge_mass_sq_le`): edge mass
+  cannot hide a fixed `δ` from boxcar — it contributes at least
+  quadratically.  The exponent is sharp (missing lags
+  `H-L, …, H-1` pay `≈ L²/(2H²)` boxcar against `≈ L/H` kernel mass).
+* **Tail** (missing lags `d ≥ H`): boxcar mass is exactly `0` while
+  kernel mass `L/(2H)` is available (`tail_hide_mass`).  This is the
+  only true HIDE residual: pricing it needs present-density /
+  strict-budget input at a larger scale, not lag-weight comparison. -/
+
+/-- Triangular lower bound: `L` distinct naturals sum to at least
+`L(L-1)/2`.  (Remove the maximum, which is at least `L-1`, induct.) -/
+theorem card_mul_card_sub_one_le_two_sum (s : Finset ℕ) :
+    (s.card : ℤ) * (s.card - 1) ≤ 2 * ∑ x ∈ s, (x : ℤ) := by
+  induction hn : s.card using Nat.strong_induction_on generalizing s with
+  | _ n ih =>
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp at hn; rw [← hn]; simp
+  · obtain ⟨M, hM, hMmax⟩ := Finset.exists_max_image s id hs
+    have hcard : (s.erase M).card = s.card - 1 :=
+      Finset.card_erase_of_mem hM
+    have hlt : (s.erase M).card < n := by
+      rw [hcard, ← hn]
+      have : 0 < s.card := Finset.card_pos.mpr hs
+      omega
+    have ih' := ih (s.erase M).card hlt (s.erase M) rfl
+    rw [hcard] at ih'
+    have hsum : ∑ x ∈ s, (x : ℤ) = ∑ x ∈ s.erase M, (x : ℤ) + M := by
+      rw [← Finset.sum_erase_add _ _ hM]
+    have hMge : s.card ≤ M + 1 := by
+      have hsub : s ⊆ Finset.Iic M := by
+        intro x hx
+        exact Finset.mem_Iic.mpr (hMmax x hx)
+      have h := Finset.card_le_card hsub
+      rwa [Nat.card_Iic] at h
+    have hcardpos : (1 : ℤ) ≤ s.card := by
+      have : 0 < s.card := Finset.card_pos.mpr hs
+      exact_mod_cast this
+    have hMge' : (s.card : ℤ) - 1 ≤ M := by
+      have h : (s.card : ℤ) ≤ M + 1 := by exact_mod_cast hMge
+      linarith
+    have ih'' : ((s.card : ℤ) - 1) * ((s.card : ℤ) - 2)
+        ≤ 2 * ∑ x ∈ s.erase M, (x : ℤ) := by
+      have hcast : ((s.card - 1 : ℕ) : ℤ) = (s.card : ℤ) - 1 := by
+        rw [Nat.cast_sub (by
+          have : 0 < s.card := Finset.card_pos.mpr hs
+          omega)]
+        simp
+      rw [hcast] at ih'
+      convert ih' using 1
+      ring
+    rw [← hn, hsum]
+    nlinarith [ih'', hMge', hcardpos]
+
+/-- **Edge boxcar mass lower bound.**  A missing-lag set `missing`
+inside the boxcar window (`d < H`) of size `L` pays boxcar mass at
+least `L(L-1)/(2H²)`, wherever in the window it sits — in particular
+concentrating at the edge `d ≈ H` does not make it invisible, it only
+makes the price quadratic in `L/H`. -/
+theorem edge_boxMass_lower {H : ℕ} (hH : 0 < H) {missing : Finset ℕ}
+    (hmissing : ∀ d ∈ missing, d < H) :
+    (missing.card : ℝ) * ((missing.card : ℝ) - 1) / (2 * H ^ 2)
+      ≤ missingMass (boxWeight H) missing := by
+  classical
+  set s := missing.image (fun d => H - d) with hs
+  have hinj : Set.InjOn (fun d => H - d) missing := by
+    intro a ha b hb hab
+    simp only at hab
+    have haH := hmissing a ha
+    have hbH := hmissing b hb
+    omega
+  have hcard : s.card = missing.card :=
+    Finset.card_image_of_injOn hinj
+  have htri := card_mul_card_sub_one_le_two_sum s
+  rw [hcard] at htri
+  have hsum_image : ∑ x ∈ s, (x : ℤ) = ∑ d ∈ missing, ((H - d : ℕ) : ℤ) := by
+    rw [hs, Finset.sum_image]
+    intro a ha b hb hab
+    exact hinj ha hb hab
+  rw [hsum_image] at htri
+  have hmass : missingMass (boxWeight H) missing
+      = (∑ d ∈ missing, ((H - d : ℕ) : ℝ)) / H ^ 2 := by
+    unfold missingMass
+    rw [Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro d hd
+    rw [boxWeight_of_lt (hmissing d hd)]
+    congr 1
+    rw [Nat.cast_sub (hmissing d hd).le]
+  rw [hmass]
+  have htri' : (missing.card : ℝ) * ((missing.card : ℝ) - 1)
+      ≤ 2 * ∑ d ∈ missing, ((H - d : ℕ) : ℝ) := by
+    have h2 : ((missing.card : ℤ) * ((missing.card : ℤ) - 1) : ℝ)
+        ≤ ((2 * ∑ d ∈ missing, ((H - d : ℕ) : ℤ) : ℤ) : ℝ) := by
+      exact_mod_cast htri
+    push_cast at h2
+    exact h2
+  have hH' : (0 : ℝ) < H := by exact_mod_cast hH
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [htri', sq_nonneg (H : ℝ), hH']
+
+/-- **Quadratic edge pricing.**  If a kernel weight `w` is at most
+`C/H` on the missing edge lags (`C ≥ 0`), then its edge missing mass
+`μ` satisfies `μ² ≤ 4C² · (boxcar edge mass)`.  Contrapositive: edge
+mass `μ ≥ δ > 0` forces boxcar mass `≥ δ²/(4C²)` — a uniform positive
+contribution.  So in the `α`-transfer, only the tail `d ≥ H` can hide
+a fixed `δ`; the edge half of the HIDE residual is closed. -/
+theorem edge_mass_sq_le {H : ℕ} (hH : 0 < H) {missing : Finset ℕ}
+    (hmissing : ∀ d ∈ missing, d < H) {w : ℕ → ℝ} {C : ℝ} (_hC : 0 ≤ C)
+    (hw : ∀ d ∈ missing, w d ≤ C / H) (hw0 : ∀ d ∈ missing, 0 ≤ w d) :
+    (missingMass w missing) ^ 2
+      ≤ 4 * C ^ 2 * missingMass (boxWeight H) missing := by
+  have hH' : (0 : ℝ) < H := by exact_mod_cast hH
+  set L : ℝ := (missing.card : ℝ) with hL
+  have hL0 : 0 ≤ L := by rw [hL]; positivity
+  have hμ0 : 0 ≤ missingMass w missing := by
+    unfold missingMass
+    exact Finset.sum_nonneg hw0
+  have hμ : missingMass w missing ≤ C * L / H := by
+    unfold missingMass
+    calc ∑ d ∈ missing, w d ≤ ∑ _d ∈ missing, C / H :=
+          Finset.sum_le_sum hw
+      _ = C * L / H := by
+          rw [Finset.sum_const, nsmul_eq_mul, hL]
+          ring
+  have hbox := edge_boxMass_lower hH hmissing
+  have hbox0 : 0 ≤ missingMass (boxWeight H) missing := by
+    unfold missingMass
+    apply Finset.sum_nonneg
+    intro d hd
+    rw [boxWeight_of_lt (hmissing d hd)]
+    apply div_nonneg _ (by positivity)
+    have hdH : (d : ℝ) ≤ H := by
+      have h : d ≤ H := (hmissing d hd).le
+      exact_mod_cast h
+    linarith
+  by_cases hL1 : L ≤ 1
+  · -- At most one missing lag: boxcar mass is at least `1/H²` if any.
+    rcases eq_or_lt_of_le hL0 with hLz | hLpos
+    · have hcard0 : missing.card = 0 := by
+        have h0 : (missing.card : ℝ) = 0 := by rw [← hL, ← hLz]
+        exact_mod_cast h0
+      simp [Finset.card_eq_zero.mp hcard0, missingMass]
+    · have hcard1 : missing.card = 1 := by
+        have h1 : (missing.card : ℝ) ≤ 1 := hL1
+        have h2 : (0 : ℝ) < missing.card := hLpos
+        have : missing.card ≤ 1 := by exact_mod_cast h1
+        have : 0 < missing.card := by exact_mod_cast h2
+        omega
+      obtain ⟨d, hd⟩ := Finset.card_eq_one.mp hcard1
+      have hdH : d < H := hmissing d (by rw [hd]; exact Finset.mem_singleton_self d)
+      have hμ' : missingMass w missing ≤ C / H := by
+        have := hμ
+        rw [hL, hcard1] at this
+        simpa using this
+      have hbox' : 1 / H ^ 2 ≤ missingMass (boxWeight H) missing := by
+        rw [hd]
+        unfold missingMass
+        rw [Finset.sum_singleton, boxWeight_of_lt hdH]
+        rw [div_le_div_iff₀ (by positivity) (by positivity)]
+        have hd' : (d : ℝ) ≤ H - 1 := by
+          have : d + 1 ≤ H := hdH
+          have h : ((d + 1 : ℕ) : ℝ) ≤ H := by exact_mod_cast this
+          push_cast at h
+          linarith
+        nlinarith [hd', hH']
+      calc (missingMass w missing) ^ 2 ≤ (C / H) ^ 2 :=
+            pow_le_pow_left₀ hμ0 hμ' 2
+        _ = C ^ 2 * (1 / H ^ 2) := by ring
+        _ ≤ 4 * C ^ 2 * missingMass (boxWeight H) missing := by
+            have hC2 : 0 ≤ C ^ 2 := sq_nonneg C
+            nlinarith [hbox', hC2, hbox0]
+  · -- `L ≥ 2` in reals (`L > 1`): `L² ≤ 2L(L-1) ≤ 4H²·boxcar`.
+    have hL1 : 1 < L := lt_of_not_ge hL1
+    have hL2' : 2 ≤ L := by
+      have hcard : 2 ≤ missing.card := by
+        by_contra h
+        have hle : missing.card ≤ 1 := by omega
+        have hle' : (missing.card : ℝ) ≤ 1 := by exact_mod_cast hle
+        rw [hL] at hL1
+        linarith
+      rw [hL]
+      exact_mod_cast hcard
+    have hL2 : L ^ 2 ≤ 4 * H ^ 2 * missingMass (boxWeight H) missing := by
+      have h1 : L * (L - 1) ≤ 2 * H ^ 2 * missingMass (boxWeight H) missing := by
+        have h := hbox
+        rw [div_le_iff₀ (by positivity : (0:ℝ) < 2 * H ^ 2)] at h
+        nlinarith [h]
+      nlinarith [h1, hL1, hL0, hL2']
+    calc (missingMass w missing) ^ 2 ≤ (C * L / H) ^ 2 :=
+          pow_le_pow_left₀ hμ0 hμ 2
+      _ = C ^ 2 * L ^ 2 / H ^ 2 := by ring
+      _ ≤ 4 * C ^ 2 * missingMass (boxWeight H) missing := by
+          rw [div_le_iff₀ (by positivity : (0:ℝ) < H ^ 2)]
+          nlinarith [hL2, sq_nonneg C, hbox0]
+
+/-- **Tail HIDE is exact.**  `L` missing lags in the tail `[H, H+L)`
+pay boxcar mass exactly `0` and uniform-kernel mass `L/(2H)`: no
+lag-weight comparison prices the tail.  The residual after
+`edge_mass_sq_le` is exactly this tail mass. -/
+theorem tail_hide_mass {H L : ℕ} (_hH : 0 < H) :
+    missingMass (boxWeight H) (Finset.Ico H (H + L)) = 0
+      ∧ missingMass (fun _ => 1 / (2 * H : ℝ)) (Finset.Ico H (H + L))
+        = L / (2 * H) := by
+  constructor
+  · unfold missingMass
+    apply Finset.sum_eq_zero
+    intro d hd
+    rw [Finset.mem_Ico] at hd
+    simp [boxWeight, not_lt.mpr hd.1]
+  · unfold missingMass
+    rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul]
+    have : H + L - H = L := by omega
+    rw [this]
+    ring
+
+#print axioms card_mul_card_sub_one_le_two_sum
+#print axioms edge_boxMass_lower
+#print axioms edge_mass_sq_le
+#print axioms tail_hide_mass
 
 end KernelComparability
