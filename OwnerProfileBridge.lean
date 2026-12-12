@@ -14,7 +14,7 @@ set_option autoImplicit false
 namespace OwnerTransversal
 
 /-- The integer copy of the original natural-number Sidon family. -/
-def intLift (A : Finset ℕ) : Finset ℤ := A.image (fun a => (a : ℤ))
+def intLift (A : Finset ℕ) : Finset ℤ := A.image (fun a : ℕ => (a : ℤ))
 
 /-- Exact bridge from the original FC-compatible sum predicate.
 The interval is still a natural/integer interval; no real-set relaxation. -/
@@ -45,7 +45,8 @@ theorem nat_sidon_iff_intLift (A : Finset ℕ) :
     · exact Or.inr ⟨by omega,by omega⟩
 
 theorem intLift_card (A : Finset ℕ) : (intLift A).card = A.card := by
-  exact Finset.card_image_of_injective A (fun a b h => by exact_mod_cast h)
+  exact Finset.card_image_of_injective (f := fun a : ℕ => (a : ℤ)) A
+    (fun a b h => by exact_mod_cast h)
 
 /-- The bridge preserves the original interval at exactly the same N. -/
 theorem intLift_interval {A : Finset ℕ} {N : ℕ} (hA : A ⊆ Finset.Icc 1 N) :
@@ -181,7 +182,8 @@ theorem genuine_wrap_card {A L R : Finset ℤ} (hA : IsSidonDiff A)
     (hL : L ⊆ A) (hR : R ⊆ A)
     (hlt : ∀ l ∈ L, ∀ r ∈ R, l < r) (N : ℤ) :
     (wrapSet L R N).card = L.card*R.card := by
-  calc (wrapSet L R N).card = (L ×ˢ R).card := by
+  calc
+    (wrapSet L R N).card = (L ×ˢ R).card := by
       apply Finset.card_image_of_injOn
       intro p hp q hq he
       obtain ⟨hpL,hpR⟩ := Finset.mem_product.mp hp
