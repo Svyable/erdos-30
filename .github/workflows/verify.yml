@@ -41,7 +41,7 @@ jobs:
           assert groups, "no #print axioms output found"
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
-          for name in ["legacy_subsingleton", "sidon_diff_iff_sum", "two_point_control", "complementary_shadow", "shadow_collision_identifies", "sidon_diff_iff_isSidon", "four_point_shadow_control"]:
+          for name in ["legacy_subsingleton", "sidon_diff_iff_sum", "two_point_control", "complementary_shadow", "shadow_collision_identifies", "sidon_diff_iff_isSidon", "four_point_shadow_control", "card_wrapSet", "wrap_dichotomy", "interior_shadow_escape", "shadow_escape_zero_weight"]:
               prefix = "'OwnerTransversal." + name + "'"
               assert prefix + " depends on axioms:" in s or prefix + " does not depend on any axioms" in s, name
           print("axioms OK:", groups)
