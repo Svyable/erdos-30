@@ -58,3 +58,8 @@ The new `GapToSurplus.lean` isolates only the last inequality and fixed-C bridge
 ## Executed finite controls
 
 At the branch's companion checker `replay.py`, both `python3 replay.py` and `python3 -O replay.py` exited 0 on the authorized Mac (2026-12-12). These tests used a primitive generator of quadratic finite fields to build actual modular Bose sets for odd primes 3,5,7,11,13,17,19,23,29; verified modular Sidon, distinct clockwise gaps, the maximum-gap budget, rotation preserving modular and integer Sidon, and exact strict 3/4 margin. Independently exhaustively tested **5,798** positive distinct gap families through M=12, and a non-Sidon modular counterexample. Finite computational evidence only, not a substitute for a universal Lean theorem.
+
+
+## Falsified converse
+
+The implication *modular Sidon ⇒ distinct clockwise adjacent gaps* cannot be reversed. In the cyclic group Z/10Z, the set {0,1,3,6} has clockwise gaps 1,2,3,4, all distinct, yet is not Sidon: 0+6 = 3+3. This genuine smallest-found finite witness blocks any clone that tries to infer a full difference-injectivity property from the adjacent-gap profile alone. The checker tests both directions separately, and the Lean oriented-edge theorem asserts only the valid forward direction.
