@@ -77,6 +77,30 @@ a largest-gap cut. All arithmetic is exact integers and explicit
 Reproduce: `python3 research/singer-gap-unbounded/check_dilates.py` and
 `python3 -O research/singer-gap-unbounded/check_dilates.py`.
 
+## A strictly finite alternative to a global Poisson limit
+
+The separate `FiniteBonferroni.lean` module targets the *next*
+combinatorial bridge. For a finite family `S` of affine parameters,
+let `X(s)` count Singer marks in a chosen window and fix integer `r`.
+The classical odd Bonferroni inequality gives
+
+```
+0 < ∑ (s∈S) ∑ (j=0)^(2r+1) (-1)^j choose(X(s), j)
+  ⇒ ∃s∈S, X(s)=0.
+```
+
+This avoids requiring every factorial moment to converge to a Poisson
+law, as in the November 2026 conditional literature. For each desired
+window length it is enough to prove **one finite signed moment sum**
+positive, not a complete limiting distribution. At r=0, the test is
+simply `∑(1-X)>0`, i.e. average occupancy less than one: it recovers
+ordinary pigeonhole. At higher r the same certificate can exploit
+higher correlations. The converse is false: one zero and one two-point
+window give `1 + (1-2) = 0` at r=0, despite the empty window.
+Nevertheless signed-moment positivity is *still missing* for arbitrarily
+large window constants; this is not an unconditional large-gap proof. The finite inclusion-
+exclusion machinery is classical mathematics, not a new assertion.
+
 ## Reproducibility
 
 Toolchain: `leanprover/lean4:v4.35.0-rc2` with locked Mathlib.
@@ -86,9 +110,10 @@ Run from repository root:
 lake exe cache get
 lake build Erdos30
 lake env lean -DwarningAsError=true research/singer-gap-unbounded/GapAmplification.lean
+lake env lean -DwarningAsError=true research/singer-gap-unbounded/FiniteBonferroni.lean
 ```
 
-The Lean file contains five `#print axioms` audits and zero
+The two Lean files contain seven `#print axioms` audits and zero
 `sorry`, `admit`, `native_decide`, or custom axioms.
 Exact-head CI remains the authority for a PR merge. **Do not merge
 or claim a certified proof until the checks pass.**

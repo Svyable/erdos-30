@@ -30,20 +30,23 @@ jobs:
           lake exe cache get
           lake build Erdos30
           lake env lean -DwarningAsError=true research/singer-gap-unbounded/GapAmplification.lean 2>&1 | tee singer-gap-audit.log
+          lake env lean -DwarningAsError=true research/singer-gap-unbounded/FiniteBonferroni.lean 2>&1 | tee finite-bonferroni-audit.log
           python3 research/singer-gap-unbounded/check_dilates.py
           python3 -O research/singer-gap-unbounded/check_dilates.py
           python3 - <<'PY'
           import re
           from pathlib import Path
-          source = Path('research/singer-gap-unbounded/GapAmplification.lean').read_text()
-          code = source.split('-/', 1)[1]
-          for forbidden in ('sorry', 'admit', 'native_decide', 'axiom'):
-              assert not re.search(r'\b'+forbidden+r'\b', code), forbidden
-          log = Path('singer-gap-audit.log').read_text()
+          for path in ('GapAmplification.lean', 'FiniteBonferroni.lean'):
+              source = Path('research/singer-gap-unbounded', path).read_text()
+              code = source.split('-/', 1)[1]
+              for forbidden in ('sorry', 'admit', 'native_decide', 'axiom'):
+                  assert not re.search(r'\b'+forbidden+r'\b', code), (path, forbidden)
+          log = Path('singer-gap-audit.log').read_text() + '\n' + Path('finite-bonferroni-audit.log').read_text()
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
           names = ('singerCutEndpoint_cast', 'singerCut_margin_factorization',
                    'singerCut_excess_scale', 'singerCut_excess_at_least',
-                   'singerCuts_unbounded_excess')
+                   'singerCuts_unbounded_excess', 'odd_choose_partial_nonpos',
+                   'finite_bonferroni_vacancy')
           for suffix in names:
               name = 'Erdos30.' + suffix
               pattern = re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]"
