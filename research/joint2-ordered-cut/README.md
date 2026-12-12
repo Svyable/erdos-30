@@ -79,5 +79,27 @@ is not such a bound.
 
 No local Lean executable or network toolchain installation was available.
 The exact-head workflow rebuilds the pinned corrected module and the new
-module with warnings fatal and 18 named standard-axiom audits, then runs
+module with warnings fatal and 31 named standard-axiom audits, then runs
 both Python modes. New proof status is not inherited from the parent.
+
+## Follow-up: occupancy bridge and nonempty controls
+
+The candidate localMiddle_card_eq, window_occupancy, and overlap_occupancy
+establish the literal point-count formula. If intersection [t,s+W] has at
+most C(s,t) points and at least E(s,t) nonmiddle points, its middle-touching
+overlap is <= choose(C(s,t),2)-choose(E(s,t),2). profileBounds requires
+these inequalities only on adjacent anchors; profileOverlapBudget sums
+them. profile_shortfall composes the cap with the unchanged normalized
+defect. Thus the remaining analytic input is now expressed exclusively in
+point counts and uniform demand, not unknown pair assignments.
+
+The original 16,668 small cases include empty middle inventories. They are
+not evidence of typical asymptotic tightness. An independent larger-scale
+profile.py check constructs genuine Bose-Chowla Sidon sets using a finite
+field of order p^2, for p=11,23,47,101. Both normal and optimized runs:
+48 cuts, 45 nonempty, new tighter 44, old tighter 0; at p=101,W=1012 with
+15 endpoint anchors J_mid=557, adjacent overlap=402, old budget=7362,
+new budget=1359. Widths selected using floating powers only to choose the
+integer test widths; all identities and comparisons use exact integers.
+These are diagnostics with actual overlaps, not uniform profile upper
+bounds. No fresh Lean build receipt exists yet.

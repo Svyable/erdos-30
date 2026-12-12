@@ -237,4 +237,158 @@ theorem empty_boundary (P : Finset (ℤ × ℤ)) (W : ℕ) :
 #print axioms repeated_boundary
 #print axioms empty_boundary
 
+
+/-! Exact occupancy-to-overlap bridge. No distinct-endpoint condition. -/
+
+def pointWindow (A : Finset ℤ) (lo hi : ℤ) : Finset ℤ :=
+  A.filter fun x => lo ≤ x ∧ x ≤ hi
+
+theorem mem_pairRows {A : Finset ℤ} {p : ℤ × ℤ} :
+    p ∈ pairs A ↔ p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2 := by
+  simp [pairs, and_assoc]
+
+theorem mem_pointWindow {A : Finset ℤ} {lo hi x : ℤ} :
+    x ∈ pointWindow A lo hi ↔ x ∈ A ∧ lo ≤ x ∧ x ≤ hi := by
+  simp [pointWindow]
+
+def localMiddle (A M : Finset ℤ) (lo hi : ℤ) : Finset (ℤ × ℤ) :=
+  (pairs (pointWindow A lo hi)).filter fun p => p.1 ∈ M ∨ p.2 ∈ M
+
+theorem localMiddle_eq_filter (A M : Finset ℤ) (W : ℕ) (lo hi : ℤ)
+    (hspan : hi-lo ≤ (W : ℤ)) :
+    localMiddle A M lo hi =
+      (middlePairs A M W).filter (fun p => lo ≤ p.1 ∧ p.2 ≤ hi) := by
+  ext p
+  simp only [localMiddle,Finset.mem_filter,mem_pairRows,mem_pointWindow,mem_middlePairs]
+  constructor
+  · rintro ⟨⟨⟨hx,hxl,_⟩,⟨hy,_,hyu⟩,hxy⟩,hm⟩
+    exact ⟨⟨hx,hy,hxy,by omega,hm⟩,hxl,hyu⟩
+  · rintro ⟨⟨hx,hy,hxy,_,hm⟩,hl,hr⟩
+    exact ⟨⟨⟨hx,hl,by omega⟩,⟨hy,by omega,hr⟩,hxy⟩,hm⟩
+
+theorem pairs_mono {X Y : Finset ℤ} (h : X ⊆ Y) : pairs X ⊆ pairs Y := by
+  intro p hp
+  obtain ⟨hx,hy,hxy⟩ := mem_pairRows.mp hp
+  exact mem_pairRows.mpr ⟨h hx,h hy,hxy⟩
+
+theorem pairs_card (V : Finset ℤ) : (pairs V).card = V.card.choose 2 := by
+  rw [pairs]
+  exact Finset.card_product_filter_lt
+
+theorem localMiddle_eq_sdiff (A M : Finset ℤ) (lo hi : ℤ) :
+    localMiddle A M lo hi =
+      pairs (pointWindow A lo hi) \ pairs (pointWindow A lo hi \ M) := by
+  classical
+  ext p
+  simp only [localMiddle,Finset.mem_filter,Finset.mem_sdiff,mem_pairRows]
+  tauto
+
+/-- A middle-touching pair is any window pair except a pair with both
+endpoints outside M. This is exact even if M is not a subset of A. -/
+theorem localMiddle_card_eq (A M : Finset ℤ) (lo hi : ℤ) :
+    (localMiddle A M lo hi).card + (pointWindow A lo hi \ M).card.choose 2 =
+      (pointWindow A lo hi).card.choose 2 := by
+  rw [localMiddle_eq_sdiff, ← pairs_card (pointWindow A lo hi \ M),
+    ← pairs_card (pointWindow A lo hi)]
+  exact Finset.card_sdiff_add_card_eq_card (pairs_mono Finset.sdiff_subset)
+
+theorem window_occupancy (A M : Finset ℤ) (W : ℕ) (s : ℤ) :
+    (windowRows (middlePairs A M W) W s).card +
+        (pointWindow A s (s+W) \ M).card.choose 2 =
+      (pointWindow A s (s+W)).card.choose 2 := by
+  unfold windowRows
+  rw [← localMiddle_eq_filter A M W s (s+W) (by omega)]
+  exact localMiddle_card_eq A M s (s+W)
+
+/-- Exact adjacent intersection occupancy. Reversed endpoints cause
+an empty interval and need no extra nonempty hypothesis. -/
+theorem overlap_occupancy (A M : Finset ℤ) (W : ℕ) {s t : ℤ} (hst : s ≤ t) :
+    (windowRows (middlePairs A M W) W s ∩ windowRows (middlePairs A M W) W t).card +
+      (pointWindow A t (s+W) \ M).card.choose 2 =
+        (pointWindow A t (s+W)).card.choose 2 := by
+  rw [overlap_interval _ _ hst,
+    ← localMiddle_eq_filter A M W t (s+W) (by omega)]
+  exact localMiddle_card_eq A M t (s+W)
+
+/-- Upper total point count and lower nonmiddle point count give a
+genuine local overlap cap, retaining both on the same intersection. -/
+theorem overlap_occupancy_upper (A M : Finset ℤ) (W : ℕ)
+    {s t : ℤ} (hst : s ≤ t) {C E : ℕ}
+    (hC : (pointWindow A t (s+W)).card ≤ C)
+    (hE : E ≤ (pointWindow A t (s+W) \ M).card) :
+    (windowRows (middlePairs A M W) W s ∩ windowRows (middlePairs A M W) W t).card
+      ≤ C.choose 2 - E.choose 2 := by
+  have heq := overlap_occupancy A M W hst
+  have h₁ := Nat.choose_le_choose 2 hC
+  have h₂ := Nat.choose_le_choose 2 hE
+  omega
+
+/-- Only adjacent profile inequalities are required; no assumptions at
+unselected anchor pairs. Upper and lower counts are independently given. -/
+def profileBoundsFrom (A M : Finset ℤ) (W : ℕ)
+    (C E : ℤ → ℤ → ℕ) (s : ℤ) : List ℤ → Prop
+  | [] => True
+  | t :: ts => s ≤ t ∧ (pointWindow A t (s+W)).card ≤ C s t ∧
+      E s t ≤ (pointWindow A t (s+W) \ M).card ∧ profileBoundsFrom A M W C E t ts
+
+def profileBoundFrom (C E : ℤ → ℤ → ℕ) (s : ℤ) : List ℤ → ℕ
+  | [] => 0
+  | t :: ts => ((C s t).choose 2 - (E s t).choose 2) + profileBoundFrom C E t ts
+
+def profileBounds (A M : Finset ℤ) (W : ℕ)
+    (C E : ℤ → ℤ → ℕ) : List ℤ → Prop
+  | [] => True
+  | s :: ss => profileBoundsFrom A M W C E s ss
+
+def profileOverlapBudget (C E : ℤ → ℤ → ℕ) : List ℤ → ℕ
+  | [] => 0
+  | s :: ss => profileBoundFrom C E s ss
+
+theorem overlapFrom_le_profile (A M : Finset ℤ) (W : ℕ)
+    (C E : ℤ → ℤ → ℕ) (s : ℤ) (ss : List ℤ)
+    (h : profileBoundsFrom A M W C E s ss) :
+    overlapFrom (middlePairs A M W) W s ss ≤ profileBoundFrom C E s ss := by
+  induction ss generalizing s with
+  | nil => simp [overlapFrom,profileBoundFrom]
+  | cons t ts ih =>
+    obtain ⟨hst,hC,hE,hrest⟩ := h
+    exact Nat.add_le_add (overlap_occupancy_upper A M W hst hC hE)
+      (ih t hrest)
+
+theorem profileOverlap_le (A M : Finset ℤ) (W : ℕ)
+    (C E : ℤ → ℤ → ℕ) (ss : List ℤ) (h : profileBounds A M W C E ss) :
+    adjacentOverlap (middlePairs A M W) W ss ≤ profileOverlapBudget C E ss := by
+  cases ss with
+  | nil => simp [adjacentOverlap,profileOverlapBudget]
+  | cons s ss => exact overlapFrom_le_profile A M W C E s ss h
+
+/-- Full bridge from explicit adjacent point-count envelopes to the
+unchanged parent defect. Supplying the uniform envelopes and demand
+gap is the remaining Joint2 analytic obligation. -/
+theorem profile_shortfall {A L R M : Finset ℤ}
+    (hA : IsSidonDiff A) (hL : L ⊆ A) (hR : R ⊆ A)
+    (hLM : Disjoint L M) (hRM : Disjoint R M)
+    {W D Δ : ℕ} (hW : 0 < W) (ss : List ℤ)
+    (horder : ss.Pairwise (fun a b : ℤ => a ≤ b)) (hnd : ss.Nodup)
+    (C E : ℤ → ℤ → ℕ) (hprofile : profileBounds A M W C E ss)
+    (hexcess : (Finset.Icc 1 (W : ℤ) \ spentDiffs L R W).card +
+      profileOverlapBudget C E ss + Δ ≤ D) :
+    (Δ : ℝ) / (W : ℝ) ≤ normalizedShortfall D (middleCount A ss.toFinset M W) W :=
+  overlap_normalizedShortfall_ge hA hL hR hLM hRM hW ss horder hnd
+    (profileOverlap_le A M W C E ss hprofile) hexcess
+
+#print axioms mem_pairRows
+#print axioms mem_pointWindow
+#print axioms localMiddle_eq_filter
+#print axioms pairs_mono
+#print axioms pairs_card
+#print axioms localMiddle_eq_sdiff
+#print axioms localMiddle_card_eq
+#print axioms window_occupancy
+#print axioms overlap_occupancy
+#print axioms overlap_occupancy_upper
+#print axioms overlapFrom_le_profile
+#print axioms profileOverlap_le
+#print axioms profile_shortfall
+
 end SidonMechanism.OrderedWindowCut

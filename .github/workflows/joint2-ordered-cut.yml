@@ -51,13 +51,16 @@ jobs:
           rows=dict(re.findall(r"'"+prefix+r"(\w+)' depends on axioms: \[([^\]]*)\]",log))
           for k in re.findall(r"'"+prefix+r"(\w+)' does not depend on any axioms",log): rows[k]=''
           expected=set(re.findall(r'^#print axioms (\w+)',source,re.M))
-          if len(expected)!=18 or set(rows)!=expected: raise SystemExit(f'bad receipt set {set(rows)^expected}')
+          if len(expected)!=31 or set(rows)!=expected: raise SystemExit(f'bad receipt set {set(rows)^expected}')
           for k,v in rows.items():
               if set(filter(None,map(str.strip,v.split(','))))-{'propext','Classical.choice','Quot.sound'}:
                   raise SystemExit(f'bad axiom {k}: {v}')
-          print('PASS 18 standard-axiom audits')
+          print('PASS 31 standard-axiom audits')
           PY
       - name: Independent exact controls
         run: |
           python3 research/joint2-ordered-cut/replay.py
           python3 -O research/joint2-ordered-cut/replay.py
+
+          python3 research/joint2-ordered-cut/profile.py
+          python3 -O research/joint2-ordered-cut/profile.py
