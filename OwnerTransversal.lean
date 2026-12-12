@@ -314,6 +314,61 @@ theorem joint_parity_capacity {A : Finset ℤ} (hA : IsSidonDiff A)
   change P.card ≤ min (De 0).card (Se 0).card + min (De 1).card (Se 1).card
   omega
 
+
+/-- Semantic bridge to the usual unordered-sum definition of a Sidon set.
+The zero-difference guard is exactly what makes diagonal pairs harmless. -/
+theorem sidonDiff_iff_sum_unique (A : Finset ℤ) :
+    IsSidonDiff A ↔
+      ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+        a+b=c+d → (a=c ∧ b=d) ∨ (a=d ∧ b=c) := by
+  constructor
+  · intro h a ha b hb c hc d hd he
+    by_cases had : a=d
+    · exact Or.inr ⟨had,by omega⟩
+    · obtain ⟨hac,hdb⟩ := h a ha d hd c hc b hb (by omega) had
+      exact Or.inl ⟨hac,hdb.symm⟩
+  · intro h a ha b hb c hc d hd he hne
+    rcases h a ha d hd c hc b hb (by omega) with hh | hh
+    · exact ⟨hh.1,hh.2.symm⟩
+    · exact False.elim (hne hh.1)
+
+/-- A three-term progression is rejected by the corrected predicate. -/
+theorem arithmetic_progression_falsifier :
+    ¬ IsSidonDiff ({0,1,2} : Finset ℤ) := by
+  intro h
+  have hh := h 1 (by decide) 0 (by decide) 2 (by decide) 1 (by decide)
+    (by decide) (by decide)
+  omega
+
+/-- Joint parity capacity can strictly improve both unstratified capacities. -/
+theorem joint_parity_strict_control :
+    let A : Finset ℤ := {0,1,3}
+    let D : Finset ℤ := {1,2,4}
+    let S : Finset ℤ := {1,3,5}
+    min (D.filter (fun d => d%2=0)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=0)).card +
+      min (D.filter (fun d => d%2=1)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=1)).card = 1 ∧
+    min D.card S.card = 3 := by decide
+
+/-- The same-pair bound is sharp on an actual nontrivial Sidon set.
+A strict normalized gap needs an additional profile hypothesis. -/
+theorem joint_parity_saturation_control :
+    let A : Finset ℤ := {0,1,3}
+    let P : Finset (ℤ × ℤ) := {(0,1),(0,3),(1,3)}
+    let D : Finset ℤ := {1,2,3}
+    let S : Finset ℤ := {0,1,2,3,4,6}
+    P.card = 3 ∧
+    min (D.filter (fun d => d%2=0)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=0)).card +
+      min (D.filter (fun d => d%2=1)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=1)).card = P.card := by decide
+
+#print axioms sidonDiff_iff_sum_unique
+#print axioms arithmetic_progression_falsifier
+#print axioms joint_parity_strict_control
+#print axioms joint_parity_saturation_control
+
 #print axioms legacy_zero_difference_collapse
 #print axioms nonvacuous_sidon
 #print axioms sum_ne_diagonal

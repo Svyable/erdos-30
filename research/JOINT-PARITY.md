@@ -30,3 +30,18 @@ the normalized v_N moment. The finite cap by itself need not yield
 a uniform positive normalized gap; no coefficient improvement is claimed.
 No grid optimization, no external action. Source candidate, exact-head
 CI required; local Lean unavailable.
+
+## Definition bridge and exact controls
+
+The additional `sidonDiff_iff_sum_unique` theorem proves equivalence
+with the usual unordered-sum Sidon condition, including repeated summands.
+The corrected predicate accepts {0,1,3} and rejects {0,1,2}. Exact
+kernel-evaluated controls give capacity 1 versus unstratified capacity 3,
+and a genuine three-pair configuration attaining the joint bound.
+
+The first dedicated run 48980184833 stopped before compiling because
+its extra cache command passed nonexistent paths relative to the root.
+The Lean setup step had already fetched the pinned dependency cache.
+The redundant command is removed; the warning-as-error source compilation
+and the enlarged fourteen-name axiom gate remain mandatory. Verification
+belongs to the new exact head, never the parent definition.

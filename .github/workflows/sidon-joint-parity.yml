@@ -26,12 +26,12 @@ jobs:
           git rev-parse HEAD
           lean --version
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' OwnerTransversal.lean; then exit 1; fi
-          lake exe cache get Mathlib/Data/Finset/Card.lean Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean
+          # lean-action above already retrieves the pinned Mathlib cache.
           lake env lean -DwarningAsError=true OwnerTransversal.lean | tee audit.log
           python3 - <<'PY'
           import re
           from pathlib import Path
-          names=set("owner_unique owner_sum_ne_of_diff_ne posDiffs_disjoint present_le_internal_add_bulk bulk_ge_present_sub_internal legacy_zero_difference_collapse nonvacuous_sidon sum_ne_diagonal owner_parity joint_parity_capacity".split())
+          names=set("owner_unique owner_sum_ne_of_diff_ne posDiffs_disjoint present_le_internal_add_bulk bulk_ge_present_sub_internal legacy_zero_difference_collapse nonvacuous_sidon sum_ne_diagonal owner_parity joint_parity_capacity sidonDiff_iff_sum_unique arithmetic_progression_falsifier joint_parity_strict_control joint_parity_saturation_control".split())
           rows=re.findall(r"^'OwnerTransversal\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",Path("audit.log").read_text(),re.M)
           if len(rows)!=len(names) or {name for name,_ in rows}!=names: raise SystemExit("missing audit")
           for name,axs in rows:
