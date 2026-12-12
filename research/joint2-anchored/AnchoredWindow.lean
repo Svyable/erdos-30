@@ -57,7 +57,9 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Prod
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
 
 namespace Joint2Anchored
@@ -166,7 +168,7 @@ theorem anchoredCount_le {A S : Finset ℤ} (hA : IsSidonDiff A) (W : ℕ) :
       ≤ ∑ _s ∈ S, W :=
         Finset.sum_le_sum fun s _ => window_choose_le hA s W
     _ = S.card * W := by
-        rw [Finset.sum_const, smul_eq_mul]
+        rw [Finset.sum_const, nsmul_eq_mul]
 
 /-- Pairs inside one anchored window, as a filter of all pairs of `A`. -/
 theorem pairs_window_eq_filter (A : Finset ℤ) (s : ℤ) (W : ℕ) :
@@ -193,14 +195,14 @@ theorem anchoredCount_eq_sum_pairs (A S : Finset ℤ) (W : ℕ) :
     rw [← pairs_window_eq_filter, pairs, Finset.card_product_filter_lt]
   rw [anchoredCount]
   rw [Finset.sum_congr rfl (fun s _ => hchoose s)]
-  simp only [Finset.card_filter]
+  rw [Finset.sum_congr rfl (fun s _ => (Finset.sum_boole _ _).symm)]
   rw [Finset.sum_comm]
   rw [shortPairs, Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro p hp
   rw [pairs, Finset.mem_filter, Finset.mem_product] at hp
   by_cases hshort : p.2 - p.1 ≤ (W : ℤ)
-  · rw [if_pos hshort, anchorMultiplicity, Finset.card_filter]
+  · rw [if_pos hshort, anchorMultiplicity, ← Finset.sum_boole]
   · rw [if_neg hshort]
     apply Finset.sum_eq_zero
     intro s _
@@ -220,7 +222,7 @@ theorem exists_window_lt_of_demand_gt {A S : Finset ℤ} (hA : IsSidonDiff A)
     (hdemand : S.card * W < ∑ s ∈ S, (m s).choose 2) :
     ∃ s ∈ S, (window A s W).card < m s := by
   by_contra hcon
-  push_neg at hcon
+  simp only [not_exists, not_and, not_lt] at hcon
   have hle : ∑ s ∈ S, (m s).choose 2 ≤ anchoredCount A S W :=
     Finset.sum_le_sum fun s hs =>
       Nat.choose_le_choose 2 (hcon s hs)
