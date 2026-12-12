@@ -18,17 +18,30 @@ jobs:
           lint: false
           use-github-cache: false
       - run: |
-          set -o pipefail
+          set -euo pipefail
           git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$AUDIT_HEAD"
           lake exe cache get
-          lake env lean OwnerTransversalFixed.lean | tee audit.log
+          lake env lean --version
+          lake env lean -DwarningAsError=true OwnerTransversalFixed.lean 2>&1 | tee audit.log
+          python3 research/check_joint_parity.py
+          python3 -O research/check_joint_parity.py
           python3 - <<'PY'
           import re
-          t=open('audit.log').read()
-          names=['owner_unique','owner_sum_ne_of_diff_ne','posDiffs_disjoint','present_le_internal_add_bulk','bulk_ge_present_sub_internal','old_forces_equal','two_point_valid','old_not_two','pair_window_card_le_joint','sum_diff_parity','difference_only_falsifier']
+          from pathlib import Path
+          t=Path('audit.log').read_text()
+          source=Path('OwnerTransversalFixed.lean').read_text()
+          if re.search(r'\b(sorry|admit|native_decide|unsafe|axiom)\b',source):
+              raise SystemExit('Forbidden proof escape in audited source')
+          names=["owner_unique","owner_sum_ne_of_diff_ne","posDiffs_disjoint","present_le_internal_add_bulk","bulk_ge_present_sub_internal","old_forces_equal","two_point_valid","old_not_two","pair_window_card_le_joint","sum_diff_parity","difference_only_falsifier","isSidonDiff_iff_sum","pair_window_card_le_parity_joint","jointParityCapacity_balance","pair_parity_defect","four_point_valid","perturbation_breaks_sidon","parity_capacity_strict_example","parity_capacity_saturation"]
           for n in names:
               m=re.search(r"'OwnerTransversalFixed\."+n+r"' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",t)
-              assert m, n
-              assert set(x.strip() for x in (m.group(1) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, n
-          print('All 11 named declarations audited')
+              if not m:
+                  raise SystemExit('Missing axiom report: '+n)
+              actual=set(x.strip() for x in (m.group(1) or '').split(',') if x.strip())
+              if not actual <= {'propext','Classical.choice','Quot.sound'}:
+                  raise SystemExit('Nonstandard axioms: '+n+': '+str(actual))
+          print(f'All {len(names)} named declarations audited')
           PY
+        env:
+          AUDIT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
