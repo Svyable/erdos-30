@@ -38,9 +38,9 @@ theorem posDiffs_positive {A : Finset ℕ} {d : ℕ} (hd : d ∈ posDiffs A) :
   obtain ⟨a,_,b,_,hab,he⟩ := posDiffs_mem.mp hd
   omega
 
-theorem posDiffs_card_le (A : Finset ℕ) : (posDiffs A).card ≤ A.card*A.card := by
+theorem posDiffs_card_le (A : Finset ℕ) : (posDiffs A).card ≤ A.card.choose 2 := by
   unfold posDiffs
-  exact Finset.card_image_le.trans ((Finset.card_filter_le _ _).trans_eq (Finset.card_product _ _))
+  exact Finset.card_image_le.trans_eq (Finset.card_product_filter_lt (s := A))
 
 theorem avoids_subset {B C : Finset ℕ} {d : ℕ} (hCB : C ⊆ B) (h : Avoids B d) :
     Avoids C d := fun b hb c hc => h b (hCB hb) c (hCB hc)
