@@ -63,3 +63,12 @@ At the branch's companion checker `replay.py`, both `python3 replay.py` and `pyt
 ## Falsified converse
 
 The implication *modular Sidon ⇒ distinct clockwise adjacent gaps* cannot be reversed. In the cyclic group Z/10Z, the set {0,1,3,6} has clockwise gaps 1,2,3,4, all distinct, yet is not Sidon: 0+6 = 3+3. This genuine smallest-found finite witness blocks any clone that tries to infer a full difference-injectivity property from the adjacent-gap profile alone. The checker tests both directions separately, and the Lean oriented-edge theorem asserts only the valid forward direction.
+
+
+## Local Lean certificates (2026-12-12, macOS, v4.35.0-rc2)
+
+- `lake env lean -DwarningAsError=true SidonOrientedEdges.lean`: **exit 0** after replacing an unsupported embedding notation with an explicit injective function. `oriented_difference_unique` and `oriented_edge_injective`: `#print axioms` gives `[propext]` for each.
+- `lake env lean -DwarningAsError=true GapToSurplus.lean`: **exit 0**. `singer_gap_surplus_real` and `singer_gap_forces_excess`: `#print axioms` gives `[propext, Classical.choice, Quot.sound]` for each.
+- `CyclicGapBudget.lean`: prior compile revealed and fixed two tactic elaboration issues; **latest local strict compile pending** at this documentation revision. Its `#print axioms` from the failed attempt included `sorryAx`; do not claim PURE until it compiles cleanly.
+
+These are local module builds at the toolchain pin, **not** a completed exact-head GitHub Actions job or a proof of the open conjecture. The GitHub Actions job independently recompiles the checked-in modules.
