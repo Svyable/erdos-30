@@ -1,0 +1,16 @@
+name = "Erdos30SingerBridge"
+version = "0.1.0"
+defaultTargets = ["SingerUnconditional"]
+
+[[require]]
+name = "Erdos30"
+path = "../.."
+
+[[require]]
+name = "SidonLowerBound"
+git = "https://github.com/xinjiegit/sidon-palomar.git"
+rev = "7a3e0ae77a4c83935bb146577005ef71b738f3b7"
+
+[[lean_lib]]
+name = "SingerUnconditional"
+roots = ["SingerBridge"]
