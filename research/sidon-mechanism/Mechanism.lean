@@ -61,6 +61,13 @@
      (`normalizedShortfall_ge`).  This is the exact composition;
      neither open hypothesis is proved or claimed here.
 
+  DEFINITION CORRECTION (audit finding): the merged stack's
+  `IsSidonDiff` second disjunct `(a = d ∧ b = c)` is unsatisfiable
+  for `|A| ≥ 2`, making those statements vacuous as literally
+  stated; corrected here to `(a = b ∧ c = d)` with no proof
+  changes (all uses go through `owner_unique`) and non-vacuity
+  witnesses `isSidonDiff_exA/exB`.  See the definition docstring.
+
   Locgap note (route killed, Dec 12): the slack split attributes
   `B − J_mid = unseen + locgap` exactly, but no quantization/lower
   bound on `locgap` is used or claimed anywhere below.  The excess
@@ -91,10 +98,21 @@ namespace SidonMechanism
 
 /-! ## One set of definitions (PR #35/#36/#37/#39, unified) -/
 
-/-- Sidon in difference form (same as PR #36 `Joint2Anchored.IsSidonDiff`). -/
+/-- Sidon in difference form.  **Definition correction vs the
+merged stack** (PR #35/#36/#37/#39): those files state the second
+disjunct as `(a = d ∧ b = c)`, which makes the hypothesis
+unsatisfiable for every `|A| ≥ 2` (take `a = b = x`, `c = d = y`,
+`x ≠ y`: both differences are `0` but neither disjunct holds), so
+the merged statements are vacuous as literally stated for
+nontrivial `A`.  The correct second disjunct is `(a = b ∧ c = d)`
+(both differences zero), equivalent to the sum form
+`a + d = c + b → (a = c ∧ d = b) ∨ (a = b ∧ d = c)`.
+Every proof below goes through `owner_unique`, whose second case
+is still killed by positivity, so no proof changes.  Non-vacuity:
+`isSidonDiff_exA`; correctness vs fc: `isSidonDiff_image_ofNat`. -/
 def IsSidonDiff (A : Finset ℤ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
-    a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+    a - b = c - d → (a = c ∧ b = d) ∨ (a = b ∧ c = d)
 
 /-- Positive differences realised inside `S`. -/
 def posDiffs (S : Finset ℤ) : Finset ℤ :=
@@ -1343,6 +1361,14 @@ theorem isSidonDiff_image_ofNat {A : Finset ℕ}
   · exact Or.inl ⟨by exact_mod_cast h1, by exact_mod_cast h2.symm⟩
   · exact Or.inr ⟨by exact_mod_cast h1, by exact_mod_cast h2.symm⟩
 
+/-- Non-vacuity control for the corrected definition: the
+homometric witness is Sidon in difference form.  (Under the
+merged stack's second disjunct this would be false, as it is for
+every set with at least two elements.) -/
+theorem isSidonDiff_exA : IsSidonDiff exA := by decide
+
+theorem isSidonDiff_exB : IsSidonDiff exB := by decide
+
 /-! ## Two-joint layer (PR #28, restated in this namespace) -/
 
 section TwoJointLayer
@@ -1530,12 +1556,13 @@ theorem normalizedShortfall_ge {A L R M S : Finset ℤ}
       ≤ normalizedShortfall D (middleCount A S M W) W := by
   have hJ := middleCount_le_sharpBudget (S := S)
     hA hL hR hLM hRM W
-  unfold normalizedShortfall
-  rw [div_le_div_right (by exact_mod_cast hW : (0 : ℝ) < W)]
+  have hW' : (0 : ℝ) < W := by exact_mod_cast hW
   have h1 : (sharpBudget S L R W : ℝ) + (Δ : ℝ) ≤ (D : ℝ) := by
     exact_mod_cast hexcess
   have h2 : (middleCount A S M W : ℝ)
       ≤ (sharpBudget S L R W : ℝ) := by exact_mod_cast hJ
+  unfold normalizedShortfall
+  rw [div_le_iff₀ hW', div_mul_cancel₀ _ (ne_of_gt hW')]
   linarith
 
 /-- A finite excess witness for defect value `dval` at level `δ`:
@@ -1610,6 +1637,7 @@ theorem target_of_joint1_and_finite_excess
 #print axioms sum_choose_maxMult_le
 #print axioms width_priced_partition
 #print axioms isSidonDiff_image_ofNat
+#print axioms isSidonDiff_exA
 #print axioms noJointSaturation_iff_uniformDefect
 #print axioms target_of_joints
 #print axioms le_of_finiteExcessWitness

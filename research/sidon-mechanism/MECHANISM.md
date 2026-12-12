@@ -16,6 +16,22 @@ one namespace `SidonMechanism` (research files are not library
 modules, so they cannot be imported); new bridge/composition
 theorems are proved here.
 
+## 0. Definition correction (audit finding)
+
+The merged stack's `IsSidonDiff` states
+`a-b = c-d → (a=c ∧ b=d) ∨ (a=d ∧ b=c)`. The second disjunct is
+wrong: with `a=b=x`, `c=d=y`, `x≠y`, both differences are `0` but
+neither disjunct holds, so the hypothesis is **unsatisfiable for
+every |A| ≥ 2** and the merged finite statements are vacuous as
+literally stated for nontrivial `A` (proofs are fine — every use
+goes through `owner_unique` with positivity killing the second
+case). This file corrects the second disjunct to `(a=b ∧ c=d)`,
+equivalent to the sum form; no proof changes; non-vacuity
+`isSidonDiff_exA/exB` [Lean, decide]; fc transfer
+`isSidonDiff_image_ofNat` [Lean]. The merged files themselves
+still carry the flawed definition — fixing them is a follow-up
+for Sven's call, not done here.
+
 ## 1. What is proved [Lean: `Mechanism.lean`]
 
 Finite budgets, all at one scale `W`, Sidon `A`, disjoint

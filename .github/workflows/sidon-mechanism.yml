@@ -43,7 +43,7 @@ jobs:
                         'middleSum_le_capBudget',
                         'clusterFloor_le_sharpBudget',
                         'sum_choose_maxMult_le', 'width_priced_partition',
-                        'isSidonDiff_image_ofNat',
+                        'isSidonDiff_image_ofNat', 'isSidonDiff_exA',
                         'noJointSaturation_iff_uniformDefect',
                         'target_of_joints', 'le_of_finiteExcessWitness',
                         'target_of_joint1_and_finite_excess'):
