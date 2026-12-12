@@ -15,7 +15,12 @@ Checks, all in exact rational arithmetic (no floats in any assertion):
 4. Window-count L2 inequality on exact rational counts, with deficit.
 
 This does NOT replay Bendkule's degree-120 matrices (not in our
-hands); Sven's rebuild of those is reported, not reproduced here.
+hands; searched locally and on the web 2026-12-11, data not found);
+Sven's rebuild of those is reported, not reproduced here.  Vendor
+ingestion: `python3 replay.py vendor.json` with
+{"A": [[int-or-"p/q", ...], ...], "w": [...]} scales rationals to
+integers by a common denominator and runs the exact integer checker
+mirroring Gershgorin.lean `gershgorinCheck`.
 """
 from fractions import Fraction
 import random
@@ -27,7 +32,7 @@ c = Fraction(78553515076, 2804263935)
 assert c > 28
 assert c - 28 == Fraction(34124896, 2804263935)
 assert Fraction(280121689, 10**7) < c < Fraction(280121690, 10**7)
-assert c > 16  # classical Cauchy-Schwarz constant
+assert c > 7 * 4  # elementary baseline is 4 (mean gap >= 2), NOT 16: correction 2026-12-11
 print(f"constant ok: {c} = {float(c):.10f}..., margin over 28 = {float(c-28):.6f}")
 
 # 2. Weighted Gershgorin on exact Hankel moment matrices
@@ -74,4 +79,75 @@ for trial in range(200):
     x = [Fraction(random.randint(0, 30)) for _ in range(n)]
     assert sum(x) ** 2 <= n * sum(v * v for v in x)
 print("window-count L2 ok (200 exact trials)")
+
+# 5. Integer Gershgorin checker mirror (Gershgorin.lean) + QA controls
+def gershgorin_check_int(A, w):
+    n = len(A)
+    if any(len(row) != n for row in A) or len(w) != n:
+        return False
+    if any(A[i][j] != A[j][i] for i in range(n) for j in range(n)):
+        return False
+    if any(wi <= 0 for wi in w):
+        return False
+    return all(A[i][i] * w[i] > sum(abs(A[i][j]) * w[j]
+               for j in range(n) if j != i) for i in range(n))
+
+# positive control (same data as Lean control_positive)
+assert gershgorin_check_int([[10,1,-1],[1,9,2],[-1,2,11]], [1,2,1])
+# falsifier: off-diagonal swamps diagonal
+assert not gershgorin_check_int([[1,5],[5,1]], [1,1])
+# boundary: margin exactly 0 must reject (strictness load-bearing)
+assert not gershgorin_check_int([[1,1],[1,1]], [1,1])
+# boundary: margin exactly 1 (smallest positive integer margin) passes
+assert gershgorin_check_int([[2,1],[1,2]], [1,1])
+# zero / negative weight, asymmetry, ragged input all reject
+assert not gershgorin_check_int([[10,1,-1],[1,9,2],[-1,2,11]], [1,0,1])
+assert not gershgorin_check_int([[10,1],[2,10]], [1,1])
+assert not gershgorin_check_int([[10,1],[1]], [1,1])
+# random diagonally-dominant integer matrices pass; flipping one
+# off-diagonal sign-pair to a huge value (falsifier) breaks it
+for trial in range(100):
+    n = random.randint(1, 8)
+    A = [[0]*n for _ in range(n)]
+    for i in range(n):
+        for j in range(i+1, n):
+            A[i][j] = A[j][i] = random.randint(-3, 3)
+    w = [random.randint(1, 4) for _ in range(n)]
+    for i in range(n):
+        A[i][i] = sum(abs(A[i][j]) * w[j] for j in range(n) if j != i) // w[i] + random.randint(1, 3)
+    assert gershgorin_check_int(A, w)
+    if n >= 2:
+        A[0][1] = A[1][0] = 10**6
+        assert not gershgorin_check_int(A, w)
+print("integer gershgorin checker controls ok (positive/falsifier/boundary)")
+
+# 6. Window-stability identity + Chebyshev + elementary-4, exact
+for trial in range(200):
+    n = random.randint(1, 30)
+    x = [Fraction(random.randint(0, 20)) for _ in range(n)]
+    mu = sum(x) / n
+    assert sum((v - mu)**2 for v in x) == sum(v*v for v in x) - sum(x)**2 / n
+    a = Fraction(random.randint(1, 5))
+    bad = sum(1 for v in x if abs(v - mu) >= a)
+    assert bad * a * a <= sum((v - mu)**2 for v in x)
+    g = [Fraction(random.randint(1, 6)) for _ in range(n)]
+    if sum(g) >= 2 * n:
+        assert 4 * n <= sum(v*v for v in g)
+print("window-stability identity + chebyshev + elementary-4 ok (200 exact trials)")
+
+# 7. Optional vendor ingestion (degree-120 blocks when data lands)
+import json, sys
+from math import gcd
+if len(sys.argv) > 1:
+    data = json.load(open(sys.argv[1]))
+    A = [[Fraction(v) for v in row] for row in data["A"]]
+    w = [Fraction(v) for v in data["w"]]
+    den = 1
+    for v in [x for row in A for x in row] + w:
+        den = den * v.denominator // gcd(den, v.denominator)
+    Ai = [[int(v * den) for v in row] for row in A]
+    wi = [int(v * den) for v in w]
+    ok = gershgorin_check_int(Ai, wi)
+    print(f"vendor block n={len(Ai)} common-denominator={den} check={ok}")
+    assert ok, "vendor certificate REJECTED by integer Gershgorin checker"
 print("ALL EXACT CHECKS PASS")
