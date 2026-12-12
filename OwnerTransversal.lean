@@ -13,6 +13,7 @@
   a profile / bulk-V hypothesis.
 -/
 
+import Erdos30
 import Mathlib.Data.Finset.Card
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
@@ -47,6 +48,17 @@ theorem sidon_diff_iff_sum (A : Finset ℤ) : IsSidonDiff A ↔ IsSidonSum A := 
     rcases h a ha d hd c hc b hb (by omega) with h' | h'
     · exact ⟨h'.1, h'.2.symm⟩
     · exact False.elim (hne h'.1)
+
+/-- The corrected predicate crosses to the repository's canonical
+formal-conjectures sum API, with its original quantifier order. -/
+theorem sidon_diff_iff_isSidon (A : Finset ℤ) :
+    IsSidonDiff A ↔ _root_.IsSidon (A : Set ℤ) := by
+  rw [sidon_diff_iff_sum]
+  constructor
+  · intro h a ha c hc b hb d hd he
+    exact h a ha b hb c hc d hd he
+  · intro h a ha b hb c hc d hd he
+    exact h a ha c hc b hb d hd he
 
 theorem two_point_control : IsSidonDiff ({0, 1} : Finset ℤ) ∧
     ¬ LegacySidonDiff ({0, 1} : Finset ℤ) := by
@@ -179,7 +191,7 @@ theorem two_mul_card_posDiffs_le {S : Finset ℤ} :
 every present wrap value is owned inside `L`, inside `R`, or by a
 bulk-touching pair.  Cross-cluster owners cannot own a wrap value. -/
 theorem present_subset {A L R : Finset ℤ} {N B : ℤ}
-    (hL : L ⊆ A) (hR : R ⊆ A)
+    (_hL : L ⊆ A) (_hR : R ⊆ A)
     (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
     (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
     (wrapSet L R N) ∩ posDiffs A ⊆
@@ -289,6 +301,22 @@ theorem shadow_collision_identifies {A : Finset ℤ} (hA : IsSidonDiff A)
     omega
   · exact direct (by omega)
 
+/-- A nonempty four-point configuration exercising the shadow mechanism.
+The nearby set {0,1,4,8} fails because 0+8=4+4. -/
+theorem four_point_shadow_control :
+    IsSidonDiff ({0, 1, 4, 10} : Finset ℤ) ∧
+    4 - 1 = (13 : ℤ) + 0 - 10 ∧
+    (4 - 0) + (10 - 1) = (13 : ℤ) ∧
+    ¬ IsSidonDiff ({0, 1, 4, 8} : Finset ℤ) := by
+  refine ⟨?_, by omega, by omega, ?_⟩
+  · intro a ha b hb c hc d hd he hn
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc hd
+    omega
+  · intro h
+    have hh := h 8 (by simp) 4 (by simp) 4 (by simp) 0 (by simp)
+      (by omega) (by omega)
+    omega
+
 end OwnerTransversal
 
 #print axioms OwnerTransversal.owner_unique
@@ -302,3 +330,6 @@ end OwnerTransversal
 #print axioms OwnerTransversal.two_point_control
 #print axioms OwnerTransversal.complementary_shadow
 #print axioms OwnerTransversal.shadow_collision_identifies
+
+#print axioms OwnerTransversal.sidon_diff_iff_isSidon
+#print axioms OwnerTransversal.four_point_shadow_control
