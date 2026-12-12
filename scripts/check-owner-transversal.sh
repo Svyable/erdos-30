@@ -15,8 +15,8 @@ for name in ("OwnerTransversal.lean","OwnerTransversalAudit.lean"):
     if re.search(r"\b(sorry|admit|native_decide)\b|^\s*(axiom|constant)\s",text,re.M):
         raise SystemExit("proof escape in "+name)
 PY
-lake env lean -DwarningAsError=true -o "$build_dir/OwnerTransversal.olean" OwnerTransversal.lean > "$build_dir/core.log"
-LEAN_PATH="$build_dir" lake env lean -DwarningAsError=true OwnerTransversalAudit.lean > "$build_dir/audit.log"
+lake env lean -DwarningAsError=true -o "$build_dir/OwnerTransversal.olean" OwnerTransversal.lean | tee "$build_dir/core.log"
+LEAN_PATH="$build_dir" lake env lean -DwarningAsError=true OwnerTransversalAudit.lean | tee "$build_dir/audit.log"
 cat "$build_dir/core.log" "$build_dir/audit.log" > "$build_dir/all.log"
 cat "$build_dir/all.log"
 python3 - "$build_dir/all.log" <<'PY'
