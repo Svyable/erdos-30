@@ -113,3 +113,84 @@ theorem bounded_fringe_endpoint_capacity {A B : Int → Prop} {L U H : Int}
 #print axioms bounded_fringe_endpoint_capacity
 
 end SidonReflection
+
+
+namespace SidonReflection
+
+/-- A singleton displacement cannot also have a rectangle ledger entry. -/
+theorem singleton_blocks_rectangle {B S : Int → Prop} {L U x u v e : Int}
+    (hB : UniquePositiveDifferences B)
+    (hS : ∀ s, S s ↔ L ≤ s ∧ s ≤ U)
+    (h : SingletonCenter B L U x u v) :
+    ¬ RectEdge B S (v-u) e := by
+  obtain ⟨_,hu,hv,_,_,huv,_,_,huniq⟩ := h
+  have hstart : ∀ s, HasWedge B S (v-u) s → s = x+u := by
+    intro s hs
+    obtain ⟨hs₁,hs₂,hz,hzu,hzv⟩ :=
+      (wedge_iff_of_pair hB hu hv huv rfl).1 hs
+    have hl := ((hS s).1 hs₁).1
+    have hr := ((hS (s+(v-u))).1 hs₂).2
+    have he := huniq (s-u) hz hzu hzv (by omega) (by omega)
+    omega
+  rintro ⟨he,s,hs,hs'⟩
+  have h₁ := hstart s hs
+  have h₂ := hstart (s+e) hs'
+  omega
+
+/-- Singleton triples and rectangle-bearing slack slots share one
+finite, endpoint-masked band. Each singleton spends one distinct slot;
+each specified rectangle slot spends one more. No count of rectangles
+per slot, and no asymptotic profile assumption, is required. -/
+theorem bounded_fringe_joint_capacity {A B S : Int → Prop} {L U H : Int}
+    (hA : UniquePositiveDifferences A) (hsub : ∀ ⦃x⦄, B x → A x)
+    (hS : ∀ s, S s ↔ L ≤ s ∧ s ≤ U)
+    (T : Finset (Int × Int × Int)) (F R : Finset Int)
+    (hT : ∀ t ∈ T, BoundedFringe B L U H t)
+    (hF : ∀ s ∈ F, ∃ a b, A a ∧ A b ∧ a < b ∧
+      b-a = (U-L)-s ∧ (¬ B a ∨ ¬ B b))
+    (hR : ∀ r ∈ R, ∃ e, RectEdge B S ((U-L)-r) e)
+    (hRsub : R ⊆ Finset.Icc (0 : Int) (H-2) \ F) :
+    T.card + R.card ≤ (Finset.Icc (0 : Int) (H-2) \ F).card := by
+  classical
+  let d : Int × Int × Int → Int := fun t => (U-L)-(t.2.2-t.2.1)
+  let K := Finset.Icc (0 : Int) (H-2) \ F
+  have hB : UniquePositiveDifferences B := by
+    intro a b c e ha hb hc he hab hce hd
+    exact hA (hsub ha) (hsub hb) (hsub hc) (hsub he) hab hce hd
+  have hi : Set.InjOn d (↑T : Set (Int × Int × Int)) :=
+    singleton_slack_injective hB T (fun t ht => (hT t ht).1)
+  have hdis : T.image d ⊆ K \ R := by
+    intro s hs
+    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨hsingle,p,q,hp,hq,hpx,hxq,hpu,hpv,hqu,hqv,hH⟩ := hT t ht
+    obtain ⟨hlo,hhi⟩ := singleton_fringe_slack hsingle hp hq hpx hxq hpu hpv hqu hqv
+    have hnF : d t ∉ F := by
+      intro hm
+      obtain ⟨a,b,ha,hb,hab,hd,hout⟩ := hF _ hm
+      obtain ⟨_,hu,hv,_,_,huv,_,_,_⟩ := hsingle
+      change b-a = (U-L)-((U-L)-(t.2.2-t.2.1)) at hd
+      obtain ⟨he₁,he₂⟩ := hA ha hb (hsub hu) (hsub hv) hab huv (by omega)
+      rcases hout with h | h
+      · exact h (he₁.symm ▸ hu)
+      · exact h (he₂.symm ▸ hv)
+    have hnR : d t ∉ R := by
+      intro hm
+      obtain ⟨e,he⟩ := hR _ hm
+      have hd : (U-L)-d t = t.2.2-t.2.1 := by dsimp [d]; omega
+      rw [hd] at he
+      exact singleton_blocks_rectangle hB hS hsingle he
+    have hupper : d t ≤ H-2 := by dsimp [d]; omega
+    exact Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr
+      ⟨Finset.mem_Icc.mpr ⟨hlo,hupper⟩,hnF⟩,hnR⟩
+  have hcard : T.card ≤ (K \ R).card := by
+    rw [← Finset.card_image_of_injOn hi]
+    exact Finset.card_le_card hdis
+  have heq := Finset.card_sdiff_add_card_eq_card hRsub
+  change (K \ R).card + R.card = K.card at heq
+  change T.card + R.card ≤ K.card
+  omega
+
+#print axioms singleton_blocks_rectangle
+#print axioms bounded_fringe_joint_capacity
+
+end SidonReflection
