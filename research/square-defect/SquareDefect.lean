@@ -17,13 +17,18 @@ theorem square_error_factorization (N : ℕ) :
         |((h N : ℝ) - Real.sqrt N) * ((h N : ℝ) + Real.sqrt N)| := by
           congr 1
           nlinarith
-    _ = _ := by rw [abs_mul, abs_of_nonneg (by positivity)]
+    _ = _ := by
+      have hsnonneg : 0 ≤ (h N : ℝ) + Real.sqrt N := by positivity
+      rw [abs_mul, abs_of_nonneg hsnonneg]
 
 theorem linear_error_times_root_le_square_error (N : ℕ) :
     |(h N : ℝ) - Real.sqrt N| * Real.sqrt N ≤
       |(h N : ℝ) ^ 2 - (N : ℝ)| := by
   rw [square_error_factorization]
-  exact mul_le_mul_of_nonneg_left (by positivity) (abs_nonneg _)
+  have hle : Real.sqrt (N : ℝ) ≤ (h N : ℝ) + Real.sqrt N := by
+    have hh : (0 : ℝ) ≤ (h N : ℝ) := Nat.cast_nonneg _
+    linarith
+  exact mul_le_mul_of_nonneg_left hle (abs_nonneg _)
 
 theorem linear_error_of_square_error (N : ℕ) (hN : 0 < N)
     {E : ℝ} (hsq : |(h N : ℝ) ^ 2 - (N : ℝ)| ≤ E) :
@@ -40,8 +45,9 @@ theorem square_budget_to_linear {x y E : ℝ}
   by_cases hxy : x ≤ y
   · have : 0 ≤ E / y := div_nonneg hE (le_of_lt hy)
     linarith
-  · have hprod : 0 ≤ x * (x - y) :=
-      mul_nonneg hx (le_of_lt (lt_of_not_ge hxy))
+  · have hyx : y < x := lt_of_not_ge hxy
+    have hprod : 0 ≤ x * (x - y) :=
+      mul_nonneg hx (sub_nonneg.mpr (le_of_lt hyx))
     have hcost : y * (x - y) ≤ E := by nlinarith
     have hquot : x - y ≤ E / y :=
       (le_div_iff₀ hy).mpr (by nlinarith)
