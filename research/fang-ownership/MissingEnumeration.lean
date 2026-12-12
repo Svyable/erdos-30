@@ -37,7 +37,7 @@ theorem rank_orderEmb (s : Finset ℕ) (i : Fin s.card) :
 /-- Filter by one-based rank, exactly the image of the first k indices. -/
 theorem rank_filter_eq (s : Finset ℕ) (k : ℕ) :
     (s.filter (fun d => (s.filter (fun x => x ≤ d)).card ≤ k)) =
-      ((Finset.univ : Finset (Fin s.card)).filter (fun i => (i : ℕ) < k)).image
+      ((Finset.univ : Finset (Fin s.card)).filter (fun (i : Fin s.card) => i.val < k)).image
         (s.orderEmbOfFin rfl) := by
   classical
   let e := s.orderEmbOfFin rfl
@@ -60,14 +60,14 @@ theorem rank_filter_eq (s : Finset ℕ) (k : ℕ) :
 /-- Enough indices are available; this is a genuine initial segment
 of length k, including the empty prefix. -/
 theorem index_prefix_card (n k : ℕ) (hk : k ≤ n) :
-    ((Finset.univ : Finset (Fin n)).filter (fun i => (i : ℕ) < k)).card = k := by
+    ((Finset.univ : Finset (Fin n)).filter (fun (i : Fin n) => i.val < k)).card = k := by
   classical
   let f : Fin k → Fin n := fun i => ⟨i.val, lt_of_lt_of_le i.isLt hk⟩
   have hf : Function.Injective f := by
     intro a b h
     apply Fin.ext
-    exact congrArg Fin.val h
-  have heq : ((Finset.univ : Finset (Fin n)).filter (fun i => (i : ℕ) < k)) =
+    exact congrArg (fun x : Fin n => x.val) h
+  have heq : ((Finset.univ : Finset (Fin n)).filter (fun (i : Fin n) => i.val < k)) =
       (Finset.univ : Finset (Fin k)).image f := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
@@ -194,7 +194,7 @@ image of precisely the first floor(card/2) indices of the ordered pool. -/
 theorem selected_initial_segment (N : ℕ) (A : Finset ℕ) :
     selected N A =
       ((Finset.univ : Finset (Fin (pool N A).card)).filter
-        (fun i => (i : ℕ) < A.card/2)).image ((pool N A).orderEmbOfFin rfl) := by
+        (fun (i : Fin (pool N A).card) => i.val < A.card/2)).image ((pool N A).orderEmbOfFin rfl) := by
   rw [selected_eq, rank_filter_eq]
 
 theorem selected_empty (N : ℕ) : selected N ∅ = ∅ := by
@@ -207,7 +207,7 @@ initial segment; no disconnected redefinition of that statistic. -/
 theorem missingSquare_eq_initial_sum (N : ℕ) (A : Finset ℕ) :
     Erdos30.CeilingGap.missingSquare N A =
       ∑ i ∈ ((Finset.univ : Finset (Fin (pool N A).card)).filter
-        (fun i => (i : ℕ) < A.card/2)),
+        (fun (i : Fin (pool N A).card) => i.val < A.card/2)),
         ((pool N A).orderEmbOfFin rfl i)^2 := by
   classical
   change (∑ d ∈ selected N A, d^2) = _
