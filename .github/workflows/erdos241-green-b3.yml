@@ -1,0 +1,49 @@
+name: Erdos 241 Green B3 core replay
+on:
+  pull_request:
+    paths:
+      - 'research/erdos241-green-b3/**'
+      - '.github/workflows/erdos241-green-b3.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - run: python3 -O research/erdos241-green-b3/check_green_b3.py
+      - name: Build and audit Lean combinatorial core
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/erdos241-green-b3/GreenB3Core.lean | tee erdos241-green-b3.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('research/erdos241-green-b3/GreenB3Core.lean').read_text()
+          if re.search(r'\b(?:sorry|admit)\b', src):
+              raise SystemExit('sorry/admit found in Lean source')
+          log = Path('erdos241-green-b3.log').read_text()
+          names = """multiset_triple_eq_iff_perm isB3_image_natCast
+          tripleCount_le green_lemma16 card_cube_le
+          sum_diffCount_sq sum_pairSumCount_sq""".split()
+          for short in names:
+              name = "GreenB3." + short
+              m = re.search(re.escape("'" + name + "'") +
+                            r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  axs = set()
+              else:
+                  raise SystemExit(f"no axiom report for {name}")
+              if not axs <= {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"nonstandard axioms for {name}: {axs}")
+              print(name, sorted(axs))
+          PY
