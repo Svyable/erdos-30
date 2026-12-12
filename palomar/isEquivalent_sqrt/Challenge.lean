@@ -4,7 +4,7 @@
   identical to the root Challenge.lean. Statement is sorry here;
   the proof lives in the repository root modules.
 -/
-import Mathlib.Analysis.Asymptotics.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Lattice.Fold
