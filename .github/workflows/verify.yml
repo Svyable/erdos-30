@@ -20,6 +20,8 @@ jobs:
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
+      - name: Exact prefix-extension replay
+        run: python3 research/prefix-extension/replay.py
       - name: Build
         run: |
           lake exe cache get
