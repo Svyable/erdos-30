@@ -821,4 +821,16 @@ theorem normalized_edge_falsifier :
 #print axioms normalized_edge_falsifier
 
 
+/-- The power-scale family contains only positive lags inside H. -/
+theorem power_scale_edge_positive {m d : ℕ} (hm : 2 ≤ m)
+    (hd : d ∈ Finset.Ico (m^3 - m^2) (m^3)) : 0 < d ∧ d < m^3 := by
+  have hmpos : 0 < m := by omega
+  have hsq : 0 < m^2 := by positivity
+  have hmul := Nat.mul_le_mul_left (m^2) hm
+  have hlt : m^2 < m^3 := by nlinarith
+  have h := Finset.mem_Ico.mp hd
+  exact ⟨by omega, h.2⟩
+
+#print axioms power_scale_edge_positive
+
 end KernelComparability
