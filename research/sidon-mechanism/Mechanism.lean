@@ -1365,9 +1365,17 @@ theorem isSidonDiff_image_ofNat {A : Finset ℕ}
 homometric witness is Sidon in difference form.  (Under the
 merged stack's second disjunct this would be false, as it is for
 every set with at least two elements.) -/
-theorem isSidonDiff_exA : IsSidonDiff exA := by decide
+theorem isSidonDiff_exA : IsSidonDiff exA := by
+  have himg : exA = ({0, 1, 4, 10, 12, 17} : Finset ℕ).image
+      (fun n : ℕ => (n : ℤ)) := by decide
+  rw [himg]
+  exact isSidonDiff_image_ofNat (by decide)
 
-theorem isSidonDiff_exB : IsSidonDiff exB := by decide
+theorem isSidonDiff_exB : IsSidonDiff exB := by
+  have himg : exB = ({0, 1, 8, 11, 13, 17} : Finset ℕ).image
+      (fun n : ℕ => (n : ℤ)) := by decide
+  rw [himg]
+  exact isSidonDiff_image_ofNat (by decide)
 
 /-! ## Two-joint layer (PR #28, restated in this namespace) -/
 
