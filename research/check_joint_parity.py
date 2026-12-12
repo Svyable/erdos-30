@@ -75,6 +75,13 @@ for a in subsets(range(-4, 5)):
                     ("capacity balance", d, s))
             require(2 * len(p) + defect <= len(d) + len(s),
                     ("defect transfer", a, p, d, s))
+            diagonal = {2 * x for x in a}
+            available = s - diagonal
+            require(not s0 & diagonal, ("diagonal exclusion", a, p))
+            require(len(p) <= capacity(d, available),
+                    ("diagonal capacity", a, p, d, s))
+            require(2 * len(p) + mismatch(d, available) + len(s & diagonal)
+                    <= len(d) + len(s), ("diagonal defect transfer", a, p, d, s))
 
 require(sum_sidon((0, 1, 4, 6)), "four-point positive control")
 require(not sum_sidon((0, 1, 4, 5)), "one-point perturbation control")
@@ -86,6 +93,11 @@ d, s = {y - x for x, y in p}, {x + y for x, y in p}
 require(sum_sidon(a) and len(p) == capacity(d, s) == 2,
         "balanced actual owner family saturates: no universal positive loss")
 require(capacity(set(), set()) == 0, "empty boundary")
+a, p = (0, 1, 3), ((0, 1), (0, 3), (1, 3))
+d, s = {1, 2, 3, 4}, {0, 1, 2, 3, 4, 6}
+require(sum_sidon(a) and capacity(d, s) == 4
+        and capacity(d, s - {2*x for x in a}) == len(p) == 3,
+        "strict diagonal improvement on actual Sidon owners")
 print(f"PASS: {sets_checked} sets, {sidon_sets} Sidon sets, "
       f"{families_checked} pair families, {windows_checked} windows.")
 print("Positive, zero-difference falsifier, one-point perturbation, "

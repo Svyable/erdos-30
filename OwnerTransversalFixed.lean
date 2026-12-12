@@ -320,7 +320,13 @@ theorem card_split_parity {α : Type*} [DecidableEq α]
       (P.filter fun p => f p % 2 = 1) = P := by
     ext p
     simp only [Finset.mem_union, Finset.mem_filter]
-    omega
+    constructor
+    · rintro (⟨hp, _⟩ | ⟨hp, _⟩) <;> exact hp
+    · intro hp
+      have hr : f p % 2 = 0 ∨ f p % 2 = 1 := by omega
+      rcases hr with h0 | h1
+      · exact Or.inl ⟨hp, h0⟩
+      · exact Or.inr ⟨hp, h1⟩
   have hd : Disjoint (P.filter fun p => f p % 2 = 0)
       (P.filter fun p => f p % 2 = 1) := by
     rw [Finset.disjoint_left]
@@ -409,6 +415,73 @@ theorem parity_capacity_saturation :
     jointParityCapacity ({1, 2} : Finset ℤ) ({1, 4} : Finset ℤ) = 2 := by
   decide
 
+/-- Diagonal sums of the same actual Sidon set consume sum slots. -/
+def diagonalSums (A : Finset ℤ) : Finset ℤ :=
+  A.image fun a => 2 * a
+
+theorem owner_sum_not_diagonal {A : Finset ℤ} (hA : IsSidonDiff A)
+    {x y : ℤ} (hx : x ∈ A) (hy : y ∈ A) (hxy : x < y) :
+    x + y ∉ diagonalSums A := by
+  intro hm
+  rw [diagonalSums, Finset.mem_image] at hm
+  obtain ⟨a, ha, he⟩ := hm
+  have h := (isSidonDiff_iff_sum A).mp hA x hx y hy a ha a ha (by omega)
+  rcases h with ⟨hxa, hya⟩ | ⟨hxa, hya⟩ <;> omega
+
+/-- Stronger joint bound after reserving every diagonal sum of the same set. -/
+theorem pair_window_card_le_parity_diagonal {A : Finset ℤ} {P : Finset (ℤ × ℤ)}
+    {D S : Finset ℤ} (hA : IsSidonDiff A)
+    (hp : ∀ p ∈ P, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2)
+    (hd : ∀ p ∈ P, p.2 - p.1 ∈ D)
+    (hs : ∀ p ∈ P, p.1 + p.2 ∈ S) :
+    P.card ≤ jointParityCapacity D (S \ diagonalSums A) := by
+  apply pair_window_card_le_parity_joint hA hp hd
+  intro p hP
+  exact Finset.mem_sdiff.mpr
+    ⟨hs p hP, owner_sum_not_diagonal hA (hp p hP).1 (hp p hP).2.1
+      (hp p hP).2.2⟩
+
+/-- Exact loss from actual diagonal slots plus the residual parity mismatch. -/
+theorem pair_parity_diagonal_defect {A : Finset ℤ} {P : Finset (ℤ × ℤ)}
+    {D S : Finset ℤ} (hA : IsSidonDiff A)
+    (hp : ∀ p ∈ P, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2)
+    (hd : ∀ p ∈ P, p.2 - p.1 ∈ D)
+    (hs : ∀ p ∈ P, p.1 + p.2 ∈ S) :
+    2 * P.card + parityMismatch D (S \ diagonalSums A) +
+      (S ∩ diagonalSums A).card ≤ D.card + S.card := by
+  have hbase := pair_parity_defect hA hp hd (S := S \ diagonalSums A)
+    (by
+      intro p hP
+      exact Finset.mem_sdiff.mpr
+        ⟨hs p hP, owner_sum_not_diagonal hA (hp p hP).1 (hp p hP).2.1
+          (hp p hP).2.2⟩)
+  have hu : (S \ diagonalSums A) ∪ (S ∩ diagonalSums A) = S := by
+    ext z
+    simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]
+    tauto
+  have hdis : Disjoint (S \ diagonalSums A) (S ∩ diagonalSums A) := by
+    rw [Finset.disjoint_left]
+    intro z hz ht
+    exact (Finset.mem_sdiff.mp hz).2 (Finset.mem_inter.mp ht).2
+  have hc := Finset.card_union_of_disjoint hdis
+  rw [hu] at hc
+  omega
+
+/-- The diagonal reservation strictly improves the bound for a valid Sidon set.
+All three increasing pairs of {0,1,3} attain the improved capacity. -/
+theorem diagonal_capacity_strict_example :
+    IsSidonDiff ({0, 1, 3} : Finset ℤ) ∧
+    jointParityCapacity ({1, 2, 3, 4} : Finset ℤ)
+      ({0, 1, 2, 3, 4, 6} : Finset ℤ) = 4 ∧
+    jointParityCapacity ({1, 2, 3, 4} : Finset ℤ)
+      (({0, 1, 2, 3, 4, 6} : Finset ℤ) \
+        diagonalSums ({0, 1, 3} : Finset ℤ)) = 3 := by
+  constructor
+  · intro a ha b hb c hc d hd hab he
+    simp at ha hb hc hd
+    omega
+  · constructor <;> decide
+
 end OwnerTransversalFixed
 
 #print axioms OwnerTransversalFixed.owner_unique
@@ -432,3 +505,8 @@ end OwnerTransversalFixed
 #print axioms OwnerTransversalFixed.perturbation_breaks_sidon
 #print axioms OwnerTransversalFixed.parity_capacity_strict_example
 #print axioms OwnerTransversalFixed.parity_capacity_saturation
+
+#print axioms OwnerTransversalFixed.owner_sum_not_diagonal
+#print axioms OwnerTransversalFixed.pair_window_card_le_parity_diagonal
+#print axioms OwnerTransversalFixed.pair_parity_diagonal_defect
+#print axioms OwnerTransversalFixed.diagonal_capacity_strict_example

@@ -36,6 +36,29 @@ forget this restriction.
 For example, `D={1,3}` and `S={2,4}` each have two slots, but the joint
 capacity is zero. This is a finite obstruction, not a Sidon construction.
 
+## Stronger actual-set cut: reserve diagonal sums
+
+Every positive owner sum avoids every diagonal sum `2a`, `a in A`.
+This uses the Sidon hypothesis on the **same** set: an equality
+`x+y=2a` would identify the unordered pairs `{x,y}` and `{a,a}`, contradicting
+`x<y`.
+
+The new declarations `pair_window_card_le_parity_diagonal` and
+`pair_parity_diagonal_defect` replace `S` by `S minus 2A`:
+
+```text
+|P| <= parityCapacity(D, S minus 2A)
+
+2|P| + mismatch(D, S minus 2A) + |S intersect 2A| <= |D| + |S|.
+```
+
+The last term counts actual forbidden sum slots; it is not an assumed analytic
+penalty. For the valid Sidon set `A={0,1,3}`, let `P` contain all three
+increasing pairs, `D={1,2,3,4}`, and `S={0,1,2,3,4,6}`.
+The parity-only capacity is four, but reserving `2A={0,2,6}` reduces it to three.
+The actual three owners attain the refined capacity. Both the arithmetic
+example and the Sidon hypothesis are checked in Lean.
+
 ## Definition repair and controls
 
 The parent difference predicate permitted
@@ -65,15 +88,16 @@ The actual Sidon set `A={0,1,3}`, pair family `P={(0,1),(1,3)}`,
 alone cannot justify a universal positive loss. Contiguous slot intervals can
 also have almost balanced parity classes.
 
-To cross the remaining bridge, derive a scale-uniform mismatch, or a stronger
+To cross the remaining bridge, derive a scale-uniform diagonal-plus-mismatch loss, or a stronger
 joint arithmetic cut, on the actual near-extremal owner family while controlling
-the sum and difference slot budgets simultaneously. No such estimate is assumed
+the sum and difference slot budgets simultaneously. The exact diagonal term can be zero when its reserved slots lie outside `S`,
+so its mere presence is not a uniform lower bound. No such estimate is assumed
 or claimed in these Lean declarations.
 
 ## Evidence protocol
 
 The dedicated workflow checks the exact PR head, compiles with
-`-DwarningAsError=true`, audits all nineteen named declarations against
+`-DwarningAsError=true`, audits all twenty-three named declarations against
 `propext`, `Classical.choice`, and `Quot.sound`, and runs the exact replay
 normally and with `python -O`. The source forbids proof escape tokens.
 

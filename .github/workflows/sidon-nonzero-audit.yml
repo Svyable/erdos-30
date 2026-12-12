@@ -33,7 +33,7 @@ jobs:
           source=Path('OwnerTransversalFixed.lean').read_text()
           if re.search(r'\b(sorry|admit|native_decide|unsafe|axiom)\b',source):
               raise SystemExit('Forbidden proof escape in audited source')
-          names=["owner_unique","owner_sum_ne_of_diff_ne","posDiffs_disjoint","present_le_internal_add_bulk","bulk_ge_present_sub_internal","old_forces_equal","two_point_valid","old_not_two","pair_window_card_le_joint","sum_diff_parity","difference_only_falsifier","isSidonDiff_iff_sum","pair_window_card_le_parity_joint","jointParityCapacity_balance","pair_parity_defect","four_point_valid","perturbation_breaks_sidon","parity_capacity_strict_example","parity_capacity_saturation"]
+          names=["owner_unique","owner_sum_ne_of_diff_ne","posDiffs_disjoint","present_le_internal_add_bulk","bulk_ge_present_sub_internal","old_forces_equal","two_point_valid","old_not_two","pair_window_card_le_joint","sum_diff_parity","difference_only_falsifier","isSidonDiff_iff_sum","pair_window_card_le_parity_joint","jointParityCapacity_balance","pair_parity_defect","four_point_valid","perturbation_breaks_sidon","parity_capacity_strict_example","parity_capacity_saturation","owner_sum_not_diagonal","pair_window_card_le_parity_diagonal","pair_parity_diagonal_defect","diagonal_capacity_strict_example"]
           for n in names:
               m=re.search(r"'OwnerTransversalFixed\."+n+r"' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",t)
               if not m:
