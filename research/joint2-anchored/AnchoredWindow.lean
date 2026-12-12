@@ -67,7 +67,7 @@ namespace Joint2Anchored
 /-- Sidon in difference form (same as PR #30 `Joint2Middle.IsSidonDiff`). -/
 def IsSidonDiff (A : Finset ℤ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
-    a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+    a - b = c - d → (a = c ∧ b = d) ∨ (a = b ∧ c = d)
 
 /-- Positive differences realised inside `S`. -/
 def posDiffs (S : Finset ℤ) : Finset ℤ :=

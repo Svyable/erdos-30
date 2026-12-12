@@ -1,0 +1,5 @@
+greedy40 W=52 |S|=40 Jmid=8 B=45 q=8 slack=2 locgap=27 unseen=10
+greedy40 W=52 |S|=15 Jmid=1 B=45 q=8 slack=2 locgap=34 unseen=10
+greedy40 W=382 |S|=40 Jmid=844 B=3438 q=157 slack=134 locgap=1066 unseen=1528
+greedy40 W=382 |S|=15 Jmid=616 B=3266 q=157 slack=134 locgap=1186 unseen=1464
+OK sidon_sets=463 mechanism_checks=6949 falsifier_violations=8
