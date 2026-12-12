@@ -29,6 +29,8 @@ jobs:
           lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/CyclicGap.lean 2>&1 | tee cyclicgap.log
           python3 research/leapfrog2-sqrt-beats/check_leapfrog2.py
           python3 -O research/leapfrog2-sqrt-beats/check_leapfrog2.py
+          python3 research/leapfrog2-sqrt-beats/check_cyclic_gap.py
+          python3 -O research/leapfrog2-sqrt-beats/check_cyclic_gap.py
           python3 - <<'PY'
           import re
           from pathlib import Path
