@@ -246,7 +246,7 @@ theorem not_upper_comparable_uniform :
 #print axioms not_lower_comparable_all_kernels
 #print axioms not_upper_comparable_uniform
 
-/-! ## Support-scale `α ≠ 1`: edge/tail mass is necessary and sufficient
+/-! ## Support-scale `α ≠ 1`: an explicit edge/tail term
 
 The comparability above pins kernel and boxcar to the same window.
 The parent's window is `H ≍ √(a/b) N^{3/4}`, i.e. `αH` against
@@ -257,9 +257,9 @@ the boxcar window — the edge band near `d = H` is where mass hides,
 ratio `(H+1)/4 → ∞`; (ii) lags in the tail `[H, αH)` are invisible
 to boxcar; (iii) with the edge+tail mass kept explicit, transfer
 holds with constant `H/(H-T)` on lags below any threshold `T < H`.
-So `α = 1` cannot be pinned for free, and the exact residual is
-edge+tail missing mass `= o(1)` at the `N^{1/4}` scale.  No `δ`
-is produced here. -/
+So `α = 1` cannot be pinned for free. A sufficient transfer route asks
+for edge+tail missing mass `= o(1)` at the `N^{1/4}` scale. Necessity
+for every possible transfer is not claimed. No `δ` is produced here. -/
 
 /-- On lags bounded away from the edge (`d < T < H ≤ H'`), the
 larger-window boxcar weight is controlled by the `H`-boxcar weight
@@ -305,9 +305,9 @@ theorem boxWeight_le_of_lt_threshold {H H' T d : ℕ}
 larger window `H' ≥ H` with density `≤ M/H'`: its missing mass is
 controlled by the `H`-boxcar mass below threshold `T`, plus the
 `H'`-boxcar mass of the edge+tail lags `≥ T`, kept explicit.
-Transfer of an ML lower bound therefore needs exactly that
-edge+tail term to be `o(1)` at scale; it cannot be dropped
-(next theorems). -/
+Vanishing of that edge+tail term at scale is sufficient for transfer
+of an ML lower bound. The term cannot be discarded in a general
+lag-weight comparison (next theorems). -/
 theorem missingMass_alpha_split {p : ℕ → ℝ} {H H' T : ℕ} {M : ℝ}
     (hH : 0 < H) (hT : T < H) (hHH' : H ≤ H')
     (hp0 : ∀ i, 0 ≤ p i) (hpM : ∀ i, p i ≤ M / H') (hM : 0 ≤ M)
@@ -416,24 +416,19 @@ theorem alpha_tail_not_comparable {C : ℝ} {H : ℕ} (hH : 0 < H) :
 #print axioms alpha_tail_not_comparable
 
 
-/-! ## 7. HIDE split: edge mass is quadratically priced, tail mass is not
+/-! ## 7. Unscaled edge pricing and the normalized obstruction
 
-The `α`-transfer residual of §6 was an edge+tail missing-mass estimate.
-The two halves are not symmetric:
+Distinct edge distances give an unscaled quadratic bound. If
+u = missingMass w S and b = missingMass (boxWeight H) S, then
+u^2 ≤ 4*C^2*b. With normalized masses mu=r*u and beta=r*b, this
+becomes mu^2 ≤ 4*C^2*r*beta. The extra factor r is essential.
 
-* **Edge** (missing lags `d < H`, however close to `H`): a missing set
-  of size `L` inside the boxcar window pays boxcar mass at least
-  `L(L-1)/(2H²)` (`edge_boxMass_lower`), because the edge distances
-  `H - d` are `L` distinct positive integers.  Hence any kernel weight
-  bounded by `C/H` on the edge has edge mass `μ` with
-  `μ² ≤ 4C² · (boxcar edge mass)` (`edge_mass_sq_le`): edge mass
-  cannot hide a fixed `δ` from boxcar — it contributes at least
-  quadratically.  The exponent is sharp (missing lags
-  `H-L, …, H-1` pay `≈ L²/(2H²)` boxcar against `≈ L/H` kernel mass).
-* **Tail** (missing lags `d ≥ H`): boxcar mass is exactly `0` while
-  kernel mass `L/(2H)` is available (`tail_hide_mass`).  This is the
-  only true HIDE residual: pricing it needs present-density /
-  strict-budget input at a larger scale, not lag-weight comparison. -/
+The finite results below do not close normalized edge transfer.
+The power-scale family proved later uses positive lags and the actual
+uniform-window autocorrelation: its normalized long-window mass is
+bounded below while its normalized short-window mass can be arbitrarily
+small. Realization by Sidon sets in the near-ceiling profile class is
+not asserted. Both edge concentration and tail mass remain open there. -/
 
 /-- Triangular lower bound: `L` distinct naturals sum to at least
 `L(L-1)/2`.  (Remove the maximum, which is at least `L-1`, induct.) -/
@@ -526,12 +521,10 @@ theorem edge_boxMass_lower {H : ℕ} (hH : 0 < H) {missing : Finset ℕ}
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [htri', sq_nonneg (H : ℝ), hH']
 
-/-- **Quadratic edge pricing.**  If a kernel weight `w` is at most
-`C/H` on the missing edge lags (`C ≥ 0`), then its edge missing mass
-`μ` satisfies `μ² ≤ 4C² · (boxcar edge mass)`.  Contrapositive: edge
-mass `μ ≥ δ > 0` forces boxcar mass `≥ δ²/(4C²)` — a uniform positive
-contribution.  So in the `α`-transfer, only the tail `d ≥ H` can hide
-a fixed `δ`; the edge half of the HIDE residual is closed. -/
+/-- Unscaled quadratic edge pricing. A weight bounded by C/H on
+the edge satisfies u^2 ≤ 4*C^2*b. The normalized consequence retains
+one factor of the common scale; see scaled_edge_mass_sq_le.
+This finite theorem does not close the normalized edge residual. -/
 theorem edge_mass_sq_le {H : ℕ} (hH : 0 < H) {missing : Finset ℕ}
     (hmissing : ∀ d ∈ missing, d < H) {w : ℕ → ℝ} {C : ℝ} (_hC : 0 ≤ C)
     (hw : ∀ d ∈ missing, w d ≤ C / H) (hw0 : ∀ d ∈ missing, 0 ≤ w d) :
@@ -621,10 +614,10 @@ theorem edge_mass_sq_le {H : ℕ} (hH : 0 < H) {missing : Finset ℕ}
           rw [div_le_iff₀ (by positivity : (0:ℝ) < H ^ 2)]
           nlinarith [hL2, sq_nonneg C, hbox0]
 
-/-- **Tail HIDE is exact.**  `L` missing lags in the tail `[H, H+L)`
-pay boxcar mass exactly `0` and uniform-kernel mass `L/(2H)`: no
-lag-weight comparison prices the tail.  The residual after
-`edge_mass_sq_le` is exactly this tail mass. -/
+/-- Tail lags pay zero boxcar mass and mass L/(2H) under the constant
+weight envelope 1/(2H). This constant weight is not the autocorrelation
+of the uniform probability kernel on a 2H window. It exhibits the tail
+obstruction, separately from the normalized edge obstruction. -/
 theorem tail_hide_mass {H L : ℕ} (_hH : 0 < H) :
     missingMass (boxWeight H) (Finset.Ico H (H + L)) = 0
       ∧ missingMass (fun _ => 1 / (2 * H : ℝ)) (Finset.Ico H (H + L))
@@ -645,5 +638,201 @@ theorem tail_hide_mass {H L : ℕ} (_hH : 0 < H) :
 #print axioms edge_boxMass_lower
 #print axioms edge_mass_sq_le
 #print axioms tail_hide_mass
+
+/-- Scaling both masses by r retains one factor r on the right. -/
+theorem scaled_edge_mass_sq_le {H : ℕ} (hH : 0 < H)
+    {missing : Finset ℕ} (hmissing : ∀ d ∈ missing, d < H)
+    {w : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
+    (hw : ∀ d ∈ missing, w d ≤ C / H)
+    (hw0 : ∀ d ∈ missing, 0 ≤ w d) (r : ℝ) :
+    (r * missingMass w missing)^2 ≤
+      4 * C^2 * r * (r * missingMass (boxWeight H) missing) := by
+  have h := edge_mass_sq_le hH hmissing hC hw hw0
+  convert mul_le_mul_of_nonneg_left h (sq_nonneg r) using 1 <;> ring
+
+/-- The box weight is the autocorrelation of the uniform window kernel. -/
+theorem uniform_lagWeight_eq_boxWeight (H d : ℕ) :
+    lagWeight (fun _ => 1 / (H : ℝ)) H d = boxWeight H d := by
+  by_cases hd : d < H
+  · have hH : (H : ℝ) ≠ 0 := by
+      exact_mod_cast (show H ≠ 0 by omega)
+    rw [boxWeight_of_lt hd]
+    unfold lagWeight
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_sub hd.le]
+    field_simp
+  · have hsub : H - d = 0 := by omega
+    simp [lagWeight, boxWeight, hd, hsub]
+
+/-- Inside the shorter window, doubling the uniform window adds a flat term. -/
+theorem double_boxWeight_eq {H d : ℕ} (hH : 0 < H) (hd : d < H) :
+    boxWeight (2 * H) d = 1 / (4 * (H : ℝ)) + boxWeight H d / 4 := by
+  have hH' : (H : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hH)
+  rw [boxWeight_of_lt (show d < 2 * H by omega), boxWeight_of_lt hd]
+  push_cast
+  field_simp
+  ring
+
+theorem double_boxMass_eq {H : ℕ} (hH : 0 < H)
+    (missing : Finset ℕ) (hmissing : ∀ d ∈ missing, d < H) :
+    missingMass (boxWeight (2 * H)) missing =
+      (missing.card : ℝ) / (4 * (H : ℝ)) +
+        missingMass (boxWeight H) missing / 4 := by
+  unfold missingMass
+  calc
+    (∑ d ∈ missing, boxWeight (2 * H) d) =
+        ∑ d ∈ missing, (1 / (4 * (H : ℝ)) + boxWeight H d / 4) :=
+      Finset.sum_congr rfl (fun d hd => double_boxWeight_eq hH (hmissing d hd))
+    _ = _ := by
+      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
+        ← Finset.sum_div]
+      ring
+
+/-- Exact unscaled mass of the final L lags inside a window H. -/
+theorem terminal_boxMass {H L : ℕ} (_hH : 0 < H) (hLH : L ≤ H) :
+    missingMass (boxWeight H) (Finset.Ico (H - L) H) =
+      (L : ℝ) * ((L : ℝ) + 1) / (2 * (H : ℝ)^2) := by
+  revert hLH
+  induction L with
+  | zero =>
+      intro _
+      simp [missingMass]
+  | succ L ih =>
+      intro hLH
+      have hL : L ≤ H := by omega
+      have hs : Finset.Ico (H - (L + 1)) H =
+          insert (H - (L + 1)) (Finset.Ico (H - L) H) := by
+        ext d
+        simp only [Finset.mem_Ico, Finset.mem_insert]
+        omega
+      have hnot : H - (L + 1) ∉ Finset.Ico (H - L) H := by
+        simp only [Finset.mem_Ico]
+        omega
+      have hweight : boxWeight H (H - (L + 1)) =
+          ((L : ℝ) + 1) / (H : ℝ)^2 := by
+        rw [boxWeight_of_lt (show H - (L + 1) < H by omega)]
+        rw [Nat.cast_sub hLH]
+        push_cast
+        ring
+      calc
+        missingMass (boxWeight H) (Finset.Ico (H - (L + 1)) H) =
+            boxWeight H (H - (L + 1)) +
+              missingMass (boxWeight H) (Finset.Ico (H - L) H) := by
+          unfold missingMass
+          rw [hs, Finset.sum_insert hnot]
+        _ = _ := by
+          rw [hweight, ih hL]
+          push_cast
+          ring
+
+/-- N=m^4, H=m^3, L=m^2 and normalization r=m, on the actual lag sets. -/
+theorem power_scale_edge_family {m : ℕ} (hm : 0 < m) :
+    (m : ℝ) * missingMass (boxWeight (m^3))
+        (Finset.Ico (m^3 - m^2) (m^3)) =
+      ((m : ℝ)^2 + 1) / (2 * (m : ℝ)^3) ∧
+    (m : ℝ) * missingMass (boxWeight (2 * m^3))
+        (Finset.Ico (m^3 - m^2) (m^3)) =
+      1/4 + ((m : ℝ)^2 + 1) / (8 * (m : ℝ)^3) := by
+  have hH : 0 < m^3 := by positivity
+  have hLH : m^2 ≤ m^3 := by
+    calc
+      m^2 = m^2 * 1 := by ring
+      _ ≤ m^2 * m := Nat.mul_le_mul_left _ (show 1 ≤ m by omega)
+      _ = m^3 := by ring
+  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
+  have hcard : (Finset.Ico (m^3 - m^2) (m^3)).card = m^2 := by
+    rw [Nat.card_Ico]
+    omega
+  constructor
+  · rw [terminal_boxMass hH hLH]
+    push_cast
+    field_simp
+  · rw [double_boxMass_eq hH _ (fun d hd => (Finset.mem_Ico.mp hd).2),
+      hcard, terminal_boxMass hH hLH]
+    push_cast
+    field_simp
+    ring
+
+/-- Every positive tolerance admits a positive normalized long-window mass
+and a smaller short-window mass. This concerns lag sets, not their realization
+as missing differences of Sidon sets or membership in a profile class. -/
+theorem normalized_edge_no_uniform_transfer (ε : ℝ) (hε : 0 < ε) :
+    ∃ m : ℕ, 2 ≤ m ∧
+      (1/4 : ℝ) ≤ (m : ℝ) * missingMass (boxWeight (2 * m^3))
+        (Finset.Ico (m^3 - m^2) (m^3)) ∧
+      (m : ℝ) * missingMass (boxWeight (m^3))
+        (Finset.Ico (m^3 - m^2) (m^3)) < ε := by
+  obtain ⟨m, hm⟩ := exists_nat_gt (max (2 : ℝ) (1 / ε))
+  have hm2r : (2 : ℝ) < m := lt_of_le_of_lt (le_max_left _ _) hm
+  have hm2 : 2 ≤ m := by exact_mod_cast hm2r.le
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hm1r : (1 : ℝ) ≤ m := by linarith
+  have hsq : (1 : ℝ) ≤ (m : ℝ)^2 := by nlinarith
+  have hsmall : 1 / (m : ℝ) < ε := by
+    have hrec : 1 / ε < (m : ℝ) := lt_of_le_of_lt (le_max_right _ _) hm
+    have hx : (1 : ℝ) < (m : ℝ) * ε := (div_lt_iff₀ hε).mp hrec
+    apply (div_lt_iff₀ hmr).mpr
+    nlinarith
+  have hbound : ((m : ℝ)^2 + 1) / (2 * (m : ℝ)^3) ≤ 1 / (m : ℝ) := by
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (m : ℝ)^3) hmr]
+    nlinarith [mul_nonneg hmr.le (sub_nonneg.mpr hsq)]
+  obtain ⟨hb, hu⟩ := power_scale_edge_family hmpos
+  refine ⟨m, hm2, ?_, ?_⟩
+  · rw [hu]
+    have : 0 ≤ ((m : ℝ)^2 + 1) / (8 * (m : ℝ)^3) := by positivity
+    linarith
+  · rw [hb]
+    exact lt_of_le_of_lt hbound hsmall
+
+/-- Exact perturbation control: scaling by eight invalidates the bound with
+its scale factor deleted, while all lags remain strictly positive and <H. -/
+theorem normalized_edge_falsifier :
+    (∀ d ∈ Finset.Ico 448 512, 0 < d ∧ d < 512) ∧
+    (∀ d ∈ Finset.Ico 448 512,
+      0 ≤ boxWeight 1024 d ∧ boxWeight 1024 d ≤ (1 : ℝ)/1024) ∧
+    8 * missingMass (boxWeight 512) (Finset.Ico 448 512) = (65 : ℝ)/1024 ∧
+    8 * missingMass (boxWeight 1024) (Finset.Ico 448 512) = (1089 : ℝ)/4096 ∧
+    8 * missingMass (boxWeight 512) (Finset.Ico 448 512) <
+      (8 * missingMass (boxWeight 1024) (Finset.Ico 448 512))^2 := by
+  have hf := power_scale_edge_family (m := 8) (by norm_num)
+  norm_num at hf
+  refine ⟨?_, ?_, hf.1, hf.2, ?_⟩
+  · intro d hd
+    have h := Finset.mem_Ico.mp hd
+    omega
+  · intro d hd
+    have h := Finset.mem_Ico.mp hd
+    have hd' : d < 1024 := by omega
+    refine ⟨le_of_lt (boxWeight_pos hd'), ?_⟩
+    rw [boxWeight_of_lt hd']
+    have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+    norm_num
+    linarith
+  · rw [hf.1, hf.2]
+    norm_num
+
+#print axioms boxWeight_of_lt
+#print axioms boxWeight_pos
+#print axioms scaled_edge_mass_sq_le
+#print axioms uniform_lagWeight_eq_boxWeight
+#print axioms double_boxWeight_eq
+#print axioms double_boxMass_eq
+#print axioms terminal_boxMass
+#print axioms power_scale_edge_family
+#print axioms normalized_edge_no_uniform_transfer
+#print axioms normalized_edge_falsifier
+
+
+/-- The power-scale family contains only positive lags inside H. -/
+theorem power_scale_edge_positive {m d : ℕ} (hm : 2 ≤ m)
+    (hd : d ∈ Finset.Ico (m^3 - m^2) (m^3)) : 0 < d ∧ d < m^3 := by
+  have hmpos : 0 < m := by omega
+  have hsq : 0 < m^2 := by positivity
+  have hmul := Nat.mul_le_mul_left (m^2) hm
+  have hlt : m^2 < m^3 := by nlinarith
+  have h := Finset.mem_Ico.mp hd
+  exact ⟨by omega, h.2⟩
+
+#print axioms power_scale_edge_positive
 
 end KernelComparability
