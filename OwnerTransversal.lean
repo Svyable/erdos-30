@@ -74,6 +74,41 @@ theorem two_point_control : IsSidonDiff ({0, 1} : Finset ℤ) ∧
 def wrapSet (L R : Finset ℤ) (N : ℤ) : Finset ℤ :=
   (L ×ˢ R).image fun p => p.1 + N - p.2
 
+
+/-- Corrected wrap-cardinality bridge: the same Sidon hypothesis used by
+the shadow theorems implies injectivity of the actual endpoint pairs. -/
+theorem wrap_injOn {A L R : Finset ℤ} {N : ℤ}
+    (hA : IsSidonDiff A) (hL : L ⊆ A) (hR : R ⊆ A)
+    (hdisj : Disjoint L R) :
+    Set.InjOn (fun p : ℤ × ℤ => p.1 + N - p.2) ↑(L ×ˢ R) := by
+  intro p hp q hq he
+  simp only [Finset.mem_coe, Finset.mem_product] at hp hq
+  have hne : p.1 ≠ p.2 := by
+    intro h
+    have hpR : p.1 ∈ R := by simpa only [h] using hp.2
+    exact Finset.disjoint_left.mp hdisj hp.1 hpR
+  have hh := hA p.1 (hL hp.1) p.2 (hR hp.2)
+    q.1 (hL hq.1) q.2 (hR hq.2) (by omega) hne
+  exact Prod.ext hh.1 hh.2
+
+theorem card_wrapSet {A L R : Finset ℤ} {N : ℤ}
+    (hA : IsSidonDiff A) (hL : L ⊆ A) (hR : R ⊆ A)
+    (hdisj : Disjoint L R) :
+    (wrapSet L R N).card = L.card * R.card := by
+  unfold wrapSet
+  rw [Finset.card_image_of_injOn (wrap_injOn hA hL hR hdisj),
+    Finset.card_product]
+
+/-- Demand and its owners are now counted under the corrected hypothesis
+on one and the same finite set A. -/
+theorem wrap_dichotomy {A L R Δ : Finset ℤ} {N : ℤ}
+    (hA : IsSidonDiff A) (hL : L ⊆ A) (hR : R ⊆ A)
+    (hdisj : Disjoint L R) :
+    L.card * R.card =
+      ((wrapSet L R N) ∩ Δ).card + ((wrapSet L R N) \ Δ).card := by
+  rw [← card_wrapSet hA hL hR hdisj]
+  exact (Finset.card_inter_add_card_sdiff _ _).symm
+
 /-- Positive differences realised inside `S`. -/
 def posDiffs (S : Finset ℤ) : Finset ℤ :=
   ((S ×ˢ S).filter fun p => p.1 < p.2).image fun p => p.2 - p.1
@@ -317,6 +352,28 @@ theorem four_point_shadow_control :
       (by omega) (by omega)
     omega
 
+
+/-- A uniform obstruction to pricing an interior owner by its shadows
+inside the same boxcar window.  The family has fixed cardinality four,
+so this does not falsify the near-extremal profile hypothesis. -/
+theorem interior_shadow_escape (H N : ℤ) (hH : 2 ≤ H) (hN : 3 * H + 3 ≤ N) :
+    IsSidonDiff ({0, H, H + 1, N - 1} : Finset ℤ) ∧
+    (0 < H ∧ H < H + 1 ∧ H + 1 < N - 1) ∧
+    (H + 1) - H = N + 0 - (N - 1) ∧
+    H < (H + 1) - 0 ∧ H < (N - 1) - H := by
+  refine ⟨?_, ⟨by omega, by omega, by omega⟩, by omega, by omega, by omega⟩
+  intro a ha b hb c hc d hd he hn
+  simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc hd
+  omega
+
+/-- In the preceding family, both shadow weights are zero even though
+the short owner's unnormalised boxcar weight is strictly positive. -/
+theorem shadow_escape_zero_weight (H N : ℤ)
+    (hH : 2 ≤ H) (hN : 3 * H + 3 ≤ N) :
+    (H - ((H + 1) - 0)).toNat + (H - ((N - 1) - H)).toNat = 0 ∧
+    0 < (H - ((H + 1) - H)).toNat := by
+  omega
+
 end OwnerTransversal
 
 #print axioms OwnerTransversal.owner_unique
@@ -333,3 +390,8 @@ end OwnerTransversal
 
 #print axioms OwnerTransversal.sidon_diff_iff_isSidon
 #print axioms OwnerTransversal.four_point_shadow_control
+
+#print axioms OwnerTransversal.card_wrapSet
+#print axioms OwnerTransversal.wrap_dichotomy
+#print axioms OwnerTransversal.interior_shadow_escape
+#print axioms OwnerTransversal.shadow_escape_zero_weight
