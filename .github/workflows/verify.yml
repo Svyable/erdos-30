@@ -45,3 +45,13 @@ jobs:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           print("axioms OK:", groups)
           PY
+      - name: Check per-variant Palomar packages parse and audit axioms
+        run: |
+          set -o pipefail
+          for v in singer isEquivalent_sqrt cho_s2; do
+            lake env lean palomar/$v/Challenge.lean
+            lake env lean palomar/$v/Solution.lean | tee -a axioms.txt
+          done
+          if grep -q "declaration uses 'sorry'" axioms.txt; then
+            echo "SORRY found in audited path"; exit 1
+          fi
