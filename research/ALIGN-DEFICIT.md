@@ -131,6 +131,14 @@ Evidence only; no uniform `c` claimed from computation.
 
 ## 5. Residual / next flip lemma [open, exact]
 
+> **Update (Dec 11, cook front 6): scale-selection as stated below is
+> FALSE.** Digit-separated geometric Sidon family
+> `i + B·i² + B²·3^i` (`B = 4m²+1`) has shell deficit `≤ 9m` at every
+> scale/threshold [Lean, `research/align-falsifier/`]. A width
+> hypothesis `D ≤ W·m²` with `c = c(W) = O(1/log W)`, or coexistence
+> pricing of a spread atom inside `𝒫`, is essential. See
+> `research/align-falsifier/ALIGN-FALSIFIER.md`.
+
 **Scale-selection lemma.** Prove `∃c > 0` such that for all Sidon
 `L₀, R₀' ⊂ [0,∞)` of size `m` (atom clusters; no width hypothesis
 beyond finiteness), `∃q ∈ [1/2,1]`, `t ≤ S_q` with
