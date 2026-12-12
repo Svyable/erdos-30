@@ -458,7 +458,7 @@ theorem crossCap {A C X : Finset ℤ} (hA : IsSidonDiff A)
     have hx := Finset.mem_Icc.mp (hXint hp.2)
     rw [Finset.mem_Icc]
     constructor <;> omega
-  have hinj : Set.InjOn (fun p : ℤ × ℤ => p.2 - p.1) (C ×ˢ X) := by
+  have hinj : Set.InjOn (fun p : ℤ × ℤ => p.2 - p.1) ↑(C ×ˢ X) := by
     intro p hp q hq hpq
     rw [Finset.mem_coe, Finset.mem_product] at hp hq
     have hc := Finset.mem_Icc.mp (hCint hp.1)
@@ -473,7 +473,8 @@ theorem crossCap {A C X : Finset ℤ} (hA : IsSidonDiff A)
       = D + H + 1 := by
     rw [Int.card_Icc]
     have : b + (H : ℤ) - a + 1 - (b - (a + (D : ℤ)))
-        = ((D + H + 1 : ℕ) : ℤ) := by push_cast; ring
+        = ((D + H + 1 : ℕ) : ℤ) := by
+        simp only [Nat.cast_add, Nat.cast_one]; omega
     rw [this, Int.toNat_natCast]
   omega
 
@@ -491,7 +492,7 @@ theorem clustered_owner_cap {A C : Finset ℤ} {P : Finset (ℤ × ℤ)}
     (hsep : a + (D : ℤ) < b)
     (hleftA : ∀ p ∈ P, p.1 ∈ A)
     (hleftInt : ∀ p ∈ P, p.1 ∈ Finset.Icc b (b + H))
-    (hinj : Set.InjOn Prod.fst P) :
+    (hinj : Set.InjOn (Prod.fst : ℤ × ℤ → ℤ) ↑P) :
     C.card * P.card ≤ D + H + 1 := by
   have hXsub : P.image Prod.fst ⊆ A := by
     intro x hx
@@ -519,8 +520,8 @@ theorem matching_owner_cap {A : Finset ℤ} {P : Finset (ℤ × ℤ)}
     {b : ℤ} {H : ℕ}
     (hleftInt : ∀ p ∈ P, p.1 ∈ Finset.Icc b (b + H))
     (hlag : ∀ p ∈ P, (H : ℤ) < p.2 - p.1)
-    (hinjL : Set.InjOn Prod.fst P)
-    (hinjR : Set.InjOn Prod.snd P) :
+    (hinjL : Set.InjOn (Prod.fst : ℤ × ℤ → ℤ) ↑P)
+    (hinjR : Set.InjOn (Prod.snd : ℤ × ℤ → ℤ) ↑P) :
     P.card ^ 2 ≤ H + W := by
   have hmem : ∀ p ∈ P, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2 ∧
       p.2 - p.1 ≤ W := fun p hp =>
@@ -537,7 +538,7 @@ theorem matching_owner_cap {A : Finset ℤ} {P : Finset (ℤ × ℤ)}
     rw [Finset.mem_Icc]
     constructor <;> omega
   have hinj : Set.InjOn (fun pq : (ℤ × ℤ) × (ℤ × ℤ) => pq.2.2 - pq.1.1)
-      (P ×ˢ P) := by
+      ↑(P ×ˢ P) := by
     intro pq hpq pq' hpq' h
     rw [Finset.mem_coe, Finset.mem_product] at hpq hpq'
     have hp := hmem pq.1 hpq.1
@@ -559,7 +560,7 @@ theorem matching_owner_cap {A : Finset ℤ} {P : Finset (ℤ × ℤ)}
   have hIcc : (Finset.Icc (1 : ℤ) ((H : ℤ) + W)).card = H + W := by
     rw [Int.card_Icc]
     have : (H : ℤ) + W + 1 - 1 = ((H + W : ℕ) : ℤ) := by
-      push_cast; ring
+      simp only [Nat.cast_add]; omega
     rw [this, Int.toNat_natCast]
   rw [pow_two]
   omega
@@ -586,7 +587,7 @@ theorem far_add_near_card (A S M : Finset ℤ) (W r : ℕ) :
     (farArgmaxPairs A S M W r).card
       + (nearArgmaxPairs A S M W r).card
       = (middlePairs A M W).card :=
-  Finset.card_filter_add_card_filter_not _ _
+  Finset.card_filter_add_card_filter_not _
 
 /-- **Far owners pay location gap.** `J_mid + r * |far| ≤ B`:
 the per-lag budget overcharges by at least `r` for every owner
@@ -606,11 +607,9 @@ theorem middleCount_add_mul_far_le_sharpBudget {A L R M S : Finset ℤ}
             ≤ maxMult S W (p.2 - p.1) then r else 0)
         ≤ maxMult S W (p.2 - p.1) := by
     intro p _
-    by_cases h : anchorMultiplicity S W p.1 p.2 + r
-        ≤ maxMult S W (p.2 - p.1)
-    · rw [if_pos h]; omega
-    · rw [if_neg h]
-      simpa using anchorMultiplicity_le_maxMult S W p.1 p.2
+    split_ifs with h
+    · omega
+    · simpa using anchorMultiplicity_le_maxMult S W p.1 p.2
   have hsum := middleSum_le_capBudget hA hL hR hLM hRM W
     (fun p => anchorMultiplicity S W p.1 p.2
       + (if anchorMultiplicity S W p.1 p.2 + r
@@ -624,7 +623,7 @@ theorem middleCount_add_mul_far_le_sharpBudget {A L R M S : Finset ℤ}
         + r * (farArgmaxPairs A S M W r).card := by
     rw [Finset.sum_add_distrib]
     congr 1
-    rw [farArgmaxPairs, Finset.sum_filter]
+    rw [farArgmaxPairs, ← Finset.sum_filter]
     simp [Finset.sum_const, mul_comm]
   rw [hsplit] at hsum
   exact hsum
@@ -639,7 +638,7 @@ theorem middleCount_le_ownerBudget {A L R M S : Finset ℤ}
     (hA : IsSidonDiff A) (hL : L ⊆ A) (hR : R ⊆ A)
     (hLM : Disjoint L M) (hRM : Disjoint R M) (W r : ℕ) :
     middleCount A S M W ≤ ownerBudget A S M L R W r := by
-  have h := middleCount_add_mul_far_le_sharpBudget
+  have h := middleCount_add_mul_far_le_sharpBudget (S := S)
     hA hL hR hLM hRM W r
   unfold ownerBudget
   omega
@@ -672,7 +671,7 @@ theorem joint_demand_dichotomy {A L R M S C : Finset ℤ}
     (hsep : a + (D : ℤ) < b)
     (hnearInt : ∀ p ∈ nearArgmaxPairs A S M W r,
       p.1 ∈ Finset.Icc b (b + H))
-    (hinj : Set.InjOn Prod.fst (nearArgmaxPairs A S M W r))
+    (hinj : Set.InjOn (Prod.fst : ℤ × ℤ → ℤ) ↑(nearArgmaxPairs A S M W r))
     {Dmd K : ℕ}
     (hDmd : Dmd ≤ middleCount A S M W)
     (hK : K ≤ (middlePairs A M W).card) :
@@ -699,7 +698,8 @@ theorem joint_demand_dichotomy {A L R M S C : Finset ℤ}
           + r * (nearArgmaxPairs A S M W r).card) :=
         Nat.mul_le_mul_left C.card h1
     _ = C.card * sharpBudget S L R W
-          + r * (C.card * (nearArgmaxPairs A S M W r).card) := by ring
+          + r * (C.card * (nearArgmaxPairs A S M W r).card) := by
+        rw [Nat.mul_add, mul_left_comm]
     _ ≤ C.card * sharpBudget S L R W + r * (D + H + 1) :=
         Nat.add_le_add_left (Nat.mul_le_mul_left r hcap) _
 
