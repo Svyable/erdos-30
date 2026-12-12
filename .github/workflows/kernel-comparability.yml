@@ -35,7 +35,9 @@ jobs:
                     'eventually_ge_of_le_mul','not_lower_comparable_all_kernels',
                     'not_upper_comparable_uniform','boxWeight_le_of_lt_threshold',
                     'missingMass_alpha_split','uniform_lagWeight_edge',
-                    'not_alpha_edge_comparable','alpha_tail_not_comparable']:
+                    'not_alpha_edge_comparable','alpha_tail_not_comparable',
+                    'card_mul_card_sub_one_le_two_sum','edge_boxMass_lower',
+                    'edge_mass_sq_le','tail_hide_mass']:
               m = re.search(r"'KernelComparability\." + n + r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log)
               assert m, n
               assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, n

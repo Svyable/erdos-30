@@ -147,3 +147,66 @@ Next flip: prove edge+tail `o(1)` on near-extremal `𝒫` from
 first-moment/`λ(σ)` data, or exhibit a near-extremal family with
 edge-concentrated missing mass (which would kill α-transfer, not
 ML itself).
+
+## 7. HIDE split (Dec 11, cook front 6): edge priced quadratically, tail exact
+
+**Status: edge half of the §6 HIDE residual closed; tail half exact
+and open. No `δ`, no coefficient below `2√2/3` claimed; JCO = scalar
+ML one gate, unchanged.** Lean additions in `KernelComparability.lean`
+(standard axioms, zero sorry): `card_mul_card_sub_one_le_two_sum`,
+`edge_boxMass_lower`, `edge_mass_sq_le`, `tail_hide_mass`.
+
+The §6 residual was: ML transfer across `α ≠ 1` iff edge+tail missing
+mass `N^{1/4}·mass_{box,αH}(missing lags ≥ T)` is `o(1)` for some
+`T = (1-ε)H`. The two halves are not symmetric:
+
+- **Edge closed [Lean].** A missing set of size `L` inside the boxcar
+  window (`d < H`), however concentrated at `d ≈ H`, pays boxcar mass
+  `≥ L(L-1)/(2H²)` (`edge_boxMass_lower`): the edge distances `H - d`
+  are `L` distinct positive integers, summing to at least the
+  triangular number. Hence any kernel weight `w ≤ C/H` on edge lags
+  (for an `α`-window bounded-density parent, `C = M²/α` by §2) has
+  edge mass `μ_edge` with
+
+  ```
+  μ_edge² ≤ 4C² · (boxcar edge mass)        (`edge_mass_sq_le`)
+  ```
+
+  Contrapositive: `μ_edge ≥ δ` forces boxcar mass `≥ δ²/(4C²)`, a
+  uniform positive contribution. Edge mass cannot hide a fixed `δ`
+  from boxcar; at worst the transfer loses a square. The exponent is
+  sharp [proved-written]: missing lags `H-L, …, H-1` pay boxcar
+  `L(L+1)/(2H²)` against kernel mass `≈ L/(αH)`.
+- **Tail exact [Lean].** `L` missing lags in `[H, H+L)` pay boxcar
+  mass exactly `0` and uniform-kernel mass `L/(2H)`
+  (`tail_hide_mass`). No lag-weight comparison prices the tail; this
+  is the only true HIDE residual.
+
+Transfer form after the split [proved-written]: write
+`μ = μ_edge + μ_tail` for the `α`-kernel missing mass (scaled by
+`N^{1/4}`) and `β` for boxcar missing mass. Then
+`β ≥ μ_edge²/(4C²)`. So `μ ≥ δ` plus `μ_tail ≤ δ/2` gives
+`β ≥ δ²/(16C²)`: α-ML transfers to boxcar ML with quadratic loss,
+modulo the tail alone.
+
+**Residual / next flip [open, exact].** Price the tail:
+`#{missing lags in (H, αH]} = o(N^{1/2})` on near-extremal `𝒫`
+(equivalently scaled `μ_tail = o(1)`), or the weaker
+`μ_tail ≤ δ/2` under `μ ≥ δ`. Lag-weight data alone cannot do it
+(`tail_hide_mass`); a larger-scale boxcar budget `d_N^{(s)}`, `s > α`,
+only caps `μ_tail ≤ const·budget` (weight `≥ (s-α)/(s²H)` on the
+tail), so the flip needs strict budget slack at some scale `s > α`,
+a rate in the first-moment/`λ(σ)` data on `σ ∈ (1, α]`, or
+present-density of short differences in `(H, αH]` from profile
+coexistence. Exhibiting a near-extremal family with
+`Θ(N^{1/2})` missing tail lags would kill α-transfer (not ML
+itself) and is the falsifier horn.
+
+Bridge intersections: math.NT (11B75 Sidon missing differences) ×
+math.CO (distinct edge distances, triangular bound) × math.CA
+(boxcar/kernel lag weights, quadrant budget) × math.OC (adversarial
+constraint loop: edge attempt leaves tail constraint) × math.PR
+(renewal profile present-density) × 68V15 (Lean finite core).
+Code stack NT×CO×CA×OC×PR. Certificate win condition `9ab < 8`
+exact, unchanged; container not dispensed (tail pricing is exactly
+the container-free input still missing).
