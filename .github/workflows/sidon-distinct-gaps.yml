@@ -17,7 +17,12 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build: false
-      - name: Build mathlib cache and both finite bridge modules
+      - name: Exact construction and edge-case regression
+        run: |
+          set -euo pipefail
+          python3 research/sidon-distinct-gaps/replay.py
+          python3 -O research/sidon-distinct-gaps/replay.py
+      - name: Build mathlib cache and three finite bridge modules
         run: |
           set -euo pipefail
           lake exe cache get
