@@ -88,7 +88,9 @@ theorem marginInt_eq {n : ℕ} (A : Fin n → Fin n → ℤ) (w : Fin n → ℤ)
       by_cases h : a = i
       · subst h
         simp [ih]
-      · simp [h, ih, bne]
+      · have hb : (a != i) = true := by simp [bne, h]
+        simp only [List.filter_cons, hb, if_true, List.map_cons,
+          List.sum_cons, if_pos h, ih]
   exact key (List.finRange n)
 
 /-- Weighted AM–GM step: `|xᵢxⱼ| ≤ (wⱼ/2wᵢ)xᵢ² + (wᵢ/2wⱼ)xⱼ²`. -/
