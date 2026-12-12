@@ -1,6 +1,6 @@
 name = "Erdos30"
 version = "0.1.0"
-defaultTargets = ["Erdos30", "Challenge", "Solution", "Singer"]
+defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer"]
 
 [leanOptions]
 autoImplicit = false
@@ -21,6 +21,10 @@ roots = ["Challenge"]
 [[lean_lib]]
 name = "Solution"
 roots = ["Solution"]
+
+[[lean_lib]]
+name = "SidonFiniteTradeoff"
+roots = ["SidonFiniteTradeoff"]
 
 [[lean_lib]]
 name = "PntSpike"
