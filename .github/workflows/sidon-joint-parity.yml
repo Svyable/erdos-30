@@ -1,0 +1,39 @@
+name: Sidon actual-pair joint audit
+on:
+  pull_request:
+    paths:
+      - 'OwnerTransversal.lean'
+      - 'research/JOINT-PARITY.md'
+      - '.github/workflows/sidon-joint-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact-head joint capacity
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          lean --version
+          if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' OwnerTransversal.lean; then exit 1; fi
+          # lean-action above already retrieves the pinned Mathlib cache.
+          lake env lean -DwarningAsError=true OwnerTransversal.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names=set("owner_unique owner_sum_ne_of_diff_ne posDiffs_disjoint present_le_internal_add_bulk bulk_ge_present_sub_internal legacy_zero_difference_collapse nonvacuous_sidon sum_ne_diagonal owner_parity joint_parity_capacity sidonDiff_iff_sum_unique arithmetic_progression_falsifier joint_parity_strict_control joint_parity_saturation_control".split())
+          rows=re.findall(r"^'OwnerTransversal\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",Path("audit.log").read_text(),re.M)
+          if len(rows)!=len(names) or {name for name,_ in rows}!=names: raise SystemExit("missing audit")
+          for name,axs in rows:
+              if not {s.strip() for s in axs.split(",") if s.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise SystemExit((name,axs))
+          PY
