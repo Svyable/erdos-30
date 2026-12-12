@@ -40,7 +40,8 @@ companion note `WIDTH-TAIL.md`:
 No coefficient below `2√2/3`, no uniform ε/δ, and no statement
 about near-extremal `𝒫` is claimed.  ML/OWN = JCO remains one gate.
 -/
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.Linarith
@@ -194,7 +195,6 @@ theorem tail_mass_comparable {H α s : ℝ} (hH : 0 < H) (hs : 0 < s)
         = ∑ _d ∈ T, (s - α) / (s ^ 2 * H) := by
           rw [Finset.sum_const, nsmul_eq_mul]
           field_simp
-          ring
       _ ≤ ∑ d ∈ T, boxWeight (s * H) d := by
           apply Finset.sum_le_sum
           intro d hd
@@ -207,7 +207,6 @@ theorem tail_mass_comparable {H α s : ℝ} (hH : 0 < H) (hs : 0 < s)
       _ = 1 / s * (T.card / H) := by
           rw [Finset.sum_const, nsmul_eq_mul]
           field_simp
-          ring
 
 /-- Tail-pricing dichotomy (exact threshold): if the larger-scale
 mass over the tail band is at most `(s-α)/(2 s^2) * δ`, then the
@@ -227,11 +226,9 @@ theorem tail_priced_of_larger_mass_le {H α s δ : ℝ} (hH : 0 < H)
   have hpos : 0 < (s - α) / s ^ 2 := by positivity
   have hle : (s - α) / s ^ 2 * (T.card / H)
       ≤ (s - α) / s ^ 2 * (δ / 2) := by
-    refine le_trans h ?_
-    rw [div_mul_eq_mul_div, mul_div_assoc]
-    apply le_of_eq
-    field_simp
-    ring
+    have heq : (s - α) / (2 * s ^ 2) * δ = (s - α) / s ^ 2 * (δ / 2) := by
+      field_simp
+    exact le_trans h (hmass.trans_eq heq)
   exact le_of_mul_le_mul_left hle hpos
 
 theorem larger_mass_gt_of_tail_gt {H α s δ : ℝ} (hH : 0 < H)
