@@ -147,7 +147,7 @@ theorem two_mul_card_posDiffs_le {S : Finset ℤ} :
 every present wrap value is owned inside `L`, inside `R`, or by a
 bulk-touching pair.  Cross-cluster owners cannot own a wrap value. -/
 theorem present_subset {A L R : Finset ℤ} {N B : ℤ}
-    (hL : L ⊆ A) (hR : R ⊆ A)
+    (_hL : L ⊆ A) (_hR : R ⊆ A)
     (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
     (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
     (wrapSet L R N) ∩ posDiffs A ⊆
