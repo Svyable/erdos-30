@@ -9,7 +9,7 @@ import Mathlib.Analysis.Real.Sqrt
 # Unconditional Singer to formal-conjectures Erdős #30 bridge
 
 This separate GPL-3.0-only *optional* subpackage depends on the completely
-proved Singer prime-power construction, not on any Singer axiom.
+proved Singer prime-power construction, not on any unproved Singer premise.
 
 Upstream: xinjiegit/sidon-palomar commit
 7a3e0ae77a4c83935bb146577005ef71b738f3b7
