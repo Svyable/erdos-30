@@ -207,15 +207,14 @@ theorem anchoredCount_eq_sum_pairs (A S : Finset ℤ) (W : ℕ) :
         apply Finset.sum_congr rfl
         intro p hp
         rw [pairs, Finset.mem_filter, Finset.mem_product] at hp
-        by_cases hshort : p.2 - p.1 ≤ (W : ℤ)
-        · rw [if_pos hshort, anchorMultiplicity, ← Finset.sum_boole]
-        · rw [if_neg hshort]
-          apply Finset.sum_eq_zero
+        split_ifs with hshort
+        · rw [anchorMultiplicity]
+          exact_mod_cast Finset.sum_boole _ _
+        · apply Finset.sum_eq_zero
           intro s _
-          rw [if_neg]
-          rintro ⟨hsx, hys⟩
-          apply hshort
-          omega
+          split_ifs with hs
+          · exact absurd (by omega : p.2 - p.1 ≤ (W : ℤ)) hshort
+          · rfl
 
 /-- **Finite anchored dichotomy (conditional on profile demands).**
 If anchored-window occupancy demands `m s` exceed the anchored budget
