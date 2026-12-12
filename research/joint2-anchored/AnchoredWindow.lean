@@ -167,8 +167,7 @@ theorem anchoredCount_le {A S : Finset ℤ} (hA : IsSidonDiff A) (W : ℕ) :
   calc ∑ s ∈ S, (window A s W).card.choose 2
       ≤ ∑ _s ∈ S, W :=
         Finset.sum_le_sum fun s _ => window_choose_le hA s W
-    _ = S.card * W := by
-        rw [Finset.sum_const, nsmul_eq_mul]
+    _ = S.card * W := by simp
 
 /-- Pairs inside one anchored window, as a filter of all pairs of `A`. -/
 theorem pairs_window_eq_filter (A : Finset ℤ) (s : ℤ) (W : ℕ) :
@@ -193,23 +192,30 @@ theorem anchoredCount_eq_sum_pairs (A S : Finset ℤ) (W : ℕ) :
       = ((pairs A).filter (fun p => s ≤ p.1 ∧ p.2 ≤ s + W)).card := by
     intro s
     rw [← pairs_window_eq_filter, pairs, Finset.card_product_filter_lt]
-  rw [anchoredCount]
-  rw [Finset.sum_congr rfl (fun s _ => hchoose s)]
-  rw [Finset.sum_congr rfl (fun s _ => (Finset.sum_boole _ _).symm)]
-  rw [Finset.sum_comm]
-  rw [shortPairs, Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro p hp
-  rw [pairs, Finset.mem_filter, Finset.mem_product] at hp
-  by_cases hshort : p.2 - p.1 ≤ (W : ℤ)
-  · rw [if_pos hshort, anchorMultiplicity, ← Finset.sum_boole]
-  · rw [if_neg hshort]
-    apply Finset.sum_eq_zero
-    intro s _
-    rw [if_neg]
-    rintro ⟨hsx, hys⟩
-    apply hshort
-    omega
+  calc anchoredCount A S W
+      = ∑ s ∈ S, ((pairs A).filter
+          (fun p => s ≤ p.1 ∧ p.2 ≤ s + W)).card :=
+        Finset.sum_congr rfl (fun s _ => hchoose s)
+    _ = ∑ s ∈ S, ∑ p ∈ pairs A,
+          (if s ≤ p.1 ∧ p.2 ≤ s + W then 1 else 0) :=
+        Finset.sum_congr rfl (fun s _ => (Finset.sum_boole _ _).symm)
+    _ = ∑ p ∈ pairs A, ∑ s ∈ S,
+          (if s ≤ p.1 ∧ p.2 ≤ s + W then 1 else 0) :=
+        Finset.sum_comm
+    _ = ∑ p ∈ shortPairs A W, anchorMultiplicity S W p.1 p.2 := by
+        rw [shortPairs, Finset.sum_filter]
+        apply Finset.sum_congr rfl
+        intro p hp
+        rw [pairs, Finset.mem_filter, Finset.mem_product] at hp
+        by_cases hshort : p.2 - p.1 ≤ (W : ℤ)
+        · rw [if_pos hshort, anchorMultiplicity, ← Finset.sum_boole]
+        · rw [if_neg hshort]
+          apply Finset.sum_eq_zero
+          intro s _
+          rw [if_neg]
+          rintro ⟨hsx, hys⟩
+          apply hshort
+          omega
 
 /-- **Finite anchored dichotomy (conditional on profile demands).**
 If anchored-window occupancy demands `m s` exceed the anchored budget
