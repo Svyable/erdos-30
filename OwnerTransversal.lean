@@ -13,15 +13,62 @@
   a profile / bulk-V hypothesis.
 -/
 
+import Erdos30
 import Mathlib.Data.Finset.Card
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 namespace OwnerTransversal
 
-/-- Sidon in difference form (same as WrapOwnership). -/
-def IsSidonDiff (A : Finset ℤ) : Prop :=
+/-- Historical predicate: includes zero differences and hence is too strong. -/
+def LegacySidonDiff (A : Finset ℤ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
     a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+
+/-- Standard Sidon condition: only nonzero ordered differences must be unique. -/
+def IsSidonDiff (A : Finset ℤ) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+    a - b = c - d → a ≠ b → a = c ∧ b = d
+
+def IsSidonSum (A : Finset ℤ) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+    a + b = c + d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+
+theorem legacy_subsingleton {A : Finset ℤ} (h : LegacySidonDiff A)
+    {a b : ℤ} (ha : a ∈ A) (hb : b ∈ A) : a = b := by
+  rcases h a ha a ha b hb b hb (by omega) with h' | h' <;> exact h'.1
+
+theorem sidon_diff_iff_sum (A : Finset ℤ) : IsSidonDiff A ↔ IsSidonSum A := by
+  constructor
+  · intro h a ha b hb c hc d hd he
+    by_cases hac : a = c
+    · exact Or.inl ⟨hac, by omega⟩
+    · have h' := h a ha c hc d hd b hb (by omega) hac
+      exact Or.inr ⟨h'.1, h'.2.symm⟩
+  · intro h a ha b hb c hc d hd he hne
+    rcases h a ha d hd c hc b hb (by omega) with h' | h'
+    · exact ⟨h'.1, h'.2.symm⟩
+    · exact False.elim (hne h'.1)
+
+/-- The corrected predicate crosses to the repository's canonical
+formal-conjectures sum API, with its original quantifier order. -/
+theorem sidon_diff_iff_isSidon (A : Finset ℤ) :
+    IsSidonDiff A ↔ _root_.IsSidon (A : Set ℤ) := by
+  rw [sidon_diff_iff_sum]
+  constructor
+  · intro h a ha c hc b hb d hd he
+    exact h a ha b hb c hc d hd he
+  · intro h a ha b hb c hc d hd he
+    exact h a ha c hc b hb d hd he
+
+theorem two_point_control : IsSidonDiff ({0, 1} : Finset ℤ) ∧
+    ¬ LegacySidonDiff ({0, 1} : Finset ℤ) := by
+  constructor
+  · intro a ha b hb c hc d hd he hn
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc hd
+    omega
+  · intro h
+    have h' := legacy_subsingleton h (a := 0) (b := 1) (by simp) (by simp)
+    omega
 
 /-- Wrap values of two end clusters at scale `N`. -/
 def wrapSet (L R : Finset ℤ) (N : ℤ) : Finset ℤ :=
@@ -54,10 +101,8 @@ theorem owner_unique {A : Finset ℤ} (hA : IsSidonDiff A)
     {x y x' y' : ℤ} (hx : x ∈ A) (hy : y ∈ A) (hx' : x' ∈ A) (hy' : y' ∈ A)
     (h : y - x = y' - x') (hpos : 0 < y - x) :
     x = x' ∧ y = y' := by
-  rcases hA y hy x hx y' hy' x' hx' h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact ⟨h2, h1⟩
-  · -- y = x' and x = y' gives y - x = -(y - x), contra positivity
-    omega
+  have h' := hA y hy x hx y' hy' x' hx' h (by omega)
+  exact ⟨h'.2, h'.1⟩
 
 /-- Transversal: owners of distinct positive differences have distinct
 sums.  The map present value ↦ owner sum is injective. -/
@@ -67,10 +112,7 @@ theorem owner_sum_ne_of_diff_ne {A : Finset ℤ} (hA : IsSidonDiff A)
     (hdiff : y - x ≠ y' - x') :
     x + y ≠ x' + y' := by
   intro hsum
-  have h : x - y' = x' - y := by omega
-  rcases hA x hx y' hy' x' hx' y hy h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact hdiff (by omega)
-  · omega
+  rcases (sidon_diff_iff_sum A).mp hA x hx y hy x' hx' y' hy' hsum with h' | h' <;> omega
 
 /-- Internal difference sets of disjoint clusters in a Sidon set are
 disjoint (positive differences are uniquely owned). -/
@@ -149,7 +191,7 @@ theorem two_mul_card_posDiffs_le {S : Finset ℤ} :
 every present wrap value is owned inside `L`, inside `R`, or by a
 bulk-touching pair.  Cross-cluster owners cannot own a wrap value. -/
 theorem present_subset {A L R : Finset ℤ} {N B : ℤ}
-    (hL : L ⊆ A) (hR : R ⊆ A)
+    (_hL : L ⊆ A) (_hR : R ⊆ A)
     (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
     (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
     (wrapSet L R N) ∩ posDiffs A ⊆
@@ -221,6 +263,60 @@ theorem bulk_ge_present_sub_internal {A L R : Finset ℤ} {N B : ℤ}
   have h3 := two_mul_card_posDiffs_le (S := R)
   omega
 
+/-- A bulk-bulk owner of a wrap creates two distinct complementary
+medium differences and a cross-sum separation of exactly N. -/
+theorem complementary_shadow {A : Finset ℤ} (hA : IsSidonDiff A)
+    {l x y r N : ℤ} (hl : l ∈ A) (hx : x ∈ A) (hy : y ∈ A) (hr : r ∈ A)
+    (hord : l < x ∧ x < y ∧ y < r)
+    (hw : y - x = N + l - r) :
+    y - x < y - l ∧ y - l < r - l ∧
+    y - x < r - x ∧ r - x < r - l ∧
+    y - l ≠ r - x ∧ (y - l) + (r - x) = N ∧ l + x + N = r + y := by
+  refine ⟨by omega, by omega, by omega, by omega, ?_, by omega, by omega⟩
+  intro he
+  have hh := owner_unique hA hl hy hx hr he (by omega)
+  omega
+
+/-- Across one fixed left cut, no shadow value may be reused by a
+different bulk-bulk configuration; opposite orientations cannot collide. -/
+theorem shadow_collision_identifies {A : Finset ℤ} (hA : IsSidonDiff A)
+    {l x y r l' x' y' r' N cut : ℤ}
+    (hl : l ∈ A) (hx : x ∈ A) (hy : y ∈ A) (hr : r ∈ A)
+    (hl' : l' ∈ A) (hx' : x' ∈ A) (hy' : y' ∈ A) (hr' : r' ∈ A)
+    (hord : l ≤ cut ∧ cut < x ∧ x < y ∧ y < r)
+    (hord' : l' ≤ cut ∧ cut < x' ∧ x' < y' ∧ y' < r')
+    (hw : y - x = N + l - r) (hw' : y' - x' = N + l' - r')
+    (he : y - l = y' - l' ∨ y - l = r' - x' ∨
+      r - x = y' - l' ∨ r - x = r' - x') :
+    l = l' ∧ x = x' ∧ y = y' ∧ r = r' := by
+  have direct (he' : y - l = y' - l') : l = l' ∧ x = x' ∧ y = y' ∧ r = r' := by
+    have h1 := owner_unique hA hl hy hl' hy' he' (by omega)
+    have h2 := owner_unique hA hx hr hx' hr' (by omega : r - x = r' - x') (by omega)
+    exact ⟨h1.1, h2.1, h1.2, h2.2⟩
+  rcases he with he | he | he | he
+  · exact direct he
+  · have hh := owner_unique hA hl hy hx' hr' he (by omega)
+    omega
+  · have hh := owner_unique hA hx hr hl' hy' he (by omega)
+    omega
+  · exact direct (by omega)
+
+/-- A nonempty four-point configuration exercising the shadow mechanism.
+The nearby set {0,1,4,8} fails because 0+8=4+4. -/
+theorem four_point_shadow_control :
+    IsSidonDiff ({0, 1, 4, 10} : Finset ℤ) ∧
+    4 - 1 = (13 : ℤ) + 0 - 10 ∧
+    (4 - 0) + (10 - 1) = (13 : ℤ) ∧
+    ¬ IsSidonDiff ({0, 1, 4, 8} : Finset ℤ) := by
+  refine ⟨?_, by omega, by omega, ?_⟩
+  · intro a ha b hb c hc d hd he hn
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc hd
+    omega
+  · intro h
+    have hh := h 8 (by simp) 4 (by simp) 4 (by simp) 0 (by simp)
+      (by omega) (by omega)
+    omega
+
 end OwnerTransversal
 
 #print axioms OwnerTransversal.owner_unique
@@ -228,3 +324,12 @@ end OwnerTransversal
 #print axioms OwnerTransversal.posDiffs_disjoint
 #print axioms OwnerTransversal.present_le_internal_add_bulk
 #print axioms OwnerTransversal.bulk_ge_present_sub_internal
+
+#print axioms OwnerTransversal.legacy_subsingleton
+#print axioms OwnerTransversal.sidon_diff_iff_sum
+#print axioms OwnerTransversal.two_point_control
+#print axioms OwnerTransversal.complementary_shadow
+#print axioms OwnerTransversal.shadow_collision_identifies
+
+#print axioms OwnerTransversal.sidon_diff_iff_isSidon
+#print axioms OwnerTransversal.four_point_shadow_control
