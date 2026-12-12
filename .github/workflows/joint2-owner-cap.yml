@@ -1,0 +1,49 @@
+name: Joint2 owner-location cap
+on:
+  pull_request:
+    paths:
+      - 'research/joint2-owner-cap/**'
+      - '.github/workflows/joint2-owner-cap.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check owner-cap file and computation
+        run: |
+          lake exe cache get
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/joint2-owner-cap/OwnerCap.lean 2>&1 | tee joint2-owner-cap.log
+          python3 research/joint2-owner-cap/owner_cap_check.py > /dev/null
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/joint2-owner-cap/OwnerCap.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', source)
+          log = Path('joint2-owner-cap.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for short in ('crossCap', 'clustered_owner_cap',
+                        'matching_owner_cap',
+                        'middleCount_add_mul_far_le_sharpBudget',
+                        'middleCount_le_ownerBudget',
+                        'joint_demand_dichotomy'):
+              name = 'Joint2OwnerCap.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
