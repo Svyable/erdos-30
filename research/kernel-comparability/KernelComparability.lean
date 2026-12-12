@@ -659,7 +659,7 @@ theorem uniform_lagWeight_eq_boxWeight (H d : ℕ) :
     rw [boxWeight_of_lt hd]
     unfold lagWeight
     rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_sub hd.le]
-    field_simp <;> ring
+    field_simp
   · have hsub : H - d = 0 := by omega
     simp [lagWeight, boxWeight, hd, hsub]
 
@@ -669,7 +669,8 @@ theorem double_boxWeight_eq {H d : ℕ} (hH : 0 < H) (hd : d < H) :
   have hH' : (H : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hH)
   rw [boxWeight_of_lt (show d < 2 * H by omega), boxWeight_of_lt hd]
   push_cast
-  field_simp <;> ring
+  field_simp
+  ring
 
 theorem double_boxMass_eq {H : ℕ} (hH : 0 < H)
     (missing : Finset ℕ) (hmissing : ∀ d ∈ missing, d < H) :
@@ -744,7 +745,7 @@ theorem power_scale_edge_family {m : ℕ} (hm : 0 < m) :
   constructor
   · rw [terminal_boxMass hH hLH]
     push_cast
-    field_simp <;> ring
+    field_simp
   · rw [double_boxMass_eq hH _ (fun d hd => (Finset.mem_Ico.mp hd).2),
       hcard, terminal_boxMass hH hLH]
     push_cast
