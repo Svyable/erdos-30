@@ -47,6 +47,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormCast
 
 namespace WidthTail
 
@@ -62,10 +64,9 @@ theorem exists_shell_card_ge {ι : Type*} [DecidableEq ι] (A : Finset ι)
   by_contra h
   simp only [not_exists, not_le] at h
   have hsum : ∑ k : Fin K, (A.filter (fun a => shell a = k)).card = A.card := by
-    rw [← Finset.card_eq_sum_card_fiberwise (s := A) (t := Finset.univ)
-      (f := shell)]
-    · simp
-    · intro a _; simp
+    have h := Finset.card_eq_sum_card_fiberwise (s := A) (t := Finset.univ)
+      (f := shell) (fun a _ => Finset.mem_univ (shell a))
+    simpa using h.symm
   have hlt : ∑ k : Fin K, ((A.filter (fun a => shell a = k)).card : ℝ)
       < ∑ _k : Fin K, (A.card : ℝ) / K := by
     apply Finset.sum_lt_sum
@@ -76,7 +77,7 @@ theorem exists_shell_card_ge {ι : Type*} [DecidableEq ι] (A : Finset ι)
   field_simp at hlt
   have hsum' : (∑ k : Fin K, ((A.filter (fun a => shell a = k)).card : ℝ))
       = A.card := by
-    exact_mod_cast hsum
+    rw [← Nat.cast_sum, hsum]
   rw [hsum'] at hlt
   exact lt_irrefl _ hlt
 
@@ -241,7 +242,7 @@ theorem larger_mass_gt_of_tail_gt {H α s δ : ℝ} (hH : 0 < H)
     (s - α) / (2 * s ^ 2) * δ
       < ∑ d ∈ T, boxWeight (s * H) d := by
   by_contra h
-  simp only [not_exists, not_le] at h
+  simp only [not_lt] at h
   exact absurd (tail_priced_of_larger_mass_le hH hs hαs T hT h)
     (not_le_of_gt htail)
 
