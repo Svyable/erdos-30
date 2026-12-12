@@ -22,6 +22,6 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Get pinned Mathlib cache
-        run: lake exe cache get Mathlib/Data/Finset/Card.lean Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean
+        run: lake exe cache get
       - name: Compile exact source and audit declarations
         run: bash scripts/check-owner-transversal.sh

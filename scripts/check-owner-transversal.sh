@@ -29,6 +29,8 @@ for name,axs in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",Path(s
     if not {a.strip() for a in axs.split(",") if a.strip()} <= allowed:
         raise SystemExit((name,axs))
     if name.startswith("OwnerTransversal."): found.add(name.split(".")[-1])
+for name in re.findall(r"'([^']+)' does not depend on any axioms",Path(sys.argv[1]).read_text()):
+    if name.startswith("OwnerTransversal."): found.add(name.split(".")[-1])
 if found != expected: raise SystemExit(("audit mismatch",expected-found,found-expected))
 print("12 named declaration audits PASS; standard axioms only")
 PY
