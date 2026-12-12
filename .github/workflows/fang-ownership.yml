@@ -45,3 +45,17 @@ jobs:
               assert m,n
               assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
           PY
+      - name: Missing-index enumeration kernel and axiom audit
+        run: |
+          set -o pipefail
+          lake env lean -o .lake/build/lib/lean/UniformCeilingGap.olean research/fang-ownership/UniformCeilingGap.lean
+          lake env lean -DwarningAsError=true research/fang-ownership/MissingEnumeration.lean | tee enumeration.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log=Path('enumeration.log').read_text()
+          for n in ['rank_orderEmb','rank_filter_eq','index_prefix_card','rank_filter_card','missing_tail','pool_enough','pool_rank','selected_eq','selected_iff_global_rank','selected_card','selected_initial_segment','selected_empty','selected_singleton','missingSquare_eq_initial_sum']:
+              m=re.search(r"'Erdos30\.MissingEnumeration\."+n+r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])",log)
+              assert m,n
+              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
+          PY
