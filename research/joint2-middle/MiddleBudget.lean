@@ -62,6 +62,7 @@ import Mathlib.Data.Finset.Prod
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Order.Interval.Finset.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
@@ -189,7 +190,7 @@ theorem disjoint_shortDiffs_middleDiffs {A S M : Finset ℤ} {H : ℕ}
     exact Finset.notMem_empty y hmem
 
 theorem shortDiffs_subset_Icc {S : Finset ℤ} {H : ℕ} :
-    shortDiffs S H ⊆ Finset.Icc 1 H := by
+    shortDiffs S H ⊆ Finset.Icc (1 : ℤ) (H : ℤ) := by
   intro u hu
   rw [shortDiffs, Finset.mem_filter, mem_posDiffs] at hu
   obtain ⟨⟨x, _, y, _, hlt, hu_eq⟩, huH⟩ := hu
@@ -197,7 +198,7 @@ theorem shortDiffs_subset_Icc {S : Finset ℤ} {H : ℕ} :
   omega
 
 theorem middleDiffs_subset_Icc {A M : Finset ℤ} {H : ℕ} :
-    middleDiffs A M H ⊆ Finset.Icc 1 H := by
+    middleDiffs A M H ⊆ Finset.Icc (1 : ℤ) (H : ℤ) := by
   intro u hu
   rw [middleDiffs, Finset.mem_image] at hu
   obtain ⟨p, hp, hpu⟩ := hu
@@ -224,7 +225,7 @@ theorem middle_budget_le {A L R M : Finset ℤ} {H : ℕ}
   have hdisjRM : Disjoint (shortDiffs R H) (middleDiffs A M H) :=
     disjoint_shortDiffs_middleDiffs hA hR hM hRM
   have hunion : shortDiffs L H ∪ shortDiffs R H ∪ middleDiffs A M H
-      ⊆ Finset.Icc 1 H := by
+      ⊆ Finset.Icc (1 : ℤ) (H : ℤ) := by
     apply Finset.union_subset (Finset.union_subset
       shortDiffs_subset_Icc shortDiffs_subset_Icc) middleDiffs_subset_Icc
   have hcard : (shortDiffs L H ∪ shortDiffs R H ∪ middleDiffs A M H).card
@@ -235,7 +236,7 @@ theorem middle_budget_le {A L R M : Finset ℤ} {H : ℕ}
     exact ⟨hdisjLM, hdisjRM⟩
   have hle := Finset.card_le_card hunion
   rw [hcard, card_middleDiffs_eq hA] at hle
-  have hIcc : (Finset.Icc (1 : ℤ) H).card = H := by simp
+  have hIcc : (Finset.Icc (1 : ℤ) (H : ℤ)).card = H := by simp
   omega
 
 /-- **Exact budget identity.**  Endpoint spend + middle pairs + slack
@@ -248,7 +249,7 @@ theorem middle_budget_eq_add_slack {A L R M : Finset ℤ} {H : ℕ}
     (hLR : Disjoint L R) (hLM : Disjoint L M) (hRM : Disjoint R M) :
     (shortDiffs L H).card + (shortDiffs R H).card
         + (middlePairs A M H).card
-        + (Finset.Icc 1 H \
+        + (Finset.Icc (1 : ℤ) (H : ℤ) \
             (shortDiffs L H ∪ shortDiffs R H ∪ middleDiffs A M H)).card
       = H := by
   have hdisjLR : Disjoint (shortDiffs L H) (shortDiffs R H) := by
@@ -262,7 +263,7 @@ theorem middle_budget_eq_add_slack {A L R M : Finset ℤ} {H : ℕ}
   have hdisjRM : Disjoint (shortDiffs R H) (middleDiffs A M H) :=
     disjoint_shortDiffs_middleDiffs hA hR hM hRM
   have hunion : shortDiffs L H ∪ shortDiffs R H ∪ middleDiffs A M H
-      ⊆ Finset.Icc 1 H :=
+      ⊆ Finset.Icc (1 : ℤ) (H : ℤ) :=
     Finset.union_subset (Finset.union_subset
       shortDiffs_subset_Icc shortDiffs_subset_Icc) middleDiffs_subset_Icc
   have hcard : (shortDiffs L H ∪ shortDiffs R H ∪ middleDiffs A M H).card
@@ -271,8 +272,8 @@ theorem middle_budget_eq_add_slack {A L R M : Finset ℤ} {H : ℕ}
     rw [Finset.card_union_of_disjoint, Finset.card_union_of_disjoint hdisjLR]
     rw [Finset.disjoint_union_left]
     exact ⟨hdisjLM, hdisjRM⟩
-  have hsdiff := Finset.card_sdiff hunion
-  have hIcc : (Finset.Icc (1 : ℤ) H).card = H := by simp
+  have hsdiff := Finset.card_sdiff_of_subset hunion
+  have hIcc : (Finset.Icc (1 : ℤ) (H : ℤ)).card = H := by simp
   rw [hcard, card_middleDiffs_eq hA] at hsdiff
   omega
 
@@ -305,14 +306,14 @@ theorem sum_choose_le_of_diam_le {A : Finset ℤ} {ι : Type*}
     (hdisj : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (S i) (S j))
     (hdiam : ∀ i ∈ s, ∀ x ∈ S i, ∀ y ∈ S i, y - x ≤ H) :
     ∑ i ∈ s, (S i).card.choose 2 ≤ H := by
-  have hdiffs_sub : ∀ i ∈ s, posDiffs (S i) ⊆ Finset.Icc 1 H := by
+  have hdiffs_sub : ∀ i ∈ s, posDiffs (S i) ⊆ Finset.Icc (1 : ℤ) (H : ℤ) := by
     intro i hi u hu
     rw [mem_posDiffs] at hu
     obtain ⟨x, hx, y, hy, hlt, hu_eq⟩ := hu
     rw [Finset.mem_Icc]
     have := hdiam i hi x hx y hy
     omega
-  have hunion : s.biUnion (fun i => posDiffs (S i)) ⊆ Finset.Icc 1 H :=
+  have hunion : s.biUnion (fun i => posDiffs (S i)) ⊆ Finset.Icc (1 : ℤ) (H : ℤ) :=
     Finset.biUnion_subset.mpr hdiffs_sub
   have hcard : (s.biUnion (fun i => posDiffs (S i))).card
       = ∑ i ∈ s, (posDiffs (S i)).card :=
@@ -321,7 +322,7 @@ theorem sum_choose_le_of_diam_le {A : Finset ℤ} {ι : Type*}
         (hdisj i hi j hj hij))
   have hle := Finset.card_le_card hunion
   rw [hcard] at hle
-  have hIcc : (Finset.Icc (1 : ℤ) H).card = H := by simp
+  have hIcc : (Finset.Icc (1 : ℤ) (H : ℤ)).card = H := by simp
   have hsum : ∑ i ∈ s, (posDiffs (S i)).card
       = ∑ i ∈ s, (S i).card.choose 2 :=
     Finset.sum_congr rfl (fun i hi =>
