@@ -20,6 +20,8 @@ jobs:
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
+      - name: Anchored finite-field replay
+        run: python3 research/anchored-pair/replay.py
       - name: Build
         run: |
           lake exe cache get
@@ -33,6 +35,8 @@ jobs:
           lake env lean Singer.lean | tee -a axioms.txt
           if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' Erdos44EmptyStart.lean; then exit 1; fi
           lake env lean Erdos44EmptyStart.lean | tee -a axioms.txt
+          if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' Erdos44AnchoredPair.lean; then exit 1; fi
+          lake env lean Erdos44AnchoredPair.lean | tee -a axioms.txt
           lake env lean IsEquivalentSqrt.lean | tee -a axioms.txt
           lake env lean ChoS2b.lean | tee -a axioms.txt
           if grep -q "declaration uses 'sorry'" axioms.txt; then
@@ -45,6 +49,8 @@ jobs:
           assert groups, "no #print axioms output found"
           for name in ["max_attained", "witness_iff", "erdos_44.variants.empty_start", "empty_start_iff_singer", "positive_test", "zero_boundary", "threshold_perturbation"]:
               assert re.search(r"\x27Erdos44\." + re.escape(name) + r"\x27 (?:depends on axioms:|does not depend on any axioms)", s), name
+          for name in ['anchored_ruler','pair_extension_finite','pair_extension','pair_example']:
+              assert re.search(r"\x27Erdos44\.AnchoredPair\." + re.escape(name) + r"\x27 (?:depends on axioms:|does not depend on any axioms)", s), name
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           print("axioms OK:", groups)
