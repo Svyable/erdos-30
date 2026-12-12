@@ -32,7 +32,7 @@ theorem exists_empty_translate (B I : Finset G)
     by_contra hn
     push_neg at hn
     apply hnot
-    exact Finset.eq_univ_of_forall hn
+    exact Finset.eq_univ_iff_forall.mpr hn
   obtain ⟨t, ht⟩ := hex
   refine ⟨t, ?_⟩
   intro b hb i hi heq
