@@ -749,7 +749,8 @@ theorem power_scale_edge_family {m : ℕ} (hm : 0 < m) :
   · rw [double_boxMass_eq hH _ (fun d hd => (Finset.mem_Ico.mp hd).2),
       hcard, terminal_boxMass hH hLH]
     push_cast
-    field_simp <;> ring
+    field_simp
+    ring
 
 /-- Every positive tolerance admits a positive normalized long-window mass
 and a smaller short-window mass. This concerns lag sets, not their realization
