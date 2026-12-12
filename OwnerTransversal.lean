@@ -82,6 +82,7 @@ theorem wrap_injOn {A L R : Finset ℤ} {N : ℤ}
     (hdisj : Disjoint L R) :
     Set.InjOn (fun p : ℤ × ℤ => p.1 + N - p.2) ↑(L ×ˢ R) := by
   intro p hp q hq he
+  change p.1 + N - p.2 = q.1 + N - q.2 at he
   simp only [Finset.mem_coe, Finset.mem_product] at hp hq
   have hne : p.1 ≠ p.2 := by
     intro h
