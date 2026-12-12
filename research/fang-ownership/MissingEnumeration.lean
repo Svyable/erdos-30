@@ -8,6 +8,7 @@ differences. No analytic estimate or coefficient improvement is asserted. -/
 namespace Erdos30.MissingEnumeration
 
 open Finset
+open scoped Classical
 
 /-- The rank of the i-th element of a finite ordered set is i+1.
 The enumeration is Mathlib's increasing order embedding. -/
@@ -158,6 +159,31 @@ theorem selected_eq (N : ℕ) (A : Finset ℕ) :
       rw [pool_rank hh.1] at h
       exact h⟩⟩
 
+/-- The finite cutoff imposes no additional constraint: every globally
+rank-eligible missing difference is already in the cutoff. -/
+theorem selected_iff_global_rank {N : ℕ} {A : Finset ℕ}
+    (hN : 0 < N) (hA : A ⊆ Finset.Icc 1 N) (d : ℕ) :
+    d ∈ selected N A ↔ missing A d ∧
+      ((Finset.Icc 1 d).filter (missing A)).card ≤ A.card/2 := by
+  classical
+  unfold selected
+  rw [Finset.mem_filter]
+  constructor
+  · exact fun h => h.2
+  · rintro ⟨hm,hr⟩
+    have hd : d ≤ N + A.card := by
+      by_contra! hlarge
+      have hsub : Finset.Icc N (N+A.card) ⊆
+          (Finset.Icc 1 d).filter (missing A) := by
+        intro x hx
+        have hh := Finset.mem_Icc.mp hx
+        exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega,by omega⟩,
+          missing_tail hN hA hh.1⟩
+      have hcard := Finset.card_le_card hsub
+      rw [Nat.card_Icc] at hcard
+      omega
+    exact ⟨Finset.mem_Icc.mpr ⟨hm.1,hd⟩,hm,hr⟩
+
 theorem selected_card {N : ℕ} {A : Finset ℕ} (hN : 0 < N)
     (hA : A ⊆ Finset.Icc 1 N) : (selected N A).card = A.card/2 := by
   rw [selected_eq]
@@ -202,6 +228,7 @@ theorem selected_singleton (N a : ℕ) : selected N {a} = ∅ := by
 #print axioms pool_enough
 #print axioms pool_rank
 #print axioms selected_eq
+#print axioms selected_iff_global_rank
 #print axioms selected_card
 #print axioms selected_initial_segment
 #print axioms selected_empty
