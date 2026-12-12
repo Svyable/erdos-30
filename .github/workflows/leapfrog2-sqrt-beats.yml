@@ -26,6 +26,7 @@ jobs:
           lake build SingerCore
           set -o pipefail
           lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/Leapfrog2.lean 2>&1 | tee leapfrog2.log
+          lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/CyclicGap.lean 2>&1 | tee cyclicgap.log
           python3 research/leapfrog2-sqrt-beats/check_leapfrog2.py
           python3 -O research/leapfrog2-sqrt-beats/check_leapfrog2.py
           python3 - <<'PY'
@@ -45,6 +46,25 @@ jobs:
                   actual = set()
               else:
                   raise SystemExit('Missing axiom report: ' + name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/leapfrog2-sqrt-beats/CyclicGap.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', source)
+          log = Path('cyclicgap.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name in ('Erdos30.CyclicGap.forbiddenStarts_card_le',
+                       'Erdos30.CyclicGap.exists_empty_translate'):
+              m = re.search(re.escape("'"+name+"'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: '+name)
               assert actual <= allowed, (name, actual)
               print(name, sorted(actual))
           PY
