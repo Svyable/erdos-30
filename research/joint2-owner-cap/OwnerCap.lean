@@ -463,9 +463,9 @@ theorem crossCap {A C X : Finset ℤ} (hA : IsSidonDiff A)
     rw [Finset.mem_coe, Finset.mem_product] at hp hq
     have hc := Finset.mem_Icc.mp (hCint hp.1)
     have hx := Finset.mem_Icc.mp (hXint hp.2)
-    have h := owner_unique hA (hX hp.2) (hC hp.1) (hX hq.2) (hC hq.1)
+    have h := owner_unique hA (hC hp.1) (hX hp.2) (hC hq.1) (hX hq.2)
       hpq (by omega)
-    exact Prod.ext h.2 h.1
+    exact Prod.ext h.1 h.2
   have hle := Finset.card_le_card_of_injOn
     (fun p : ℤ × ℤ => p.2 - p.1) hmaps hinj
   rw [Finset.card_product] at hle
@@ -548,11 +548,11 @@ theorem matching_owner_cap {A : Finset ℤ} {P : Finset (ℤ × ℤ)}
     have hpleft := Finset.mem_Icc.mp (hleftInt pq.1 hpq.1)
     have hqleft := Finset.mem_Icc.mp (hleftInt pq.2 hpq.2)
     have hqlag := hlag pq.2 hpq.2
-    have hown := owner_unique hA hq.2.1 hp.1 hq'.2.1 hp'.1 h (by omega)
+    have hown := owner_unique hA hp.1 hq.2.1 hp'.1 hq'.2.1 h (by omega)
     have hleft : pq.1 = pq'.1 :=
-      hinjL (Finset.mem_coe.mpr hpq.1) (Finset.mem_coe.mpr hpq'.1) hown.2
+      hinjL (Finset.mem_coe.mpr hpq.1) (Finset.mem_coe.mpr hpq'.1) hown.1
     have hright : pq.2 = pq'.2 :=
-      hinjR (Finset.mem_coe.mpr hpq.2) (Finset.mem_coe.mpr hpq'.2) hown.1
+      hinjR (Finset.mem_coe.mpr hpq.2) (Finset.mem_coe.mpr hpq'.2) hown.2
     exact Prod.ext hleft hright
   have hle := Finset.card_le_card_of_injOn
     (fun pq : (ℤ × ℤ) × (ℤ × ℤ) => pq.2.2 - pq.1.1) hmaps hinj
@@ -682,7 +682,7 @@ theorem joint_demand_dichotomy {A L R M S C : Finset ℤ}
     rw [nearArgmaxPairs, Finset.mem_filter] at hp
     exact (mem_middlePairs.mp hp.1).1
   have hcap := clustered_owner_cap hA hC hCint hsep hnearA hnearInt hinj
-  have hfar := middleCount_add_mul_far_le_sharpBudget
+  have hfar := middleCount_add_mul_far_le_sharpBudget (S := S)
     hA hL hR hLM hRM W r
   have hcard := far_add_near_card A S M W r
   -- Dmd + r * K ≤ B + r * |near|, then multiply by |C|.
