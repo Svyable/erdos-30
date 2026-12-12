@@ -46,7 +46,7 @@ theorem nat_sidon_iff_intLift (A : Finset ℕ) :
 
 theorem intLift_card (A : Finset ℕ) : (intLift A).card = A.card := by
   exact Finset.card_image_of_injective (f := fun a : ℕ => (a : ℤ)) A
-    (fun a b h => by exact_mod_cast h)
+    (fun _ _ h => Int.ofNat.inj h)
 
 /-- The bridge preserves the original interval at exactly the same N. -/
 theorem intLift_interval {A : Finset ℕ} {N : ℕ} (hA : A ⊆ Finset.Icc 1 N) :
@@ -188,6 +188,7 @@ theorem genuine_wrap_card {A L R : Finset ℤ} (hA : IsSidonDiff A)
       intro p hp q hq he
       obtain ⟨hpL,hpR⟩ := Finset.mem_product.mp hp
       obtain ⟨hqL,hqR⟩ := Finset.mem_product.mp hq
+      change p.1+N-p.2=q.1+N-q.2 at he
       have hd : p.2-p.1=q.2-q.1 := by omega
       have hpos : 0 < p.2-p.1 := by have := hlt p.1 hpL p.2 hpR; omega
       obtain ⟨h₁,h₂⟩ := owner_unique hA (hL hpL) (hR hpR) (hL hqL) (hR hqR) hd hpos
