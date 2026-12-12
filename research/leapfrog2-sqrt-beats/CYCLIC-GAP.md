@@ -92,3 +92,29 @@ k≈√N. It would not by itself supply the all-N lower half. Keep the
 diameter statement and its inversion as a separate Lean bridge, and
 do not confuse near-optimal finite lower constructions with a solution
 of the exponent barrier.
+
+
+## Prior art and license audit (updated December 12, 2026)
+
+This is **not a novel bound, nor a first formalization of cyclic-gap cutting**.
+Hulak–Ramos–de Queiroz, arXiv:2605.03274v2 (May 12, 2026), formalized
+the quantitative distinct-cyclic-gap theorem, cyclic interval transfer,
+and Singer construction for prime powers. Public proof artifact:
+
+- https://github.com/d0d1/singer-theorem-lean
+- pinned source commit: `4a19ca6167dd160b6d16f762c586cfd22d631c69`
+- explicit license: **GPL-3.0-only** (verified at the pinned `LICENSE`).
+
+That source already contains `Erdos30/SidonGap.lean` and
+`Erdos30/PrimePowerTransfer.lean`. **Do not vendor or silently port its
+source to the differently licensed Svyable repository.** Our `CyclicGap.lean`
+is an elementary, independently authored covering argument; both that
+argument and the 3/4 Bose consequence are classical-type, nonpriority
+results. The already-known Singer consequence `h(p²) ≥ p+1` is stronger
+at its own (different) endpoint. These are test vectors for provenance
+and Lean interfaces, not breakthroughs on Erdős #30.
+
+The #30 resolution effort must now move to the *uniform* (all-N)
+subpolynomial-error frontier. An unconditional theorem requiring an
+unproved prime-gap statement is not a resolution; an improvement to the
+N^(1/4) coefficient is not an exponent improvement.
