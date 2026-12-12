@@ -274,6 +274,8 @@ theorem middle_budget_eq_add_slack {A L R M : Finset ℤ} {H : ℕ}
     exact ⟨hdisjLM, hdisjRM⟩
   have hsdiff := Finset.card_sdiff_of_subset hunion
   have hIcc : (Finset.Icc (1 : ℤ) (H : ℤ)).card = H := by simp
+  have hle := Finset.card_le_card hunion
+  rw [hcard, card_middleDiffs_eq hA, hIcc] at hle
   rw [hcard, card_middleDiffs_eq hA] at hsdiff
   omega
 
