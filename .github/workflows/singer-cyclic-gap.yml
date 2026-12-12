@@ -1,0 +1,55 @@
+name: Singer cyclic-gap finite bridge
+on:
+  pull_request:
+    paths:
+      - 'research/singer-cyclic-cut/**'
+      - '.github/workflows/singer-cyclic-gap.yml'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check finite lemmas and real Sidon predicate
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build Erdos30
+          lake env lean -DwarningAsError=true research/singer-cyclic-cut/CyclicGap.lean 2>&1 | tee gap-axioms.log
+          lake env lean -DwarningAsError=true research/singer-cyclic-cut/SidonDifference.lean 2>&1 | tee difference-axioms.log
+          python3 research/singer-cyclic-cut/check.py
+          python3 -O research/singer-cyclic-cut/check.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          root = Path("research/singer-cyclic-cut")
+          source = "\n".join((root / x).read_text() for x in ["CyclicGap.lean", "SidonDifference.lean"])
+          assert not re.search(r'\b(sorry|admit|axiom|native_decide)\b', source), "Forbidden proof shortcuts"
+          log = (Path("gap-axioms.log").read_text() + "\n" + Path("difference-axioms.log").read_text())
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          names = [
+              "telescoping_gaps", "long_cyclic_gap", "singer_gap_budget", "bose_gap_budget",
+              "nonzero_diff_unique", "consecutive_diffs_injective",
+          ]
+          for short in names:
+              name = "Erdos30.CyclicCut." + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(",") if x.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise AssertionError("Missing #print axioms: " + name)
+              assert actual <= allowed, (name, sorted(actual - allowed))
+              print(name, sorted(actual))
+          PY
