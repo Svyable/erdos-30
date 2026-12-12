@@ -18,10 +18,45 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 namespace OwnerTransversal
 
-/-- Sidon in difference form (same as WrapOwnership). -/
+/-- Sidon in difference form: only nonzero differences have unique
+ordered owners. Including the diagonal a-a = c-c would force A to
+be a subsingleton. -/
 def IsSidonDiff (A : Finset ℤ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
-    a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+    a ≠ b → a - b = c - d → a = c ∧ b = d
+
+/-- The usual sum formulation, including repeated summands. -/
+def IsSidonSum (A : Finset ℤ) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+    a + b = c + d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+
+/-- Both definitions apply to the same genuine Sidon family. -/
+theorem isSidonDiff_iff_isSidonSum {A : Finset ℤ} :
+    IsSidonDiff A ↔ IsSidonSum A := by
+  constructor
+  · intro h a ha b hb c hc d hd he
+    by_cases hac : a = c
+    · exact Or.inl ⟨hac, by omega⟩
+    · have h' := h a ha c hc d hd b hb hac (by omega)
+      exact Or.inr ⟨h'.1, h'.2.symm⟩
+  · intro h a ha b hb c hc d hd hab he
+    rcases h a ha d hd c hc b hb (by omega) with h' | h'
+    · exact ⟨h'.1, h'.2.symm⟩
+    · exact False.elim (hab h'.1)
+
+/-- Exact regression for the old definition: its unqualified
+difference condition is equivalent to being a subsingleton. -/
+theorem legacy_difference_iff_subsingleton {A : Finset ℤ} :
+    (∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+      a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)) ↔
+    (∀ a ∈ A, ∀ c ∈ A, a = c) := by
+  constructor
+  · intro h a ha c hc
+    rcases h a ha a ha c hc c hc (by omega) with h' | h'
+    · exact h'.1
+    · exact h'.1
+  · intro h a ha b hb c hc d hd _
+    exact Or.inl ⟨h a ha c hc, h b hb d hd⟩
 
 /-- Wrap values of two end clusters at scale `N`. -/
 def wrapSet (L R : Finset ℤ) (N : ℤ) : Finset ℤ :=
@@ -54,10 +89,8 @@ theorem owner_unique {A : Finset ℤ} (hA : IsSidonDiff A)
     {x y x' y' : ℤ} (hx : x ∈ A) (hy : y ∈ A) (hx' : x' ∈ A) (hy' : y' ∈ A)
     (h : y - x = y' - x') (hpos : 0 < y - x) :
     x = x' ∧ y = y' := by
-  rcases hA y hy x hx y' hy' x' hx' h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact ⟨h2, h1⟩
-  · -- y = x' and x = y' gives y - x = -(y - x), contra positivity
-    omega
+  have h' := hA y hy x hx y' hy' x' hx' (by omega) h
+  exact ⟨h'.2, h'.1⟩
 
 /-- Transversal: owners of distinct positive differences have distinct
 sums.  The map present value ↦ owner sum is injective. -/
@@ -68,9 +101,8 @@ theorem owner_sum_ne_of_diff_ne {A : Finset ℤ} (hA : IsSidonDiff A)
     x + y ≠ x' + y' := by
   intro hsum
   have h : x - y' = x' - y := by omega
-  rcases hA x hx y' hy' x' hx' y hy h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact hdiff (by omega)
-  · omega
+  have h' := hA x hx y' hy' x' hx' y hy (by omega) h
+  exact hdiff (by omega)
 
 /-- Internal difference sets of disjoint clusters in a Sidon set are
 disjoint (positive differences are uniquely owned). -/
@@ -228,3 +260,6 @@ end OwnerTransversal
 #print axioms OwnerTransversal.posDiffs_disjoint
 #print axioms OwnerTransversal.present_le_internal_add_bulk
 #print axioms OwnerTransversal.bulk_ge_present_sub_internal
+
+#print axioms OwnerTransversal.isSidonDiff_iff_isSidonSum
+#print axioms OwnerTransversal.legacy_difference_iff_subsingleton
