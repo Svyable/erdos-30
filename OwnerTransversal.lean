@@ -21,7 +21,7 @@ namespace OwnerTransversal
 /-- Sidon in difference form (same as WrapOwnership). -/
 def IsSidonDiff (A : Finset ℤ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
-    a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+    a - b = c - d → a ≠ b → a = c ∧ b = d
 
 /-- Wrap values of two end clusters at scale `N`. -/
 def wrapSet (L R : Finset ℤ) (N : ℤ) : Finset ℤ :=
@@ -54,10 +54,8 @@ theorem owner_unique {A : Finset ℤ} (hA : IsSidonDiff A)
     {x y x' y' : ℤ} (hx : x ∈ A) (hy : y ∈ A) (hx' : x' ∈ A) (hy' : y' ∈ A)
     (h : y - x = y' - x') (hpos : 0 < y - x) :
     x = x' ∧ y = y' := by
-  rcases hA y hy x hx y' hy' x' hx' h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact ⟨h2, h1⟩
-  · -- y = x' and x = y' gives y - x = -(y - x), contra positivity
-    omega
+  obtain ⟨h1,h2⟩ := hA y hy x hx y' hy' x' hx' h (by omega)
+  exact ⟨h2,h1⟩
 
 /-- Transversal: owners of distinct positive differences have distinct
 sums.  The map present value ↦ owner sum is injective. -/
@@ -68,9 +66,9 @@ theorem owner_sum_ne_of_diff_ne {A : Finset ℤ} (hA : IsSidonDiff A)
     x + y ≠ x' + y' := by
   intro hsum
   have h : x - y' = x' - y := by omega
-  rcases hA x hx y' hy' x' hx' y hy h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact hdiff (by omega)
-  · omega
+  have hne : x ≠ y' := by omega
+  obtain ⟨h1,h2⟩ := hA x hx y' hy' x' hx' y hy h hne
+  exact hdiff (by omega)
 
 /-- Internal difference sets of disjoint clusters in a Sidon set are
 disjoint (positive differences are uniquely owned). -/
@@ -149,7 +147,7 @@ theorem two_mul_card_posDiffs_le {S : Finset ℤ} :
 every present wrap value is owned inside `L`, inside `R`, or by a
 bulk-touching pair.  Cross-cluster owners cannot own a wrap value. -/
 theorem present_subset {A L R : Finset ℤ} {N B : ℤ}
-    (hL : L ⊆ A) (hR : R ⊆ A)
+    (_hL : L ⊆ A) (_hR : R ⊆ A)
     (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
     (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
     (wrapSet L R N) ∩ posDiffs A ⊆
@@ -220,6 +218,162 @@ theorem bulk_ge_present_sub_internal {A L R : Finset ℤ} {N B : ℤ}
   have h2 := two_mul_card_posDiffs_le (S := L)
   have h3 := two_mul_card_posDiffs_le (S := R)
   omega
+
+/-! Joint sum/difference budget. Both transversals use the SAME pair set.
+The earlier zero-difference definition accidentally prohibited all
+non-singletons; the guard is essential, not a stronger Sidon hypothesis. -/
+
+/-- The unguarded legacy definition implies cardinality at most one. -/
+theorem legacy_zero_difference_collapse {A : Finset ℤ}
+    (h : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+      a-b=c-d → (a=c ∧ b=d) ∨ (a=d ∧ b=c)) :
+    A.card ≤ 1 := by
+  apply Finset.card_le_one.mpr
+  intro a ha b hb
+  rcases h a ha a ha b hb b hb (by omega) with hh | hh <;> exact hh.1
+
+/-- Nontrivial Sidon control: the corrected predicate is realizable. -/
+theorem nonvacuous_sidon : IsSidonDiff ({0,1,3} : Finset ℤ) := by
+  intro a ha b hb c hc d hd he hne
+  simp only [Finset.mem_insert,Finset.mem_singleton] at ha hb hc hd
+  omega
+
+/-- Off-diagonal sums cannot consume a diagonal slot: a midpoint
+would create two distinct equal positive differences. -/
+theorem sum_ne_diagonal {A : Finset ℤ} (hA : IsSidonDiff A)
+    {x y a : ℤ} (hx : x ∈ A) (hy : y ∈ A) (ha : a ∈ A) (hlt : x < y) :
+    x+y ≠ a+a := by
+  intro he
+  obtain ⟨h₁,h₂⟩ := hA a ha x hx y hy a ha (by omega) (by omega)
+  omega
+
+/-- Same-pair sum and difference have exactly the same parity. -/
+theorem owner_parity (x y : ℤ) : (y-x)%2=(x+y)%2 := by omega
+
+/-- Simultaneous capacity of the actual owner pairs, split by parity.
+S may be any sum band, or a band already stripped of sums of excluded
+pairs. D may likewise be a prescribed difference band.
+This is a finite constraint; no asymptotic gap is asserted. -/
+theorem joint_parity_capacity {A : Finset ℤ} (hA : IsSidonDiff A)
+    (P : Finset (ℤ × ℤ)) (D S : Finset ℤ)
+    (hP : ∀ p ∈ P, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2)
+    (hD : ∀ p ∈ P, p.2-p.1 ∈ D)
+    (hS : ∀ p ∈ P, p.1+p.2 ∈ S) :
+    P.card ≤
+      min (D.filter (fun d => d%2=0)).card
+          ((S \ A.image (fun a => a+a)).filter (fun s => s%2=0)).card +
+      min (D.filter (fun d => d%2=1)).card
+          ((S \ A.image (fun a => a+a)).filter (fun s => s%2=1)).card := by
+  classical
+  let Pe (k : ℤ) := P.filter (fun p => (p.2-p.1)%2=k)
+  let De (k : ℤ) := D.filter (fun d => d%2=k)
+  let Se (k : ℤ) := (S \ A.image (fun a => a+a)).filter (fun s => s%2=k)
+  have hcap (k : ℤ) : (Pe k).card ≤ min (De k).card (Se k).card := by
+    apply le_min
+    · apply Finset.card_le_card_of_injOn (fun p : ℤ × ℤ => p.2-p.1)
+      · intro p hp
+        obtain ⟨hpP,hk⟩ := Finset.mem_filter.mp hp
+        exact Finset.mem_filter.mpr ⟨hD p hpP,hk⟩
+      · intro p hp q hq he
+        obtain ⟨hp₁,hp₂,hpl⟩ := hP p (Finset.mem_filter.mp hp).1
+        obtain ⟨hq₁,hq₂,hql⟩ := hP q (Finset.mem_filter.mp hq).1
+        obtain ⟨h₁,h₂⟩ := owner_unique hA hp₁ hp₂ hq₁ hq₂ he (by omega)
+        exact Prod.ext h₁ h₂
+    · apply Finset.card_le_card_of_injOn (fun p : ℤ × ℤ => p.1+p.2)
+      · intro p hp
+        obtain ⟨hpP,hk⟩ := Finset.mem_filter.mp hp
+        obtain ⟨hp₁,hp₂,hpl⟩ := hP p hpP
+        apply Finset.mem_filter.mpr
+        refine ⟨Finset.mem_sdiff.mpr ⟨hS p hpP,?_⟩,?_⟩
+        · intro hd
+          obtain ⟨a,ha,he⟩ := Finset.mem_image.mp hd
+          exact sum_ne_diagonal hA hp₁ hp₂ ha hpl he.symm
+        · rw [← owner_parity]
+          exact hk
+      · intro p hp q hq he
+        obtain ⟨hp₁,hp₂,hpl⟩ := hP p (Finset.mem_filter.mp hp).1
+        obtain ⟨hq₁,hq₂,hql⟩ := hP q (Finset.mem_filter.mp hq).1
+        by_cases hd : p.2-p.1=q.2-q.1
+        · obtain ⟨h₁,h₂⟩ := owner_unique hA hp₁ hp₂ hq₁ hq₂ hd (by omega)
+          exact Prod.ext h₁ h₂
+        · exact False.elim (owner_sum_ne_of_diff_ne hA hp₁ hp₂ hq₁ hq₂
+            (by omega) (by omega) hd he)
+  have hcomp : Pe 1 = P.filter (fun p => ¬ (p.2-p.1)%2=0) := by
+    ext p
+    simp only [Pe,Finset.mem_filter]
+    constructor
+    · rintro ⟨hp,h⟩
+      exact ⟨hp,by omega⟩
+    · rintro ⟨hp,h⟩
+      exact ⟨hp,by omega⟩
+  have hpart : (Pe 0).card+(Pe 1).card=P.card := by
+    rw [hcomp]
+    exact Finset.card_filter_add_card_filter_not _
+  have h0 := hcap 0
+  have h1 := hcap 1
+  change P.card ≤ min (De 0).card (Se 0).card + min (De 1).card (Se 1).card
+  omega
+
+
+/-- Semantic bridge to the usual unordered-sum definition of a Sidon set.
+The zero-difference guard is exactly what makes diagonal pairs harmless. -/
+theorem sidonDiff_iff_sum_unique (A : Finset ℤ) :
+    IsSidonDiff A ↔
+      ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+        a+b=c+d → (a=c ∧ b=d) ∨ (a=d ∧ b=c) := by
+  constructor
+  · intro h a ha b hb c hc d hd he
+    by_cases had : a=d
+    · exact Or.inr ⟨had,by omega⟩
+    · obtain ⟨hac,hdb⟩ := h a ha d hd c hc b hb (by omega) had
+      exact Or.inl ⟨hac,hdb.symm⟩
+  · intro h a ha b hb c hc d hd he hne
+    rcases h a ha d hd c hc b hb (by omega) with hh | hh
+    · exact ⟨hh.1,hh.2.symm⟩
+    · exact False.elim (hne hh.1)
+
+/-- A three-term progression is rejected by the corrected predicate. -/
+theorem arithmetic_progression_falsifier :
+    ¬ IsSidonDiff ({0,1,2} : Finset ℤ) := by
+  intro h
+  have hh := h 1 (by decide) 0 (by decide) 2 (by decide) 1 (by decide)
+    (by decide) (by decide)
+  omega
+
+/-- Joint parity capacity can strictly improve both unstratified capacities. -/
+theorem joint_parity_strict_control :
+    let A : Finset ℤ := {0,1,3}
+    let D : Finset ℤ := {1,2,4}
+    let S : Finset ℤ := {1,3,5}
+    min (D.filter (fun d => d%2=0)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=0)).card +
+      min (D.filter (fun d => d%2=1)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=1)).card = 1 ∧
+    min D.card S.card = 3 := by decide
+
+/-- The same-pair bound is sharp on an actual nontrivial Sidon set.
+A strict normalized gap needs an additional profile hypothesis. -/
+theorem joint_parity_saturation_control :
+    let A : Finset ℤ := {0,1,3}
+    let P : Finset (ℤ × ℤ) := {(0,1),(0,3),(1,3)}
+    let D : Finset ℤ := {1,2,3}
+    let S : Finset ℤ := {0,1,2,3,4,6}
+    P.card = 3 ∧
+    min (D.filter (fun d => d%2=0)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=0)).card +
+      min (D.filter (fun d => d%2=1)).card
+        ((S \ A.image (fun a => a+a)).filter (fun s => s%2=1)).card = P.card := by decide
+
+#print axioms sidonDiff_iff_sum_unique
+#print axioms arithmetic_progression_falsifier
+#print axioms joint_parity_strict_control
+#print axioms joint_parity_saturation_control
+
+#print axioms legacy_zero_difference_collapse
+#print axioms nonvacuous_sidon
+#print axioms sum_ne_diagonal
+#print axioms owner_parity
+#print axioms joint_parity_capacity
 
 end OwnerTransversal
 
