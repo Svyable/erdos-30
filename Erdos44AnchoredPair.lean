@@ -13,6 +13,7 @@ Remove unwanted initial marks; the interval length is p²+O(1), not 2p².
 -/
 import Erdos44EmptyStart
 import Mathlib.Tactic
+import Mathlib.Data.Nat.Prime.Infinite
 
 open Filter
 
@@ -132,7 +133,7 @@ theorem anchored_ruler {p d a : ℕ} (hp : p.Prime) (hd : 0 < d)
     have hu : g^(φ 1) = g^d := by
       apply Units.ext
       rw [Units.val_pow_eq_pow_val,hφ_pow]
-      simp [line,β]
+      simp only [line,map_one,mul_one,β] <;> ring
     have he := (isOfFinOrder_of_finite g).pow_inj_mod.mp hu
     rw [horder, Nat.mod_eq_of_lt (hφ_lt 1), Nat.mod_eq_of_lt hdm] at he
     exact he
@@ -249,9 +250,11 @@ theorem pair_extension (a b N : ℕ)
     constructor
     · positivity
     · push_cast
-      have hap : (1 : ℝ) ≤ a := by exact_mod_cast ha
+      have hap : (1 : ℝ) ≤ a := by exact_mod_cast (show 1 ≤ a by omega)
       have hpp : (1 : ℝ) ≤ p := by exact_mod_cast (show 1 ≤ p by omega)
-      nlinarith
+      nlinarith [mul_nonneg (show 0 ≤ (a : ℝ) by positivity)
+        (show 0 ≤ (p : ℝ) by positivity),
+        mul_nonneg (show 0 ≤ (a : ℝ) by positivity) (show 0 ≤ (a : ℝ)-1 by linarith)]
   have hsizeR : (p : ℝ) ≤ ((({a,b} : Finset ℕ) ∪ T).card : ℝ)+N := by
     exact_mod_cast hsize
   refine ⟨p^2+a,hM,T,hT,hs,?_⟩
