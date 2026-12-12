@@ -5,8 +5,8 @@ ML/OWN = JCO remains the single open gate; container not dispensed.**
 Labels: [Lean] [proved-written] [exact-computation] [input] [killed]
 [open]. Inputs: PR #24 (C-ALIGN shell deficit, profile class 𝒫),
 PR #26 (scale selection without width killed; `c(W)=O(1/log W)`,
-`W=D/m²`, candidate sharp `c(W)≍1/log W`), PR #27 (kernel HIDE:
-edge priced quadratically, tail exact residual), PR #28 (two-joint
+`W=D/m²`, candidate sharp `c(W)≍1/log W`), PR #27 (finite unscaled edge pricing and tail comparison;
+normalized edge and tail transfer remain open), PR #28 (two-joint
 spec, Joint 1/2 open). This note attacks the two next flips left by
 #26/#27 and pins exactly where each stops.
 
@@ -77,43 +77,47 @@ in 𝒫 the atom width satisfies only `W=o(N^{1/4})` [input #24], so
 `d_N/v_N` (#26 flip 2), unchanged. Two-joint Joint 1/2 (#28)
 unchanged; this is a Joint-2-side finite input at best.
 
-## 2. Tail pricing: exact larger-scale dichotomy [Lean]
+## 2. Tail pricing: finite larger-scale comparison [Lean]
 
-PR #27 residual: price missing lags `T ⊆ (H, αH]`, scaled count
-`|T|/H` (equivalently `μ_tail` up to kernel constants), on 𝒫.
+Let T ⊆ (H, αH] be a finite lag set and s > α. The finite theorems
+use the unscaled count density q = |T|/H and mass
+b_s = Σ(d∈T) boxWeight(sH,d):
 
-`tail_mass_comparable` [Lean]: for any larger scale `s>α`, the
-boxcar mass at window `sH` over `T` satisfies
+    (s−α)/s² · q ≤ b_s ≤ q/s.
 
-```
-(s−α)/s² · (|T|/H)  ≤  Σ_{d∈T} boxWeight(sH,d)  ≤  (1/s)·(|T|/H).
-```
+These are tail_mass_comparable. Consequently
+tail_priced_of_larger_mass_le proves that
+b_s ≤ (s−α)δ/(2s²) implies q ≤ δ/2;
+larger_mass_gt_of_tail_gt proves its contrapositive.
+These finite statements remain valid.
 
-`tail_priced_of_larger_mass_le` / `larger_mass_gt_of_tail_gt`
-[Lean]: larger-scale mass `≤ (s−α)δ/(2s²)` implies `|T|/H ≤ δ/2`
-(tail priced, α-transfer of #27 closes with quadratic edge loss);
-contrapositively `|T|/H > δ/2` forces larger-scale mass
-`> (s−α)δ/(2s²)`. The comparison is sharp up to the explicit factor
-`s/(s−α)` on this band, so no lag-weight argument improves it.
+For the Sidon normalization, set r = N^{1/4}, Q = r|T|/H,
+and B_s = r b_s. Multiplying every term by the same nonnegative
+r gives (s−α)Q/s² ≤ B_s ≤ Q/s. Thus the corresponding bound on
+B_s is sufficient to control Q. If the parent lag weight satisfies
+0 ≤ w(d) ≤ C/H, then its normalized tail mass is at most C Q;
+the threshold must include this constant. An equivalence with
+parent tail mass would additionally require a positive lower
+lag-weight bound on this band.
 
-**What this does/does not do.** It converts tail pricing into a
-strict-slack statement at a larger scale, with exact threshold.
-It does not prove slack: on 𝒫 the larger-scale budget is `O(1)`
-(quadratic/quadrant budget [input]), not `o(1)`, and the threshold
-`(s−α)δ/(2s²)` is small when `δ` is. Failure of tail pricing is
-therefore not a dead end but a quantitative ML lower bound at
-scale `s`: α-transfer failure ⟹ missing mass visible at every
-larger scale `s>α` with constant `(s−α)/(2s²)·δ`. The residual is
-exactly one of: (i) strict budget slack at some `s>α` below
-`(s−α)δ/(2s²)` on 𝒫; (ii) present-density rate
-`#{missing in (H,αH]} = o(N^{1/2})` from profile coexistence
-(first-moment `λ(σ)` rate on `σ∈(1,α]`, #27); or (iii) a
-near-extremal family with `Θ(N^{1/2})` missing tail lags, which by
-the dichotomy automatically has larger-scale missing mass
-`≥ const·δ` and kills α-transfer only, not ML. Note (iii) is now
-constrained: such a family must simultaneously saturate the
-larger-scale budget, i.e. it is an ML witness at scale `s`, so the
-falsifier horn and the ML horn meet at larger scale.
+This controls only the tail contribution. It does not close transfer
+across α: the edge estimate after normalization is
+μ_edge² ≤ 4C² r β, with β the normalized boxcar edge mass.
+A fixed positive μ_edge therefore yields only a lower bound
+proportional to 1/r on β. The kernel-comparability edge family has
+zero tail mass but positive limiting normalized parent mass and
+vanishing normalized boxcar mass.
+
+The open tail input is strict larger-scale budget slack or a
+pointwise present-density rate on actual near-extremal profiles.
+A large normalized tail count forces a positive larger-scale mass
+by the displayed comparison; it does not imply saturation of an
+upper budget, and arbitrary α-transfer failure does not imply a
+large tail count. A rate
+#{missing lags in (H,αH]} = o(N^{1/2}),
+when H ≍ N^{3/4} and lag weights are O(1/H), is sufficient for
+normalized tail mass to vanish. Neither that rate nor the
+normalized edge control is proved here.
 
 Container-dispensed check: constraint yes (width `W` and tail band
 defined from `A`/lags themselves); proof no (cross-term lemma and
