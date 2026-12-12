@@ -77,7 +77,7 @@ theorem marginInt_eq {n : ℕ} (A : Fin n → Fin n → ℤ) (w : Fin n → ℤ)
       A i i * w i - ∑ j ∈ Finset.univ \ {i}, |A i j| * w j := by
   unfold marginInt
   congr 1
-  rw [← Finset.filter_ne', Finset.sum_filter, Fin.sum_univ_def]
+  rw [Finset.sdiff_singleton_eq_erase, ← Finset.filter_ne', Finset.sum_filter, Fin.sum_univ_def]
   have key : ∀ l : List (Fin n),
       ((l.filter (fun j => j != i)).map (fun j => |A i j| * w j)).sum
         = (l.map (fun j => if j ≠ i then |A i j| * w j else 0)).sum := by
