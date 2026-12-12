@@ -83,8 +83,10 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
       nlinarith
     have hlt : |(c + d) - (a + b)| < 2 * (p : ℤ) := by
       calc |(c + d) - (a + b)| ≤ |c + d| + |a + b| := by
-            have := abs_add_le (c + d) (-(a + b))
-            simpa [sub_eq_add_neg, ← neg_add, abs_neg] using this
+            have h := abs_add_le (c + d) (-(a + b))
+            rw [show (c + d) + (-(a + b)) = (c + d) - (a + b) by ring,
+              abs_neg] at h
+            exact h
         _ < 2 * (p : ℤ) := by linarith
     rw [hsplit] at hge
     linarith
@@ -215,7 +217,7 @@ theorem sidon_union_translate {A B : Finset ℤ} {M C : ℤ}
       constructor <;> linarith
     rw [hdiff] at hge
     linarith
-  have hrep : x₀ + y₀ = z₀ + w₀ := by linarith
+  have hrep : x₀ + y₀ = z₀ + w₀ := by linear_combination hsum - C * hcount
   -- Equal representatives cannot carry different statuses: that would
   -- put the representative in both `A` and `B`.
   have hstatus : ∀ (u₀ : ℤ) (n m : ℤ),
