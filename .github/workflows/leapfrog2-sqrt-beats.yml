@@ -23,12 +23,15 @@ jobs:
       - name: Build SingerCore and check Leapfrog2
         run: |
           lake exe cache get
-          lake build SingerCore
+          lake build Erdos30
           set -o pipefail
           lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/Leapfrog2.lean 2>&1 | tee leapfrog2.log
           lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/CyclicGap.lean 2>&1 | tee cyclicgap.log
           python3 research/leapfrog2-sqrt-beats/check_leapfrog2.py
           python3 -O research/leapfrog2-sqrt-beats/check_leapfrog2.py
+          lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/SingerPerfect.lean 2>&1 | tee singerperfect.log
+          python3 research/leapfrog2-sqrt-beats/check_singer.py
+          python3 -O research/leapfrog2-sqrt-beats/check_singer.py
           python3 research/leapfrog2-sqrt-beats/check_cyclic_gap.py
           python3 -O research/leapfrog2-sqrt-beats/check_cyclic_gap.py
           python3 - <<'PY'
@@ -67,6 +70,20 @@ jobs:
                   actual = set()
               else:
                   raise SystemExit('Missing axiom report: '+name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/leapfrog2-sqrt-beats/SingerPerfect.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', source)
+          log = Path('singerperfect.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name in ('exists_singer_sidon','le_h_singer','frequently_sqrt_add_third_lt_h'):
+              m = re.search(re.escape("'"+name+"'") + r" depends on axioms: \[([^\]]*)\]", log)
+              assert m, name
+              actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
               assert actual <= allowed, (name, actual)
               print(name, sorted(actual))
           PY
