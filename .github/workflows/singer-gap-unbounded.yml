@@ -30,6 +30,8 @@ jobs:
           lake exe cache get
           lake build Erdos30
           lake env lean -DwarningAsError=true research/singer-gap-unbounded/GapAmplification.lean 2>&1 | tee singer-gap-audit.log
+          python3 research/singer-gap-unbounded/check_dilates.py
+          python3 -O research/singer-gap-unbounded/check_dilates.py
           python3 - <<'PY'
           import re
           from pathlib import Path

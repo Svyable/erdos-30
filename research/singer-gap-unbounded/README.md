@@ -46,7 +46,36 @@ unbounded positive excess is a separate question, while #30 asks for
 a uniform two-sided subpolynomial error at *all* large endpoints.
 
 The known quantitative largest-gap theorem and its Singer
-specialization are **not duplicated** here.
+specialization are **not duplicated** here. In particular, Vichien
+Fugsukjit's November 2026 preprint on **dilated Singer sets** already
+studies the same automorphism orbit, proves an earlier conditional
+Poisson-moment reduction to unbounded excess, and isolates harder
+higher-point correlation obstructions. This PR makes no novelty claim
+for using dilations or conditioning on long cyclic gaps.
+
+## Independent exact finite controls (not Lean certification)
+
+`check_dilates.py` deterministically builds GF(p³) for 20 primes
+p=2,...,71 with primitive cubic class, constructs the trace-zero Singer
+set, verifies every nonzero modular difference appears exactly once,
+then scans **every unit dilation** and verifies integer Sidon sums after
+a largest-gap cut. All arithmetic is exact integers and explicit
+`ensure` guards survive `python3 -O`.
+
+- p=43: unoptimized max gap 114 < 3p=129, falsifying an attractive
+  fixed-generator universal lower bound; optimized gap = 297.
+- p=71: maximizing multiplier u=751 gives largest cyclic gap 635,
+  hence 72 integers in [1,4479] with unique unordered pair sums.
+  Thus `h(4479) >= 72`, and `h(4479)-sqrt(4479)>5` follows from
+  67²=4489>4479. This is **computationally replayed**, not yet
+  a kernel-checked finite Lean instance.
+- For each tested p, the optimized gap exceeds the seed gap (except p=2).
+  This finite observation is NOT asymptotic evidence sufficient for
+  a universal gap/p theorem. Non-unit dilation u=0 is a falsifier to
+  omitting the invertibility requirement.
+
+Reproduce: `python3 research/singer-gap-unbounded/check_dilates.py` and
+`python3 -O research/singer-gap-unbounded/check_dilates.py`.
 
 ## Reproducibility
 
@@ -67,4 +96,5 @@ or claim a certified proof until the checks pass.**
 Prior-art / research context:
 - https://www.erdosproblems.com/30
 - https://arxiv.org/abs/2605.03274
+- https://aixiv.online/abs/2611.00535 (Vichien Fugsukjit, 2026-11)
 - https://onlinelibrary.wiley.com/doi/10.1112/jlms.70702

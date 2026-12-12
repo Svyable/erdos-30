@@ -47,7 +47,7 @@ theorem singerCut_margin_factorization (p g : ℕ)
   have hs : (Real.sqrt (singerCutEndpoint p g : ℝ)) ^ 2 =
       (singerCutEndpoint p g : ℝ) :=
     Real.sq_sqrt (Nat.cast_nonneg _)
-  rw [singerCutEndpoint_cast p g hg] at hs
+  rw [singerCutEndpoint_cast p g hg] at hs ⊢
   nlinarith
 
 /-- Exact finite amplification. The Sidon construction is the *input*,
@@ -81,8 +81,8 @@ theorem singerCut_excess_at_least (p g K : ℕ)
       (h (singerCutEndpoint p g) : ℝ) -
         Real.sqrt (singerCutEndpoint p g : ℝ) := by
   have hscale := singerCut_excess_scale p g hg hcard
-  have hgapR : (2 * (p + 1) * (K + 1) : ℝ) ≤ (g : ℝ) :=
-    (Nat.cast_le).2 hgap
+  have hgapR : (2 * (p + 1) * (K + 1) : ℝ) ≤ (g : ℝ) := by
+    exact_mod_cast hgap
   have hpR : 1 ≤ (p : ℝ) := by exact_mod_cast hp
   have hmul : 2 * ((p : ℝ) + 1) * (K : ℝ) ≤
       2 * ((p : ℝ) + 1) *
