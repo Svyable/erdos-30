@@ -77,11 +77,19 @@ theorem marginInt_eq {n : ℕ} (A : Fin n → Fin n → ℤ) (w : Fin n → ℤ)
       A i i * w i - ∑ j ∈ Finset.univ \ {i}, |A i j| * w j := by
   unfold marginInt
   congr 1
-  have hpred : (fun j : Fin n => j != i) = fun j => decide (j ≠ i) := by
-    funext j
-    simp [bne]
-  rw [hpred]
-  simp [Finset.sum, Finset.univ, Finset.sdiff, Multiset.filter]
+  rw [← Finset.filter_ne', Finset.sum_filter, Fin.sum_univ_def]
+  have key : ∀ l : List (Fin n),
+      ((l.filter (fun j => j != i)).map (fun j => |A i j| * w j)).sum
+        = (l.map (fun j => if j ≠ i then |A i j| * w j else 0)).sum := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons a l ih =>
+      by_cases h : a = i
+      · subst h
+        simp [ih]
+      · simp [h, ih, bne]
+  exact key (List.finRange n)
 
 /-- Weighted AM–GM step: `|xᵢxⱼ| ≤ (wⱼ/2wᵢ)xᵢ² + (wᵢ/2wⱼ)xⱼ²`. -/
 theorem abs_mul_le_weighted {wi wj xi xj : ℝ} (hwi : 0 < wi) (hwj : 0 < wj) :
