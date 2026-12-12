@@ -64,6 +64,7 @@ using the repaired nonvacuous parent hypothesis. -/
 theorem middle_sum_inj {A M : Finset ℤ} {W : ℕ} (hA : IsSidonDiff A) :
     Set.InjOn (fun p : ℤ × ℤ => p.1+p.2) ↑(middlePairs A M W) := by
   intro p hp q hq hsum
+  change p.1+p.2 = q.1+q.2 at hsum
   rw [Finset.mem_coe, mem_middlePairs] at hp hq
   rcases hA p.2 hp.2.1 q.1 hq.1 q.2 hq.2.1 p.1 hp.1
       (by omega : p.2-q.1=q.2-p.1) with h | h
