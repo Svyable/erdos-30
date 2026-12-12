@@ -6,6 +6,7 @@ kL < |G| guarantees a translate of I missing B.
 This is a deterministic union-bound lemma, not a random-model assertion.
 -/
 import Erdos30
+import Mathlib.Tactic.Omega
 
 namespace Erdos30.CyclicGap
 
