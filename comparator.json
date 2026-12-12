@@ -1,1 +1,18 @@
-{"challenge_module":"Challenge","definition_names":["IsSidon","Finset.maxSidonSubsetCard","Erdos30.h"],"solution_module":"Solution","theorem_names":["Erdos30.erdos_turan"]}
+{
+  "challenge_module": "Challenge",
+  "definition_names": [
+    "IsSidon",
+    "Finset.maxSidonSubsetCard",
+    "Erdos30.h"
+  ],
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos30.erdos_turan"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

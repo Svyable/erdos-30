@@ -1,8 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# DRAFT — not submitted. Build green locally Dec 8 (lake build exit 0;
-# Erdos30.sidon_card_le_lindstrom, Erdos30.lindstrom, Erdos30.erdos_turan
-# all standard axioms only). Fill in repository/commit once Sven taps the
-# Palomar submission.
+# Not yet submitted; submission is Sven's click. Root package scope is
+# erdos_turan only; singer / isEquivalent_sqrt / cho_s2 are separate
+# per-variant packages (see palomar/ on the packaging branch).
 version: "v0.4"
 
 project:
@@ -54,7 +53,7 @@ sources:
     type: "article"
     location: "Trans. Amer. Math. Soc. 43 (1938), 377–385"
     relationship: "background"
-    note: "Singer's lower bound h(N) ≥ (1 − o(1)) N^{1/2} is NOT formalized here; it is the second burner target for this problem, pending perfect difference sets."
+    note: "Singer's lower bound is formalized in this repository (Singer.lean) but is NOT part of this entry; it is packaged as a separate per-variant entry."
     author_endorsement: "n/a"
   - title: "Erdős Problem 30"
     authors:
@@ -90,13 +89,14 @@ status:
   scope: >-
     Formalized: the Erdős–Turán upper bound in asymptotic form
     ∃ C, ∀ᶠ N, h(N) ≤ √N + C·N^{1/4} (C = 2), via the Lindström bound.
-    Not formalized: Singer's lower bound h(N) ≥ (1 − o(1)) N^{1/2}
-    (needs perfect difference sets, not in Mathlib); the open problem
-    h(N) = N^{1/2} + O_ε(N^ε); the Balogh–Füredi–Roy / O'Bryant /
-    Carter–Hunter–O'Bryant refinements of the constant.
+    Not part of this entry: Singer's lower bound, isEquivalent_sqrt, and
+    the CHO §2 bound (all proved in this repository, packaged as separate
+    per-variant entries); the open problem h(N) = N^{1/2} + O_ε(N^ε);
+    the Balogh–Füredi–Roy / O'Bryant / Carter–Hunter–O'Bryant 0.98183
+    refinements of the constant.
   sorry_count: 0
   sorry_in_definitions: 0
-  axioms: []
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
 
 automation:
   methods:
