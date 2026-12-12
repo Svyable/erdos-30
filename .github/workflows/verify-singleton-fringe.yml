@@ -1,0 +1,39 @@
+name: Verify singleton fringe research
+on:
+  push:
+    branches: [main, research/singleton-fringe-dec10]
+    paths: ['research/reflected-wedge/**', '.github/workflows/verify-singleton-fringe.yml', 'lean-toolchain', 'lake-manifest.json', 'lakefile.toml']
+  pull_request:
+    branches: [main]
+    paths: ['research/reflected-wedge/**', '.github/workflows/verify-singleton-fringe.yml', 'lean-toolchain', 'lake-manifest.json', 'lakefile.toml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          mathlib-cache: false
+      - name: Verify standalone core Lean and finite replay
+        run: |
+          set -o pipefail
+          lean -DwarningAsError=true research/reflected-wedge/ReflectedWedge.lean | tee axiom-audit.txt
+          lake env bash -c 'export LEAN_PATH="$PWD/research/reflected-wedge:$LEAN_PATH"; lean --root=research/reflected-wedge -DwarningAsError=true -o research/reflected-wedge/ReflectedWedge.olean research/reflected-wedge/ReflectedWedge.lean && lean --root=research/reflected-wedge -DwarningAsError=true research/reflected-wedge/FringeCapacity.lean' | tee -a axiom-audit.txt
+          python3 research/reflected-wedge/replay_rectangles.py
+          python3 research/reflected-wedge/replay_singletons.py
+          python3 research/reflected-wedge/replay_singleton_fringe.py
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path('axiom-audit.txt').read_text()
+          for name in ('wedge_iff_of_pair','endpoint_gap_blocks_wedge','wedge_starts_sidon','rectangle_transpose','rectangle_start_unique','edge_iff_unique_start','edge_symm','edge_irrefl','edge_masked_capacity','interval_aligned_edges','interval_wedge_split','singleton_center_antitone','singleton_overlap_rectangle','singleton_center_of_unique_start','singleton_fringe_bounds','singleton_of_fringe_bounds','singleton_fringe_slack','ordered_fringe_coordinates','singleton_slack_injective','bounded_fringe_masked_capacity','bounded_fringe_capacity','choose_nonleaf_from_three','nonleaf_neighbors_of_six','singleton_six_neighbor_slack','boundedFringe_of_six_neighbors','bounded_fringe_endpoint_capacity'):
+              match = re.search(r"'" + r"SidonReflection\." + name + r"' depends on axioms: \[(.*?)\]", s, re.S)
+              assert match, name
+              assert set(x.strip() for x in match.group(1).split(',') if x.strip()) <= {'propext','Quot.sound','Classical.choice'}, match.group(0)
+          PY

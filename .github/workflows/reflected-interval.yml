@@ -1,0 +1,49 @@
+name: Verify reflected interval discrepancy
+on:
+  pull_request:
+    paths:
+      - 'research/reflected-interval/**'
+      - '.github/workflows/reflected-interval.yml'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Exact arithmetic controls
+        run: python3 research/reflected-interval/replay.py
+      - run: lake exe cache get
+      - name: Kernel replay of the reflected interval bound
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true research/reflected-interval/ReflectedInterval.lean 2>&1 | tee capacity.log
+      - name: Audit named transitive axioms and admissions
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('research/reflected-interval/ReflectedInterval.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom|native_decide)\b', src)
+          log = Path('capacity.log').read_text()
+          for short in 'clip_length card_translated translated_discrepancy reflected_interval_discrepancy'.split():
+              name = 'SidonReflectedInterval.' + short
+              m = re.search(re.escape("'" + name + "'") + r' depends on axioms: \[([^\]]*)\]', log)
+              if m:
+                  axioms = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              else:
+                  assert "'" + name + "' does not depend on any axioms" in log, name
+                  axioms = set()
+              assert axioms <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, axioms)
+              print(name, sorted(axioms))
+          PY

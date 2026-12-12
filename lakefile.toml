@@ -1,6 +1,6 @@
 name = "Erdos30"
 version = "0.1.0"
-defaultTargets = ["Erdos30", "Challenge", "Solution", "IsEquivalentSqrt"]
+defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer", "IsEquivalentSqrt"]
 
 [leanOptions]
 autoImplicit = false
@@ -23,5 +23,21 @@ name = "Solution"
 roots = ["Solution"]
 
 [[lean_lib]]
+name = "SidonFiniteTradeoff"
+roots = ["SidonFiniteTradeoff"]
+
+[[lean_lib]]
+name = "PntSpike"
+globs = ["PrimeNumberTheoremAnd.*", "MediumTheta", "PrimeGap"]
+
+[[lean_lib]]
+name = "SingerCore"
+roots = ["SingerCore"]
+
+[[lean_lib]]
+name = "Singer"
+roots = ["Singer"]
+
+[[lean_lib]]
 name = "IsEquivalentSqrt"
-globs = ["PrimeNumberTheoremAnd.*", "MediumTheta", "PrimeGap", "IsEquivalentSqrt"]
+roots = ["IsEquivalentSqrt"]
