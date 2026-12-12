@@ -41,3 +41,16 @@ Step 3 is a universal finite gap inequality, independent of the finite field. Th
 - Do not label this an unconditional *Lean* proof of the h(N) corollary until these bridges compile and are audited with no proof escapes.
 
 **Provenance:** Bose–Chowla (classical) as discussed in Nathanson (2022), DOI 10.1016/j.jnt.2021.07.021; underlying `SingerCore.lean` exists in this repository. Distinct-gap bound is an elementary deduction; no novelty claim, no copied external formalization.
+
+
+## Literature cross-check and rank demotion (2026-12-12)
+
+**This bound is weaker than classical Singer.** Imre Z. Ruzsa's published 2026 survey *Sidon sets from Erdős and Turán to yesterday* (J. London Math. Soc. 114:e70702, [DOI](https://doi.org/10.1112/jlms.70702), §3) explicitly gets `S(p²) ≥ p+1` from a large cyclic gap in Singer's perfect difference set; indeed Erdős/Chowla already observed this in 1944. Hence the Bose-based 3/4 result **is not a new advance on h(N)**. Retain this draft as general-purpose formal combinatorial infrastructure, not a discovery.
+
+The high-value unresolved implication is *unbounded normalized largest Singer gaps*: if prime-indexed Singer sets (size p+1 modulo p²+p+1) have gaps G_p with G_p/p unbounded along a subsequence, then the integer Sidon surplus h(N)-√N is unbounded. Ruzsa explicitly describes this target as open. The algebra is
+
+`N = p²+p+2−G`, `(p+1)²−N = p+G−1`, hence
+
+`h(N)−√N ≥ (p+1)−√N = (p+G−1)/(p+1+√N) ≥ (p+G−1)/(2(p+1))`.
+
+The new `GapToSurplus.lean` isolates only the last inequality and fixed-C bridge over reals. The missing quantifier-changing result **G_p/p unbounded** is not an assumption secretly inserted into a claimed unconditional theorem; it remains explicitly open. The source also notes computationally exceptional Singer gaps, which are *not* a proof of an infinite growth law.
