@@ -1,0 +1,41 @@
+name: Verify cross-term log-width (#30)
+on:
+  pull_request:
+    paths:
+      - 'research/cross-term/**'
+      - '.github/workflows/cross-term.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Check cross-term file
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/cross-term/CrossTerm.lean | tee crossterm.log
+          if grep -q "declaration uses 'sorry'" crossterm.log; then
+            echo "SORRY found"; exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('crossterm.log').read_text()
+          for n in ['cross_tail_bounds','deficit_eq_sq_add_cross',
+                    'deficit_ge_iff_shell_le','endpoint_deficit_ge',
+                    'crossSum_eq','sum_deficit_ge',
+                    'exists_deficit_ge_of_sum','exists_deficit_ge_of_sum_le_log']:
+              m = re.search(r"'CrossTerm\." + n + r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log)
+              assert m, n
+              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, n
+          print('axioms OK')
+          PY
