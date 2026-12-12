@@ -1,7 +1,7 @@
 # Nonzero Sidon differences: statement repair
 
 Source: PR #20 at 0198501c1cd97f50f921c0ee1aa77d66ab0779a2.
-Status: candidate formal repair; exact-head CI must be consulted.
+Status: statement repair with a dedicated named-declaration audit; consult the exact-head CI for pinned-toolchain certification.
 
 The former IsSidonDiff quantified a-b=c-d without requiring a!=b.
 Substituting a=b and c=d shows every two elements of A equal.
@@ -29,6 +29,14 @@ The exact sum/difference equivalence removes a statement-level obstacle
 before attempting that argument.
 
 Reproduce: bash scripts/check-owner-transversal.sh.
-Local environment went offline before compiling these changes; no
-local passing result is claimed. Source changes are independent of
-outside code and preserve the repository's prior attribution.
+A local Lean 4.33.1 compatibility replay compiled both files with
+warnings treated as errors and printed all 12 standard-only axiom
+reports. The repository's pinned Lean 4.35.0-rc2 exact-head CI is the
+separate certification gate; cross-version replay does not replace it.
+The direct Finset.Prod import removes an unused BigOperators dependency.
+Two unused subset binders retain their hypotheses and positional API.
+
+This audit covers OwnerTransversal and its explicit controls. It does
+not transfer proof status to WrapOwnership or other definitions elsewhere
+in the repository. Source changes are independent of outside code and
+preserve the repository's prior attribution.
