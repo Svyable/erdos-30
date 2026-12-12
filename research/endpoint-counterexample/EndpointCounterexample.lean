@@ -3,6 +3,8 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.Ring.Abs
 
+set_option linter.style.haveILetI false
+
 /-!
 Finite core for the two-block quadratic-ruler endpoint counterexample.
 
@@ -33,12 +35,15 @@ private lemma eq_of_dvd_sub_of_abs_lt {p : ℕ} {a b : ℤ}
     (hdiv : (p : ℤ) ∣ b - a) (hlt : |b - a| < (p : ℤ)) : a = b := by
   by_contra hne
   have hsub : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
-  have hle := Int.natAbs_le_of_dvd_ne_zero hdiv hsub
-  have hp0 : (0 : ℤ) ≤ (p : ℤ) := by positivity
-  have : (p : ℤ) ≤ |b - a| := by
-    have h1 : ((Int.natAbs (p : ℤ) : ℕ) : ℤ) ≤ ((Int.natAbs (b - a) : ℕ) : ℤ) := by
-      exact_mod_cast hle
-    simpa [Int.natAbs_cast_nat, Int.cast_natAbs] using h1
+  obtain ⟨q, hq⟩ := hdiv
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    simp at hq
+    exact hsub hq
+  have hppos : (0 : ℤ) < (p : ℤ) := lt_of_le_of_lt (abs_nonneg _) hlt
+  have hge : (p : ℤ) ≤ |b - a| := by
+    rw [hq, abs_mul, abs_of_pos hppos]
+    nlinarith [Int.one_le_abs hq0, hppos]
   linarith
 
 /-- Pair sums of the signed quadratic ruler determine the unordered pair.
@@ -79,7 +84,7 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     have hlt : |(c + d) - (a + b)| < 2 * (p : ℤ) := by
       calc |(c + d) - (a + b)| ≤ |c + d| + |a + b| := by
             have := abs_add_le (c + d) (-(a + b))
-            simpa [sub_eq_add_neg] using this
+            simpa [sub_eq_add_neg, ← neg_add, abs_neg] using this
         _ < 2 * (p : ℤ) := by linarith
     rw [hsplit] at hge
     linarith
@@ -90,9 +95,7 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
   letI : Fact p.Prime := ⟨hp⟩
   have hcast : ∀ t : ℤ, ((t ^ 2 % (p : ℤ) : ℤ) : ZMod p) = (t : ZMod p) ^ 2 := by
     intro t
-    have h1 : ((t ^ 2 % (p : ℤ) : ℤ) : ZMod p) = ((t ^ 2 : ℤ) : ZMod p) :=
-      (ZMod.intCast_eq_intCast_iff _ _ _).mpr (Int.emod_modEq _ _)
-    simpa using h1
+    simp
   have hsq : (a : ZMod p) ^ 2 + (b : ZMod p) ^ 2
       = (c : ZMod p) ^ 2 + (d : ZMod p) ^ 2 := by
     have h2 : ((X : ℤ) : ZMod p) = ((Y : ℤ) : ZMod p) := by rw [hXY]
@@ -152,7 +155,7 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     have hbc : b = c := (eq_of_dvd_sub_of_abs_lt hdiv hlt).symm
     constructor
     · linarith
-    · exact hbc.symm
+    · exact hbc
 
 /-- Translating one block of a Sidon union far enough away preserves
 the Sidon property.  Here both blocks lie in `[0, M]`, are disjoint,
@@ -204,7 +207,9 @@ theorem sidon_union_translate {A B : Finset ℤ} {M C : ℤ}
       rw [abs_mul, abs_of_pos hCpos]
       have h1 : (1 : ℤ) ≤ |(nx + ny) - (nz + nw)| :=
         Int.one_le_abs (sub_ne_zero.mpr hne)
-      nlinarith [h1, hCpos, abs_nonneg ((nx + ny) - (nz + nw))]
+      calc C = 1 * C := (one_mul C).symm
+        _ ≤ |(nx + ny) - (nz + nw)| * C :=
+            mul_le_mul_of_nonneg_right h1 hCpos.le
     have hlt : |(z₀ + w₀) - (x₀ + y₀)| ≤ 2 * M := by
       rw [abs_le]
       constructor <;> linarith
