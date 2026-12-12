@@ -263,3 +263,25 @@ are not certified here. No improved coefficient, solution, or Palomar
 submission is claimed. The PR acceptance gate checks the same Lean
 files, full dependency axiom list, and finite replays on the proposed
 merge; the main project verification remains unchanged.
+
+## Joint singleton/rectangle capacity (bounded follow-up to #12)
+
+Scope claimed: one common finite slack band, rather than a new profile
+or asymptotic theorem. With S=[L,U], let T be bounded-fringe singleton
+triples and F justified actual endpoint-owned slack slots. Let R be a
+finite collection of rectangle-bearing slack slots in [0,H-2] minus F.
+Singleton uniqueness rules out a rectangle at the same leaf difference;
+Sidon uniqueness makes the singleton slack map injective. Therefore
+
+    |T| + |R| <= |[0,H-2] minus F|.
+
+This counts rectangle-bearing displacements, not rectangles with
+multiplicity. The bridge uses the actual middle subset and ambient Sidon
+property. For finite replay the nonvacuous fixture A=(0,1,3,8,12,18),
+B=A without 18, window [2,11], H=11 has two bounded singleton triples,
+two rectangle slots, one endpoint-forbidden slot and nine remaining
+slots. The expanded replay also tests actual endpoint masks on small
+Sidon sets. Acceptance: existing pinned warning-as-error compilation,
+full 28-declaration axiom audit, expanded replay, and normal PR CI.
+No certification asserted until these checks pass. No D-gap, boundary
+mass estimate, uniform epsilon, or improvement of #30 claimed.
