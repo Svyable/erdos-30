@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
@@ -26,7 +27,7 @@ jobs:
           lake build
       - name: Audit sorries and axioms
         run: |
-          set -o pipefail
+          set -euo pipefail
           lake env lean Erdos30.lean | tee axioms.txt
           lake env lean Solution.lean | tee -a axioms.txt
           lake env lean -DwarningAsError=true OwnerTransversal.lean | tee -a axioms.txt
@@ -40,7 +41,7 @@ jobs:
           assert groups, "no #print axioms output found"
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
-          for name in ["legacy_subsingleton", "sidon_diff_iff_sum", "two_point_control", "complementary_shadow", "shadow_collision_identifies"]:
+          for name in ["legacy_subsingleton", "sidon_diff_iff_sum", "two_point_control", "complementary_shadow", "shadow_collision_identifies", "sidon_diff_iff_isSidon", "four_point_shadow_control"]:
               prefix = "'OwnerTransversal." + name + "'"
               assert prefix + " depends on axioms:" in s or prefix + " does not depend on any axioms" in s, name
           print("axioms OK:", groups)
