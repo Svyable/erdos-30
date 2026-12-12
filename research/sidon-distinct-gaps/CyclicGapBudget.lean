@@ -70,13 +70,13 @@ theorem distinct_gap_budget (D : Finset ℕ) (M : ℕ)
     intro a ha b hb hab
     have haM := hle a ha
     have hbM := hle b hb
+    change M + 1 - a = M + 1 - b at hab
     omega
   have hFcard : F.card = D.card := Finset.card_image_of_injOn hinj
   have hFpos : ∀ d ∈ F, 1 ≤ d := by
     intro d hd
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hd
     have := hle a ha
-    dsimp
     omega
   have hsum_img : (∑ d ∈ F, d) = ∑ a ∈ D, (M + 1 - a) :=
     Finset.sum_image hinj
