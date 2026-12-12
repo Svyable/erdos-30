@@ -1,0 +1,42 @@
+name: Endpoint counterexample replay
+on:
+  pull_request:
+    paths:
+      - 'research/endpoint-counterexample/**'
+      - '.github/workflows/endpoint-counterexample.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - run: python3 research/endpoint-counterexample/replay.py
+      - name: Build and audit Lean finite core
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/endpoint-counterexample/EndpointCounterexample.lean | tee endpoint-counterexample.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('research/endpoint-counterexample/EndpointCounterexample.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit)\b', src)
+          log = Path('endpoint-counterexample.log').read_text()
+          for short in "quadRuler_pair_sum sidon_union_translate".split():
+              name = "EndpointCounterexample." + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              else:
+                  assert "'" + name + "' does not depend on any axioms" in log, name
+                  axs = set()
+              assert axs <= {"propext", "Classical.choice", "Quot.sound"}, (name, axs)
+              print(name, sorted(axs))
+          PY
