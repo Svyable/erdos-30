@@ -40,6 +40,7 @@ companion note `WIDTH-TAIL.md`:
 No coefficient below `2√2/3`, no uniform ε/δ, and no statement
 about near-extremal `𝒫` is claimed.  ML/OWN = JCO remains one gate.
 -/
+import Mathlib.Data.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.Linarith
@@ -59,7 +60,7 @@ theorem exists_shell_card_ge {ι : Type*} [DecidableEq ι] (A : Finset ι)
     {K : ℕ} (hK : 0 < K) (shell : ι → Fin K) :
     ∃ k : Fin K, (A.card : ℝ) / K ≤ ((A.filter (fun a => shell a = k)).card : ℝ) := by
   by_contra h
-  push_neg at h
+  simp only [not_exists, not_le] at h
   have hsum : ∑ k : Fin K, (A.filter (fun a => shell a = k)).card = A.card := by
     rw [← Finset.card_eq_sum_card_fiberwise (s := A) (t := Finset.univ)
       (f := shell)]
@@ -240,7 +241,7 @@ theorem larger_mass_gt_of_tail_gt {H α s δ : ℝ} (hH : 0 < H)
     (s - α) / (2 * s ^ 2) * δ
       < ∑ d ∈ T, boxWeight (s * H) d := by
   by_contra h
-  push_neg at h
+  simp only [not_exists, not_le] at h
   exact absurd (tail_priced_of_larger_mass_le hH hs hαs T hT h)
     (not_le_of_gt htail)
 
