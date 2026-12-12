@@ -1,0 +1,38 @@
+name: Private witness circuit audit
+on:
+  push:
+    branches: ['research/30-private-witness-circuits-20261212']
+  pull_request:
+    paths:
+      - 'research/private-witness-circuits/**'
+      - '.github/workflows/private-witness-circuits.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Obtain pinned Mathlib
+        run: |
+          git init "$RUNNER_TEMP/primitive-mathlib"
+          git -C "$RUNNER_TEMP/primitive-mathlib" remote add origin https://github.com/leanprover-community/mathlib4.git
+          git -C "$RUNNER_TEMP/primitive-mathlib" fetch --depth 1 origin fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          git -C "$RUNNER_TEMP/primitive-mathlib" checkout --detach FETCH_HEAD
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: ${{ runner.temp }}/primitive-mathlib
+          auto-config: false
+          build: false
+          test: false
+          use-mathlib-cache: true
+      - name: Strict proof and replay
+        env:
+          ERDOS30_MATHLIB: ${{ runner.temp }}/primitive-mathlib
+        run: bash research/private-witness-circuits/check.sh
+
