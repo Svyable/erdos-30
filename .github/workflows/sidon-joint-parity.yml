@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'OwnerTransversal.lean'
+      - 'OwnerProfileBridge.lean'
       - 'research/JOINT-PARITY.md'
       - '.github/workflows/sidon-joint-parity.yml'
   workflow_dispatch:
@@ -26,8 +27,9 @@ jobs:
           git rev-parse HEAD
           lean --version
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' OwnerTransversal.lean; then exit 1; fi
-          # lean-action above already retrieves the pinned Mathlib cache.
-          lake env lean -DwarningAsError=true OwnerTransversal.lean | tee audit.log
+          # Build only the clean original Sidon interface dependency.
+          lake build Erdos30
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/OwnerTransversal.olean OwnerTransversal.lean | tee audit.log
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -36,4 +38,19 @@ jobs:
           if len(rows)!=len(names) or {name for name,_ in rows}!=names: raise SystemExit("missing audit")
           for name,axs in rows:
               if not {s.strip() for s in axs.split(",") if s.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise SystemExit((name,axs))
+          PY
+      - name: Exact-head natural interface and owner escape ledger
+        run: |
+          set -euo pipefail
+          if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*(axiom|constant)[[:space:]]' OwnerProfileBridge.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true OwnerProfileBridge.lean | tee bridge-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names=set("nat_sidon_iff_intLift intLift_card intLift_interval ownerPairs_card positive_sum_injective joint_capacity_excluding owner_escape_tradeoff owner_gap_or_escape genuine_wrap_card wrap_escape_tradeoff nat_owner_escape_tradeoff missing_payment_control escape_payment_control ledger_saturation_control".split())
+          rows=re.findall(r"^'OwnerTransversal\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",Path("bridge-audit.log").read_text(),re.M)
+          if len(rows)!=len(names) or {name for name,_ in rows}!=names: raise SystemExit("missing bridge audit")
+          for name,axs in rows:
+              if not {s.strip() for s in axs.split(",") if s.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise SystemExit((name,axs))
+          print("PASS: fourteen exact owner-profile declarations, standard axioms only")
           PY
