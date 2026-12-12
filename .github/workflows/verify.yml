@@ -47,7 +47,7 @@ jobs:
           assert groups, "no #print axioms output found"
           for name in ["max_attained", "witness_iff", "erdos_44.variants.empty_start", "empty_start_iff_singer", "positive_test", "zero_boundary", "threshold_perturbation"]:
               assert re.search(r"\x27Erdos44\." + re.escape(name) + r"\x27 (?:depends on axioms:|does not depend on any axioms)", s), name
-          for name in ["posDiffs_mem","posDiffs_positive","posDiffs_card_le","avoids_subset","unique_owner","delete_one","delete_forbidden","mixed_unique","shift_mem","shift_card","shift_sidon","shift_avoids","separated_union","extend_with_budget","extend_max","positive_test","falsifier_test","boundary_test","perturbation_test"]:
+          for name in ["posDiffs_mem","posDiffs_positive","posDiffs_card_le","avoids_subset","unique_owner","delete_one","delete_forbidden","mixed_unique","shift_mem","shift_card","shift_sidon","shift_avoids","separated_union","separated_union_iff","extend_with_budget","extend_max","positive_test","falsifier_test","boundary_test","perturbation_test"]:
               assert re.search(r"\x27Erdos44\.Prefix\." + re.escape(name) + r"\x27 (?:depends on axioms:|does not depend on any axioms)", s), name
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
