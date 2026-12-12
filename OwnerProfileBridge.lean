@@ -63,7 +63,11 @@ theorem mem_ownerPairs {A W : Finset ℤ} {p : ℤ × ℤ} :
     p ∈ ownerPairs A W ↔
       p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 < p.2 ∧ p.2-p.1 ∈ W := by
   simp only [ownerPairs,Finset.mem_filter,Finset.mem_product]
-  tauto
+  constructor
+  · rintro ⟨⟨hx,hy⟩,hlt,hw⟩
+    exact ⟨hx,hy,hlt,hw⟩
+  · rintro ⟨hx,hy,hlt,hw⟩
+    exact ⟨⟨hx,hy⟩,hlt,hw⟩
 
 theorem ownerPairs_image (A W : Finset ℤ) :
     (ownerPairs A W).image (fun p => p.2-p.1) = W ∩ posDiffs A := by
@@ -78,7 +82,7 @@ theorem ownerPairs_image (A W : Finset ℤ) :
     obtain ⟨hw,hp⟩ := Finset.mem_inter.mp hd
     obtain ⟨x,hx,y,hy,hlt,he⟩ := mem_posDiffs.mp hp
     exact Finset.mem_image.mpr ⟨(x,y),
-      mem_ownerPairs.mpr ⟨hx,hy,hlt,he ▸ hw⟩,he⟩
+      mem_ownerPairs.mpr ⟨hx,hy,hlt,he.symm ▸ hw⟩,he⟩
 
 /-- Counting actual owners is exactly counting present differences. -/
 theorem ownerPairs_card {A : Finset ℤ} (hA : IsSidonDiff A) (W : Finset ℤ) :
