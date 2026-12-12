@@ -1,0 +1,27 @@
+name: Owner transversal nonzero audit
+on:
+  pull_request:
+    paths:
+      - 'OwnerTransversal.lean'
+      - 'OwnerTransversalAudit.lean'
+      - 'scripts/check-owner-transversal.sh'
+      - '.github/workflows/owner-transversal.yml'
+  push:
+    branches: ['repair/sidon-nonzero-difference-dec12-bbae8']
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Get pinned Mathlib cache
+        run: lake exe cache get
+      - name: Compile exact source and audit declarations
+        run: bash scripts/check-owner-transversal.sh
