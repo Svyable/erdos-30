@@ -54,3 +54,7 @@ The high-value unresolved implication is *unbounded normalized largest Singer ga
 `h(N)−√N ≥ (p+1)−√N = (p+G−1)/(p+1+√N) ≥ (p+G−1)/(2(p+1))`.
 
 The new `GapToSurplus.lean` isolates only the last inequality and fixed-C bridge over reals. The missing quantifier-changing result **G_p/p unbounded** is not an assumption secretly inserted into a claimed unconditional theorem; it remains explicitly open. The source also notes computationally exceptional Singer gaps, which are *not* a proof of an infinite growth law.
+
+## Executed finite controls
+
+At the branch's companion checker `replay.py`, both `python3 replay.py` and `python3 -O replay.py` exited 0 on the authorized Mac (2026-12-12). These tests used a primitive generator of quadratic finite fields to build actual modular Bose sets for odd primes 3,5,7,11,13,17,19,23,29; verified modular Sidon, distinct clockwise gaps, the maximum-gap budget, rotation preserving modular and integer Sidon, and exact strict 3/4 margin. Independently exhaustively tested **5,798** positive distinct gap families through M=12, and a non-Sidon modular counterexample. Finite computational evidence only, not a substitute for a universal Lean theorem.
