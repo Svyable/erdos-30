@@ -1,6 +1,6 @@
 name = "Erdos30"
 version = "0.1.0"
-defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff"]
+defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer"]
 
 [leanOptions]
 autoImplicit = false
@@ -25,3 +25,15 @@ roots = ["Solution"]
 [[lean_lib]]
 name = "SidonFiniteTradeoff"
 roots = ["SidonFiniteTradeoff"]
+
+[[lean_lib]]
+name = "PntSpike"
+globs = ["PrimeNumberTheoremAnd.*", "MediumTheta", "PrimeGap"]
+
+[[lean_lib]]
+name = "SingerCore"
+roots = ["SingerCore"]
+
+[[lean_lib]]
+name = "Singer"
+roots = ["Singer"]
