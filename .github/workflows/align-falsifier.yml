@@ -1,0 +1,40 @@
+name: Verify C-ALIGN scale-selection falsifier
+on:
+  pull_request:
+    paths:
+      - 'research/align-falsifier/**'
+      - '.github/workflows/align-falsifier.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Check align falsifier file
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/align-falsifier/AlignFalsifier.lean | tee align.log
+          if grep -q "declaration uses 'sorry'" align.log; then
+            echo "SORRY found"; exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('align.log').read_text()
+          for n in ['pair_sum_inj','card_loc_window_le',
+                    'tail_le_two_mul_diff_add','tail_le_two_mul_shell_add',
+                    'not_exists_uniform_deficit']:
+              m = re.search(r"'AlignFalsifier\." + n + r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log)
+              assert m, n
+              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, n
+          print('axioms OK')
+          PY
