@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
 Finite core for the two-block quadratic-ruler endpoint counterexample.
@@ -55,10 +56,10 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
   have hppos : (0 : ℤ) < (p : ℤ) := by exact_mod_cast hp.pos
   -- Bounds for the two index sums.
   have hab : |a + b| < (p : ℤ) := by
-    calc |a + b| ≤ |a| + |b| := abs_add a b
+    calc |a + b| ≤ |a| + |b| := abs_add_le a b
       _ < (p : ℤ) := by linarith
   have hcd : |c + d| < (p : ℤ) := by
-    calc |c + d| ≤ |c| + |d| := abs_add c d
+    calc |c + d| ≤ |c| + |d| := abs_add_le c d
       _ < (p : ℤ) := by linarith
   -- Quotient/remainder split at `2p`.
   set X : ℤ := (a ^ 2 % (p : ℤ)) + (b ^ 2 % (p : ℤ)) with hX
@@ -77,7 +78,7 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
       nlinarith
     have hlt : |(c + d) - (a + b)| < 2 * (p : ℤ) := by
       calc |(c + d) - (a + b)| ≤ |c + d| + |a + b| := by
-            have := abs_add (c + d) (-(a + b))
+            have := abs_add_le (c + d) (-(a + b))
             simpa [sub_eq_add_neg] using this
         _ < 2 * (p : ℤ) := by linarith
     rw [hsplit] at hge
@@ -86,13 +87,12 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     have : (c + d) - (a + b) = 0 := by rw [← hsplit, hXY]; ring
     linarith
   -- Reduce the residue-sum equality modulo `p`.
-  haveI : Fact p.Prime := ⟨hp⟩
+  letI : Fact p.Prime := ⟨hp⟩
   have hcast : ∀ t : ℤ, ((t ^ 2 % (p : ℤ) : ℤ) : ZMod p) = (t : ZMod p) ^ 2 := by
     intro t
-    rw [ZMod.intCast_eq_intCast_iff]
-    have hmod : t ^ 2 % (p : ℤ) ≡ t ^ 2 [ZMOD (p : ℤ)] := Int.emod_modEq _ _
-    -- `Int.ModEq` with modulus `(p : ℤ)` is the same as `[ZMOD p]`.
-    simpa using hmod
+    have h1 : ((t ^ 2 % (p : ℤ) : ℤ) : ZMod p) = ((t ^ 2 : ℤ) : ZMod p) :=
+      (ZMod.intCast_eq_intCast_iff _ _ _).mpr (Int.emod_modEq _ _)
+    simpa using h1
   have hsq : (a : ZMod p) ^ 2 + (b : ZMod p) ^ 2
       = (c : ZMod p) ^ 2 + (d : ZMod p) ^ 2 := by
     have h2 : ((X : ℤ) : ZMod p) = ((Y : ℤ) : ZMod p) := by rw [hXY]
@@ -108,8 +108,9 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     rw [hd'] at hsq
     linear_combination -hsq
   have h2ne : (2 : ZMod p) ≠ 0 := by
-    rw [Ne, ZMod.natCast_zmod_eq_zero_iff_dvd]
-    intro hdvd
+    intro h20
+    have hdvd : p ∣ 2 :=
+      (ZMod.natCast_eq_zero_iff 2 p).mp (by exact_mod_cast h20)
     have : p ≤ 2 := Nat.le_of_dvd (by norm_num) hdvd
     have : p = 2 := by
       have := hp.two_le
@@ -130,10 +131,10 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
       linear_combination -hca
     have hlt : |a - c| < (p : ℤ) := by
       calc |a - c| ≤ |a| + |c| := by
-            have := abs_add a (-c)
+            have := abs_add_le a (-c)
             simpa [sub_eq_add_neg] using this
         _ < (p : ℤ) := by linarith
-    have hac : a = c := eq_of_dvd_sub_of_abs_lt hdiv hlt
+    have hac : a = c := (eq_of_dvd_sub_of_abs_lt hdiv hlt).symm
     constructor
     · exact hac
     · linarith
@@ -145,10 +146,10 @@ theorem quadRuler_pair_sum {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
       linear_combination -hcb
     have hlt : |b - c| < (p : ℤ) := by
       calc |b - c| ≤ |b| + |c| := by
-            have := abs_add b (-c)
+            have := abs_add_le b (-c)
             simpa [sub_eq_add_neg] using this
         _ < (p : ℤ) := by linarith
-    have hbc : b = c := eq_of_dvd_sub_of_abs_lt hdiv hlt
+    have hbc : b = c := (eq_of_dvd_sub_of_abs_lt hdiv hlt).symm
     constructor
     · linarith
     · exact hbc.symm
@@ -203,7 +204,7 @@ theorem sidon_union_translate {A B : Finset ℤ} {M C : ℤ}
       rw [abs_mul, abs_of_pos hCpos]
       have h1 : (1 : ℤ) ≤ |(nx + ny) - (nz + nw)| :=
         Int.one_le_abs (sub_ne_zero.mpr hne)
-      nlinarith
+      nlinarith [h1, hCpos, abs_nonneg ((nx + ny) - (nz + nw))]
     have hlt : |(z₀ + w₀) - (x₀ + y₀)| ≤ 2 * M := by
       rw [abs_le]
       constructor <;> linarith
@@ -228,11 +229,11 @@ theorem sidon_union_translate {A B : Finset ℤ} {M C : ℤ}
   · left
     have h1 : nx = nz := hstatus x₀ nx nz hnx hnz hxA hxB hzA hzB
     have h2 : ny = nw := hstatus y₀ ny nw hny hnw hyA hyB hwA hwB
-    constructor <;> rw [h1, h2]
+    exact ⟨by rw [h1], by rw [h2]⟩
   · right
     have h1 : nx = nw := hstatus x₀ nx nw hnx hnw hxA hxB hwA hwB
     have h2 : ny = nz := hstatus y₀ ny nz hny hnz hyA hyB hzA hzB
-    constructor <;> rw [h1, h2]
+    exact ⟨by rw [h1], by rw [h2]⟩
 
 end EndpointCounterexample
 
