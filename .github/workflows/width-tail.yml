@@ -1,0 +1,43 @@
+name: Verify width/tail pricing (#30)
+on:
+  pull_request:
+    paths:
+      - 'research/width-tail/**'
+      - '.github/workflows/width-tail.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Check width/tail file
+        run: |
+          set -o pipefail
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/width-tail/WidthTail.lean | tee widthtail.log
+          if grep -q "declaration uses 'sorry'" widthtail.log; then
+            echo "SORRY found"; exit 1
+          fi
+          python3 research/width-tail/cluster_deficit.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('widthtail.log').read_text()
+          for n in ['exists_shell_card_ge','shell_tail_and_diff',
+                    'exists_width_priced_shell','boxWeight_tail_lower',
+                    'boxWeight_le_inv','tail_mass_comparable',
+                    'tail_priced_of_larger_mass_le',
+                    'larger_mass_gt_of_tail_gt']:
+              m = re.search(r"'WidthTail\." + n + r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log)
+              assert m, n
+              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, n
+          print('axioms OK')
+          PY
