@@ -52,7 +52,7 @@ theorem two_price_bound {α β γ : Type*} [DecidableEq α] [DecidableEq β]
     obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hz
     exact hT p hp
   calc
-    _ = ∑ p ∈ P,q*w p := Finset.mul_sum _ _ _
+    _ = ∑ p ∈ P,q*w p := by rw [Finset.mul_sum]
     _ ≤ ∑ p ∈ P,(u (f p)+v (g p)) := Finset.sum_le_sum hc
     _ = (∑ d ∈ P.image f,u d)+∑ s ∈ P.image g,v s := by
       rw [Finset.sum_add_distrib,Finset.sum_image hf,Finset.sum_image hg]
@@ -108,17 +108,21 @@ theorem middleCount_le_priceBudget {A S L R M : Finset ℤ}
     obtain ⟨hs,hcompat⟩ := middle_coordinates hA hbox hp
     exact hprice.2 _ (lag_mem_of_middle hA hL hR hLM hRM hp) _ hs hcompat
 
-/-- Unit-scale prices recover an elementary split-price certificate.
-This is a regression of the weak-duality direction, not an
-asymptotic estimate. -/
+/-- Genuine finite control: the same actual example as PR56 admits
+a tight split-price certificate. The lag 2 edge pays half from its
+lag and half from its sum. Scale 2 makes the certificate integral. -/
 theorem split_price_control :
-    let P : Finset (ℕ × ℕ) := {(1,2),(2,3)}
-    let D : Finset ℕ := {1,2}
-    let T : Finset ℕ := {2,3}
-    let u : ℕ → ℕ := fun _ => 1
-    let v : ℕ → ℕ := fun _ => 1
-    2*(∑ _p ∈ P, (2:ℕ)) =
-      2*((∑ d ∈ D,u d)+∑ s ∈ T,v s) := by decide
+    let A : Finset ℤ := {0,1,3}
+    let S : Finset ℤ := {0}
+    let M : Finset ℤ := {1}
+    let D : Finset ℤ := {1,2,3}
+    let T := sumInventory A 0 3
+    let u : ℤ → ℕ := fun d => if d=1 then 2 else if d=2 then 1 else 0
+    let v : ℤ → ℕ := fun s => if s=4 then 1 else 0
+    FeasiblePrices S M D T 3 0 3 2 u v ∧
+      2*middleCount A S M 3 = priceBudget D T u v := by
+  unfold FeasiblePrices
+  decide
 
 #print axioms anchorMultiplicity_eq_sumCap
 #print axioms two_price_bound
