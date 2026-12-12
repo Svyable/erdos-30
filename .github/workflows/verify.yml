@@ -29,6 +29,7 @@ jobs:
           set -o pipefail
           lake env lean Erdos30.lean | tee axioms.txt
           lake env lean Solution.lean | tee -a axioms.txt
+          lake env lean -DwarningAsError=true OwnerTransversal.lean | tee -a axioms.txt
           if grep -q "declaration uses 'sorry'" axioms.txt; then
             echo "SORRY found in Solution path"; exit 1
           fi
@@ -39,5 +40,8 @@ jobs:
           assert groups, "no #print axioms output found"
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
+          for name in ["legacy_subsingleton", "sidon_diff_iff_sum", "two_point_control", "complementary_shadow", "shadow_collision_identifies"]:
+              prefix = "'OwnerTransversal." + name + "'"
+              assert prefix + " depends on axioms:" in s or prefix + " does not depend on any axioms" in s, name
           print("axioms OK:", groups)
           PY
