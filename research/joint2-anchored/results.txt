@@ -1,0 +1,57 @@
+homometric: lags equal, anchored 3 != 2, sliding equal all W
+{'label': 'bose-chowla p=101', 'N': 10113, 'W': 101, 'anchors': 16, 'J': 28, 'ratio': 0.0173}
+{'label': 'bose-chowla p=101', 'N': 10113, 'W': 1008, 'anchors': 16, 'J': 1045, 'ratio': 0.0648}
+{'label': 'bose-chowla p=199', 'N': 39340, 'W': 198, 'anchors': 18, 'J': 65, 'ratio': 0.0182}
+{'label': 'bose-chowla p=199', 'N': 39340, 'W': 2793, 'anchors': 18, 'J': 1699, 'ratio': 0.0338}
+{'label': 'greedy m=80', 'N': 15687, 'W': 125, 'anchors': 25, 'J': 366, 'ratio': 0.1171}
+{'label': 'greedy m=80', 'N': 15687, 'W': 1402, 'anchors': 25, 'J': 5309, 'ratio': 0.1515}
+[
+ {
+  "label": "bose-chowla p=101",
+  "N": 10113,
+  "W": 101,
+  "anchors": 16,
+  "J": 28,
+  "ratio": 0.0173
+ },
+ {
+  "label": "bose-chowla p=101",
+  "N": 10113,
+  "W": 1008,
+  "anchors": 16,
+  "J": 1045,
+  "ratio": 0.0648
+ },
+ {
+  "label": "bose-chowla p=199",
+  "N": 39340,
+  "W": 198,
+  "anchors": 18,
+  "J": 65,
+  "ratio": 0.0182
+ },
+ {
+  "label": "bose-chowla p=199",
+  "N": 39340,
+  "W": 2793,
+  "anchors": 18,
+  "J": 1699,
+  "ratio": 0.0338
+ },
+ {
+  "label": "greedy m=80",
+  "N": 15687,
+  "W": 125,
+  "anchors": 25,
+  "J": 366,
+  "ratio": 0.1171
+ },
+ {
+  "label": "greedy m=80",
+  "N": 15687,
+  "W": 1402,
+  "anchors": 25,
+  "J": 5309,
+  "ratio": 0.1515
+ }
+]
