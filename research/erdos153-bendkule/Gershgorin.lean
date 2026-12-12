@@ -77,8 +77,11 @@ theorem marginInt_eq {n : ℕ} (A : Fin n → Fin n → ℤ) (w : Fin n → ℤ)
       A i i * w i - ∑ j ∈ Finset.univ \ {i}, |A i j| * w j := by
   unfold marginInt
   congr 1
-  rw [← Finset.sum_filter]
-  simp [Finset.sum, Multiset.sum_map_filter]
+  have hpred : (fun j : Fin n => j != i) = fun j => decide (j ≠ i) := by
+    funext j
+    simp [bne]
+  rw [hpred]
+  simp [Finset.sum, Finset.univ, Finset.sdiff, Multiset.filter]
 
 /-- Weighted AM–GM step: `|xᵢxⱼ| ≤ (wⱼ/2wᵢ)xᵢ² + (wᵢ/2wⱼ)xⱼ²`. -/
 theorem abs_mul_le_weighted {wi wj xi xj : ℝ} (hwi : 0 < wi) (hwj : 0 < wj) :
@@ -119,7 +122,7 @@ theorem quadForm_pos_of_margins {n : ℕ} (A : Fin n → Fin n → ℝ)
             + w i / (2 * w j) * (x j) ^ 2) := by
       intro i j
       have h1 : -(x i * x j * A i j) ≤ |A i j| * |x i * x j| := by
-        calc -(x i * x j * A i j) ≤ |x i * x j * A i j| := neg_abs_le _
+        calc -(x i * x j * A i j) ≤ |x i * x j * A i j| := neg_le_abs _
           _ = |A i j| * |x i * x j| := by rw [abs_mul, abs_mul]; ring
       exact le_trans h1 (mul_le_mul_of_nonneg_left
         (abs_mul_le_weighted (hw i) (hw j)) (abs_nonneg _))
@@ -168,7 +171,8 @@ theorem quadForm_pos_of_margins {n : ℕ} (A : Fin n → Fin n → ℝ)
                 |A i j| * (w i / (2 * w j) * (x j) ^ 2)
             = ∑ i, ∑ j, if j ≠ i then
                 |A i j| * (w i / (2 * w j) * (x j) ^ 2) else 0 :=
-              Finset.sum_congr rfl (fun i _ => hconv _ i)
+              Finset.sum_congr rfl (fun i _ => hconv (fun i j =>
+                |A i j| * (w i / (2 * w j) * (x j) ^ 2)) i)
           _ = ∑ j, ∑ i, if j ≠ i then
                 |A i j| * (w i / (2 * w j) * (x j) ^ 2) else 0 :=
               Finset.sum_comm
@@ -176,13 +180,19 @@ theorem quadForm_pos_of_margins {n : ℕ} (A : Fin n → Fin n → ℝ)
                 |A j i| * (w i / (2 * w j) * (x j) ^ 2) := by
               apply Finset.sum_congr rfl
               intro j _
-              rw [← hconv (fun j i =>
-                |A j i| * (w i / (2 * w j) * (x j) ^ 2)) j]
-              apply Finset.sum_congr rfl
-              intro i _
-              by_cases h : i = j
-              · subst h; simp
-              · simp [h, Ne.symm h, hsymm i j]
+              calc (∑ i, if j ≠ i then
+                      |A i j| * (w i / (2 * w j) * (x j) ^ 2) else 0)
+                  = ∑ i, if i ≠ j then
+                      |A j i| * (w i / (2 * w j) * (x j) ^ 2) else 0 := by
+                    apply Finset.sum_congr rfl
+                    intro i _
+                    by_cases h : i = j
+                    · subst h; simp
+                    · simp [h, Ne.symm h, hsymm i j]
+                _ = ∑ i ∈ Finset.univ \ {j},
+                      |A j i| * (w i / (2 * w j) * (x j) ^ 2) :=
+                    (hconv (fun j i =>
+                      |A j i| * (w i / (2 * w j) * (x j) ^ 2)) j).symm
       rw [hsecond, hfirst]
       ring
     calc ∑ i, ∑ j ∈ Finset.univ \ {i}, -(x i * x j * A i j)
