@@ -1,0 +1,45 @@
+name: Sidon definition repair
+on:
+  pull_request:
+    paths:
+      - 'research/joint2-anchored/**'
+      - 'research/joint2-anchored-sharp/**'
+      - 'research/joint2-threshold/**'
+      - 'research/joint2-middle/**'
+      - 'research/sidon-mechanism/**'
+      - '.github/workflows/sidon-definition-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Rebuild corrected statements and audit their bridges
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          lake exe cache get
+          lake build Erdos30
+          build_dir=$(mktemp -d)
+          export LEAN_PATH="$build_dir:$(lake env printenv LEAN_PATH)"
+          for spec in \
+            'research/joint2-anchored/AnchoredWindow.lean:AnchoredWindow' \
+            'research/joint2-anchored-sharp/SharperBudget.lean:SharperBudget' \
+            'research/joint2-threshold/ThresholdBudget.lean:ThresholdBudget' \
+            'research/joint2-middle/MiddleBudget.lean:MiddleBudget' \
+            'research/sidon-mechanism/Mechanism.lean:Mechanism'; do
+            src=${spec%:*}
+            name=${spec#*:}
+            lean -DwarningAsError=true -o "$build_dir/$name.olean" "$src" 2>&1 | tee "$name.log"
+          done
+          lean -DwarningAsError=true research/sidon-mechanism/DefinitionAudit.lean 2>&1 | tee definition-audit.log
+          python3 research/sidon-mechanism/audit_definitions.py
