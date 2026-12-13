@@ -104,7 +104,67 @@ theorem clear_row_bound (C B : Finset ℤ) (y : ℤ)
   have h₅ := hit_le_one C B y hnB hc
   omega
 
+def clearSlots (C B : Finset ℤ) (y : ℤ) :=
+  (clearRow C B y).image (fun x => x+y)
+
+theorem clearSlots_card (C B : Finset ℤ) (y : ℤ) :
+    (clearSlots C B y).card = (clearRow C B y).card := by
+  exact Finset.card_image_of_injective _ (by intro x z h; change x+y=z+y at h; omega)
+
+/-- Different rows of the same cluster use disjoint sum slots. -/
+theorem clearSlots_disjoint {C B : Finset ℤ} (hC : SumUnique C)
+    {y z : ℤ} (hy : y ∈ C) (hz : z ∈ C) (hne : y ≠ z) :
+    Disjoint (clearSlots C B y) (clearSlots C B z) := by
+  rw [Finset.disjoint_left]
+  intro s hs ht
+  obtain ⟨x,hx,he⟩ := Finset.mem_image.mp hs
+  obtain ⟨v,hv,hf⟩ := Finset.mem_image.mp ht
+  obtain ⟨hxr,_⟩ := Finset.mem_filter.mp hx
+  obtain ⟨hvr,_⟩ := Finset.mem_filter.mp hv
+  obtain ⟨hxC,_,hxy⟩ := Finset.mem_filter.mp hxr
+  obtain ⟨hvC,_,hvz⟩ := Finset.mem_filter.mp hvr
+  rcases hC _ hxC _ hy _ hvC _ hz (he.trans hf.symm) with e | e
+  · exact hne e.2
+  · omega
+
+/-- Aggregate all certified row counts in a chosen family of upper marks. -/
+theorem clearSlots_aggregate (C B T : Finset ℤ) (hC : SumUnique C)
+    (hT : T ⊆ C) :
+    (T.biUnion (clearSlots C B)).card =
+      ∑ y ∈ T, (clearRow C B y).card := by
+  classical
+  have hd : (T : Set ℤ).PairwiseDisjoint (clearSlots C B) := by
+    intro y hy z hz hne
+    exact clearSlots_disjoint hC (hT hy) (hT hz) hne
+  rw [Finset.card_biUnion hd]
+  exact Finset.sum_congr rfl (fun y _ => clearSlots_card C B y)
+
+/-- For a fixed sum row, two realized lags cannot share a lower or an
+    upper owner in an ambient signed-Sidon set containing the row marks. -/
+theorem middle_row_matching {A : Finset ℤ}
+    (hA : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+      b-a=d-c → a=b ∧ c=d ∨ a=c ∧ b=d)
+    {x z y v u w t : ℤ}
+    (hx : x ∈ A) (hz : z ∈ A) (hv : v ∈ A) (hu : u ∈ A)
+    (hw : w ∈ A) (ht : t ∈ A)
+    (hxz : x ≠ z) (hvu : u-v=x+y) (hwt : t-w=z+y)
+    (hdisj : ∀ a ∈ A, a=x ∨ a=z → a≠v ∧ a≠u ∧ a≠w ∧ a≠t) :
+    v ≠ w ∧ u ≠ t := by
+  constructor
+  · intro h
+    have he : u-t=x-z := by omega
+    rcases hA t ht u hu z hz x hx he with e | e
+    · omega
+    · exact (hdisj z hz (Or.inr rfl)).2.2.2 e.1.symm
+  · intro h
+    have he : w-v=x-z := by omega
+    rcases hA v hv w hw z hz x hx he with e | e
+    · omega
+    · exact (hdisj z hz (Or.inr rfl)).1 e.1.symm
+
 end SidonRankMask
 #print axioms SidonRankMask.hit_le_two
 #print axioms SidonRankMask.hit_le_one
 #print axioms SidonRankMask.clear_row_bound
+#print axioms SidonRankMask.clearSlots_aggregate
+#print axioms SidonRankMask.middle_row_matching
