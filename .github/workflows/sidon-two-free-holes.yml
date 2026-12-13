@@ -34,7 +34,7 @@ jobs:
           from pathlib import Path
           report = Path("audit.log").read_text()
           lines = re.findall(r"^'SidonTwoHoles\.(\w+)' depends on axioms: \[(.*?)\]$", report, re.M)
-          expected = {"assemble", "repair", "repair_sharp"}
+          expected = {"assemble", "repair", "repair_sharp", "repair_one_of_missing_sum"}
           assert {name for name, _ in lines} == expected, report
           assert all(set(axioms.split(", ")) <= {"propext", "Classical.choice", "Quot.sound"}
                      for _, axioms in lines), report
