@@ -88,7 +88,6 @@ theorem singerCut_excess_at_least (p g K : ℕ)
       2 * ((p : ℝ) + 1) *
         ((h (singerCutEndpoint p g) : ℝ) -
           Real.sqrt (singerCutEndpoint p g : ℝ)) := by
-    push_cast at hgapR
     nlinarith
   exact (mul_le_mul_iff_of_pos_left (by positivity : 0 < 2 * ((p : ℝ) + 1))).mp hmul
 
