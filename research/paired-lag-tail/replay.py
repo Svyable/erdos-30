@@ -80,6 +80,37 @@ def geometry(A, N, W, L, t):
     return E, set(owners)
 
 
+def movable(A, t, W, L):
+    owners = {v - u: u for u in A for v in A if u < v}
+    require(t > 0 and t not in owners, "move needs missing positive shift")
+    price_set = set()
+    demand = loss = total = 0
+    for h in range(1, W + 1):
+        if h not in owners or h + t not in owners:
+            continue
+        q = owners[h] - owners[h + t]
+        require(q not in (0, t), "impossible equal ends")
+        u = max(0, h - L)
+        r = max(0, u - max(0, t - q))
+        ell = max(0, u - max(0, q))
+        total += r + ell
+        demand += u
+        fee = max(0, u - r - ell)
+        loss += fee
+        if 0 < q < t:
+            price = min(q, t - q)
+            require(0 < 2 * price < t and price not in price_set,
+                    "nested price must be a unique small gap")
+            price_set.add(price)
+            require(fee <= price, "nested price failed")
+        else:
+            require(fee == 0, "nonnested row lost weight")
+    m = (t - 1) // 2
+    require(loss <= m * (m + 1) // 2 and total >= demand - loss,
+            "movable aggregate failed")
+    return price_set, total
+
+
 def main():
     for p, want in {11: (16, 0), 101: (144, 251), 199: (0, 650), 401: (0, 6935)}.items():
         N, A = bose(p)
@@ -88,6 +119,11 @@ def main():
         r, D_ref = geometry(sorted(N - a for a in A), N, W, W // 4, p + 1)
         require(D == D_ref and (f, r) == want, "genuine same-lag reflection control")
         print(f"p={p} N={N} W={W} E={f}/{r}")
+    require(movable([0, 2, 5, 9], 6, 3, 0)[0] == {2}, "positive nested control")
+    for Q in (10000, 1000000):
+        h = isqrt(isqrt(Q ** 3))
+        require(movable([0, h + 1, Q, Q + h], 1, h, 0) == (set(), h),
+                "nonlocal retained-pair control")
     count = 0
     for mask in range(1 << 9):
         A = [a for a in range(9) if mask >> a & 1]
@@ -99,6 +135,7 @@ def main():
                 for W in (3, 8):
                     for L in sorted({0, W // 4, W}):
                         geometry(A, 8, W, L, t)
+                        movable(A, t, W, L)
                         count += 1
     print(f"{count} exact finite controls")
 
