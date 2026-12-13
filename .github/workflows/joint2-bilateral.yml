@@ -1,0 +1,32 @@
+name: Joint2 bilateral capacity
+on:
+  pull_request:
+    paths:
+      - 'research/joint2-bilateral/**'
+      - '.github/workflows/joint2-bilateral.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          lake exe cache get
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/joint2-bilateral/Bilateral.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          assert not re.search(r'\b(sorry|admit|native_decide)\b', Path('research/joint2-bilateral/Bilateral.lean').read_text())
+          log = Path('audit.log').read_text()
+          m = re.search(r"'BilateralCapacity.bilateral' depends on axioms: \[([^\]]*)\]", log)
+          assert (m and set(filter(None, map(str.strip, m[1].split(',')))) <= {'propext','Classical.choice','Quot.sound'}) or "'BilateralCapacity.bilateral' does not depend on any axioms" in log
+          PY
