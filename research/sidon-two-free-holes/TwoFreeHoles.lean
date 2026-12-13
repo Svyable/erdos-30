@@ -235,4 +235,39 @@ theorem repair_sharp :
 
 #print axioms repair_sharp
 
+
+/-- A missing midpoint sum is enough for a net gain: only one old mark need be deleted. -/
+theorem repair_one_of_missing_sum {A : Int → Prop} {x y : Int} (hlt : x < y)
+    (hx : Sidon (addMark A x)) (hy : Sidon (addMark A y))
+    (hxf : ¬ A x) (hyf : ¬ A y)
+    (hSum : ∀ ⦃u v⦄, A u → A v → x+y ≠ u+v) :
+    ∃ D : List Int, D.length ≤ 1 ∧ (∀ z ∈ D, A z) ∧
+      Sidon (addMark (addMark (keep A D) x) y) := by
+  have hA : Sidon A := mono hx (fun _ h => Or.inl h)
+  have done (D : List Int)
+      (hd : ∀ ⦃u v⦄, keep A D u → keep A D v → x+v ≠ y+u)
+      (hl : ¬ keep A D (2*x-y)) (hr : ¬ keep A D (2*y-x)) :
+      Sidon (addMark (addMark (keep A D) x) y) :=
+    assemble hlt
+      (mono hx (fun _ h => h.elim (fun h => Or.inl h.1) Or.inr))
+      (mono hy (fun _ h => h.elim (fun h => Or.inl h.1) Or.inr))
+      (fun {_ _} hu hv => hSum hu.1 hv.1) hd hl hr
+  have simple {z : Int} (hz : A z) : ∀ w ∈ [z], A w := by
+    intro w hw
+    simp only [List.mem_singleton] at hw
+    exact hw ▸ hz
+  by_cases hl : A (2*x-y)
+  · have hr : ¬ A (2*y-x) := fun hr => hSum hl hr (by omega)
+    exact ⟨[2*x-y], by simp, simple hl,
+      done _ (fun {_ _} ha hb => no_diff_left hlt hx hxf hl ha.1 hb.1)
+        (fun h => h.2 (by simp)) (fun h => hr h.1)⟩
+  · by_cases hr : A (2*y-x)
+    · exact ⟨[2*y-x], by simp, simple hr,
+        done _ (fun {_ _} ha hb => no_diff_right hlt hy hyf hr ha.1 hb.1)
+          (fun h => hl h.1) (fun h => h.2 (by simp))⟩
+    · obtain ⟨D,hD,hDA,hDiff⟩ := select_diff hA hlt
+      exact ⟨D,hD,hDA,done D hDiff (fun h => hl h.1) (fun h => hr h.1)⟩
+
+#print axioms repair_one_of_missing_sum
+
 end SidonTwoHoles
