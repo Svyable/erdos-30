@@ -1,0 +1,49 @@
+name: Rank-mask leapfrog
+on:
+  pull_request:
+    paths:
+      - 'research/rank-mask/**'
+      - '.github/workflows/rank-mask.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          lake exe cache get
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/rank-mask/RankMask.lean 2>&1 | tee audit.log
+          python3 research/rank-mask/check.py
+          python3 -O research/rank-mask/check.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/rank-mask/RankMask.lean').read_text()
+          if re.search(r'\b(sorry|admit|native_decide)\b', source):
+              raise SystemExit('forbidden proof shortcut')
+          log = Path('audit.log').read_text()
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          for short in ('hit_le_two','hit_le_one','clear_row_bound','clearSlots_aggregate','middle_row_matching'):
+              name = 'SidonRankMask.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m[1].split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              if not actual <= allowed:
+                  raise SystemExit((name, actual))
+              print(name, sorted(actual))
+          PY
