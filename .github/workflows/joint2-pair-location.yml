@@ -1,0 +1,27 @@
+name: Joint2 pair-location
+on:
+  pull_request:
+    paths:
+      - 'research/joint2-pair-location/**'
+      - '.github/workflows/joint2-pair-location.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: checker and lean core
+        run: |
+          python3 research/joint2-pair-location/check_pair_location.py
+          python3 -O research/joint2-pair-location/check_pair_location.py
+          lean -DwarningAsError=true research/joint2-pair-location/PairLocationCore.lean | tee pair-location.log
+          ! grep -nE 'sorry|admit|native_decide' research/joint2-pair-location/PairLocationCore.lean
+          grep -E "depends on axioms" pair-location.log
