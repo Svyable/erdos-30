@@ -68,5 +68,23 @@ intended W scale, not a uniform statement on profile-tight Sidon families.
     python3 research/paired-lag-tail/replay.py
     python3 -O research/paired-lag-tail/replay.py
 
-Lean 4.35.0-rc2, core-only; ten named transitive axiom audits (standard axioms only).
+Lean 4.35.0-rc2, core-only; thirteen named transitive axiom audits (standard axioms only).
 No source from PR #74 imported; this is a complementary finite algebra donor.
+
+## Movable anchors and nested leakage
+
+For matched h,h+t>0 put q=u(h)−u(h+t) and u=(h−L)_+. The forward and
+reflected retained weights are (u−(t−q)_+)_+ and (u−q_+)_+ respectively,
+using their own anchors and no common boundary. Their sum can fall
+below u only when 0<q<t: the two lag intervals are strictly nested.
+End gaps q and t−q have distinct actual owners. Distinct nested rows
+cannot share or swap these gaps, by uniqueness of their ordered endpoints.
+Lean certifies injection into Fin(floor((t−1)/2)) via min(q,t−q).
+
+The per-row deficit is at most that price, so writing m=floor((t−1)/2),
+the total movable deficit is at most m(m+1)/2 ≤ t²/8. This is an
+aggregate written result verified by the checker, not a common-strip lower
+bound. In fact A={0,h+1,Q,Q+h}, h=floor(Q^(3/4)), Q≫h and t=1, gives
+full movable retention h at L=0 but the two required upper endpoints
+h+1 and Q+h cannot fit in any common interval of width O(h).
+The family is verified strong Sidon, not a near-extremal counterexample.
