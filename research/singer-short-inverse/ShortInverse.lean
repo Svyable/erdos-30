@@ -50,10 +50,18 @@ theorem window_blocks {G : Type*} [AddCommGroup G] (s : G) (L K : ℕ)
   induction K with
   | zero => simp [window]
   | succ K ih =>
-    rw [Nat.succ_mul, window_add, ← ih]
-    unfold window at *
-    rw [Finset.sum_range_succ]
-    simp only [mul_nsmul]
+    calc
+      window (L • s) (K+1) (window s L f) x =
+          window (L • s) K (window s L f) x +
+            window (L • s) 1 (window s L f) (x+K • (L • s)) :=
+        window_add (L • s) K 1 (window s L f) x
+      _ = window s (K*L) f x + window s L f (x+(K*L) • s) := by
+        have hs : K • (L • s) = (K*L) • s := by
+          rw [Nat.mul_comm K L, mul_nsmul]
+        rw [ih, hs]
+        simp [window]
+      _ = window s (K*L+L) f x := (window_add s (K*L) L f x).symm
+      _ = window s ((K+1)*L) f x := by rw [Nat.succ_mul]
 
 def shortInverse {G : Type*} [AddCommGroup G] (s : G) (L K : ℕ)
     (k : ℤ) (X : G → ℤ) (t : G) : ℤ :=
@@ -74,8 +82,8 @@ theorem short_right_inverse {G : Type*} [AddCommGroup G] (s : G)
   intro t
   have hsplit : window s L (shortInverse s L K k X) t =
       (L : ℤ)*k - window s L (window (L • s) K X) (t+s) := by
-    change (∑ i ∈ Finset.range L, k-window (L • s) K X (t+i • s+s)) =
-      (L : ℤ)*k - ∑ i ∈ Finset.range L, window (L • s) K X (t+s+i • s)
+    change (∑ i ∈ Finset.range L, (k - window (L • s) K X (t+i • s+s))) =
+      (L : ℤ)*k - (∑ i ∈ Finset.range L, window (L • s) K X (t+s+i • s))
     rw [Finset.sum_sub_distrib]
     simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     congr 1

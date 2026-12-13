@@ -34,7 +34,7 @@ theorem odd_choose_partial_nonpos (n r : ℕ) (hn : 0 < n) :
   have hodd : (-1 : ℤ) ^ (2*r+1) = -1 := by
     simp [pow_add, pow_mul]
   rw [hodd]
-  exact neg_nonpos.mpr (Int.ofNat_zero_le _)
+  exact neg_nonpos.mpr (Int.natCast_nonneg _)
 
 /-- A finite, signed binomial-moment certificate of an empty window.
 The premise is the complete missing incidence estimate; this theorem

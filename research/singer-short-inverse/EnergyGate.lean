@@ -1,5 +1,5 @@
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Int.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -51,7 +51,7 @@ theorem distinguished_energy_rigidity {ι : Type*} [DecidableEq ι]
     Finset.sum_nonneg (fun i _ => defect_nonnegative (c i))
   have hsplit : (∑ i∈T, defect (c i)) + defect (c z) =
       ∑ i∈S, defect (c i) := by
-    exact Finset.sum_erase_add _ hz
+    exact Finset.sum_erase_add S _ hz
   have htotal : ∑ i∈S, defect (c i) ≤ k^2-k := by
     simp only [defect, Finset.sum_sub_distrib, hmass]
     linarith
@@ -61,8 +61,8 @@ theorem distinguished_energy_rigidity {ι : Type*} [DecidableEq ι]
     have hpos : 0<c z+k-1 := by omega
     have hp := mul_pos hgt hpos
     unfold defect at hsplit
-    change (∑ i∈T, (c i)^2-c i) + ((c z)^2-c z) =
-      ∑ i∈S, ((c i)^2-c i) at hsplit
+    change (∑ i∈T, ((c i)^2-c i)) + ((c z)^2-c z) =
+      (∑ i∈S, ((c i)^2-c i)) at hsplit
     have hT' : 0 ≤ ∑ i∈T, ((c i)^2-c i) := hTnon
     have htotal' : ∑ i∈S, ((c i)^2-c i) ≤ k^2-k := htotal
     nlinarith
@@ -71,7 +71,7 @@ theorem distinguished_energy_rigidity {ι : Type*} [DecidableEq ι]
     unfold defect at hsplit
     have hT' : 0 ≤ ∑ i∈T, ((c i)^2-c i) := hTnon
     have htotal' : ∑ i∈S, ((c i)^2-c i) ≤ k^2-k := htotal
-    change ∑ i∈T, ((c i)^2-c i)=0
+    change (∑ i∈T, ((c i)^2-c i))=0
     linarith
   have hbin : ∀ i∈T, c i=0 ∨ c i=1 := by
     intro i hi
@@ -85,7 +85,7 @@ theorem distinguished_energy_rigidity {ι : Type*} [DecidableEq ι]
     linarith
   have hmassT : ∑ i∈T, c i = k^2-k := by
     have hs : (∑ i∈T, c i)+c z=∑ i∈S, c i :=
-      Finset.sum_erase_add _ hz
+      Finset.sum_erase_add S _ hz
     rw [hzval, hmass] at hs
     linarith
   have hones : ∑ i∈T, (1-c i)=0 := by
