@@ -1,0 +1,51 @@
+name: Paired lag tail transport
+on:
+  pull_request:
+    paths:
+      - 'research/paired-lag-tail/**'
+      - '.github/workflows/paired-lag-tail.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Strict core proof and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean -DwarningAsError=true research/paired-lag-tail/PairedLagTail.lean | tee hole-tail.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('research/paired-lag-tail/PairedLagTail.lean').read_text()
+          if re.search(r'\b(?:sorry|admit|native_decide|axiom)\b', src):
+              raise SystemExit("forbidden proof token")
+          log = Path('hole-tail.log').read_text()
+          names = """owner_unique paired_child_iff child_after_cancel remainder_pos_iff
+              paired_child_unique anchored_upper_endpoints row_dissipation_nonneg
+              row_dissipation_twice_high paired_endpoints_distinct upper_pair_injective""".split()
+          for short in names:
+              name = "SidonPairedLag." + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  axs = set()
+              else:
+                  raise SystemExit("missing audit: " + name)
+              if axs - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"{name}: unexpected axioms {axs}")
+              print(name, sorted(axs))
+          PY
+      - name: Exact replay in normal and optimized modes
+        run: |
+          python3 research/paired-lag-tail/replay.py
+          python3 -O research/paired-lag-tail/replay.py
