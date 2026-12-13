@@ -1722,4 +1722,698 @@ theorem masked_span_cost {A E : Int → Prop} (hs : IsSidonSum A)
 #print axioms HoleTailTransport.rank_upper
 #print axioms HoleTailTransport.masked_span_cost
 
+
+/-! ## One-mask chains: cancellation of shared middle vertices -/
+
+def DifferenceMask (E : Int → Prop) (p q : SuppressionEdge) : Prop :=
+  Reserved E (edgeLag p-edgeLag q)
+
+theorem difference_mask_distinct {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) {p q : SuppressionEdge}
+    (hp : InternalOwner A E p) (hq : InternalOwner A E q)
+    (hm : DifferenceMask E p q) :
+    p.upper ≠ q.upper ∧ p.lower ≠ q.lower := by
+  obtain ⟨hpu,hpl,hpun,hpln,_⟩ := hp
+  obtain ⟨hqu,hql,hqun,hqln,_⟩ := hq
+  refine ⟨?_,?_⟩
+  · intro he
+    have h' : Reserved E (q.lower-p.lower) := by
+      have h : q.lower-p.lower = edgeLag p-edgeLag q := by unfold edgeLag; omega
+      rw [h]
+      exact hm
+    exact hqln (reserved_disjoint_owner hs hE hql hpl h').1
+  · intro he
+    have h' : Reserved E (p.upper-q.upper) := by
+      have h : p.upper-q.upper = edgeLag p-edgeLag q := by unfold edgeLag; omega
+      rw [h]
+      exact hm
+    exact hpun (reserved_disjoint_owner hs hE hpu hqu h').1
+
+theorem difference_mask_maps_nodup {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) (ps : List SuppressionEdge)
+    (hv : ∀ p ∈ ps, InternalOwner A E p)
+    (hm : ps.Pairwise (DifferenceMask E)) :
+    (ps.map SuppressionEdge.upper).Nodup ∧ (ps.map SuppressionEdge.lower).Nodup := by
+  constructor
+  · apply List.pairwise_map.mpr
+    rw [List.pairwise_iff_getElem] at hm ⊢
+    intro i j hi hj hij
+    exact (difference_mask_distinct hs hE (hv _ (List.getElem_mem hi))
+      (hv _ (List.getElem_mem hj)) (hm i j hi hj hij)).1
+  · apply List.pairwise_map.mpr
+    rw [List.pairwise_iff_getElem] at hm ⊢
+    intro i j hi hj hij
+    exact (difference_mask_distinct hs hE (hv _ (List.getElem_mem hi))
+      (hv _ (List.getElem_mem hj)) (hm i j hi hj hij)).2
+
+def upperEnds (ps : List SuppressionEdge) : List Int :=
+  minus (ps.map SuppressionEdge.upper) (ps.map SuppressionEdge.lower)
+
+def lowerEnds (ps : List SuppressionEdge) : List Int :=
+  minus (ps.map SuppressionEdge.lower) (ps.map SuppressionEdge.upper)
+
+theorem minus_mem {a : Int} {xs ys : List Int} :
+    a ∈ minus xs ys ↔ a ∈ xs ∧ a ∉ ys := by
+  simp [minus]
+
+theorem ends_cancel (ps : List SuppressionEdge)
+    (hu : (ps.map SuppressionEdge.upper).Nodup)
+    (hl : (ps.map SuppressionEdge.lower).Nodup) :
+    (upperEnds ps).length = (lowerEnds ps).length ∧
+      (ps.map edgeLag).sum = mass id (upperEnds ps) - mass id (lowerEnds ps) := by
+  let U := ps.map SuppressionEdge.upper
+  let V := ps.map SuppressionEdge.lower
+  have h1 := mass_split (fun _ => 1) U V
+  have h2 := mass_split (fun _ => 1) V U
+  have h3 := common_mass (fun _ => 1) hu hl
+  have h4 := mass_split id U V
+  have h5 := mass_split id V U
+  have h6 := common_mass id hu hl
+  have h7 := edgeLag_sum_identity ps
+  change (ps.map edgeLag).sum = mass id U - mass id V at h7
+  simp only [unit_mass_length, U, V, List.length_map] at h1 h2 h3
+  constructor
+  · unfold upperEnds lowerEnds
+    omega
+  · change (ps.map edgeLag).sum = mass id (minus U V) - mass id (minus V U)
+    dsimp [U,V] at h4 h5 h6 h7 ⊢
+    omega
+
+/-- Reserving only differences allows chains. Shared middle vertices
+cancel from the total occupied-lag weight. The two surviving endpoint
+lists have the same length c. At least r+c middle marks are needed. -/
+theorem chain_mark_capacity {As Es Ms : List Int}
+    (hs : IsSidonSum (fun a => a ∈ As))
+    (hE : ∀ a ∈ Es, a ∈ As) (hM : Ms.Nodup)
+    (hcover : ∀ a ∈ As, a ∉ Es → a ∈ Ms)
+    (ps : List SuppressionEdge)
+    (hv : ∀ p ∈ ps, InternalOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    (hm : ps.Pairwise (DifferenceMask (fun a => a ∈ Es))) :
+    ps.length + (upperEnds ps).length ≤ Ms.length := by
+  obtain ⟨hu,hl⟩ := difference_mask_maps_nodup hs hE ps hv hm
+  have hne : (upperEnds ps).Nodup := List.filter_sublist.nodup hu
+  have hnd : (ps.map SuppressionEdge.lower ++ upperEnds ps).Nodup := by
+    refine List.nodup_append.mpr ⟨hl,hne,?_⟩
+    intro a ha b hb he
+    have hh := (minus_mem.mp hb).2
+    exact hh (he ▸ ha)
+  have hsub : ∀ a ∈ ps.map SuppressionEdge.lower ++ upperEnds ps, a ∈ Ms := by
+    intro a ha
+    rcases List.mem_append.mp ha with ha | ha
+    · obtain ⟨p,hp,he⟩ := List.mem_map.mp ha
+      subst a
+      exact hcover _ (hv p hp).2.1 (hv p hp).2.2.2.1
+    · obtain ⟨p,hp,he⟩ := List.mem_map.mp (minus_mem.mp ha).1
+      subst a
+      exact hcover _ (hv p hp).1 (hv p hp).2.2.1
+  have h := mass_subset_le (fun _ => 1) hnd hM hsub (fun _ => by decide)
+  simp only [unit_mass_length,List.length_append,List.length_map] at h
+  omega
+
+/-- Full weighted span budget after cancellation. Unlike the old mask,
+no sum of two targets is required to be reserved. -/
+theorem chain_span_cost {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) (lo hi : Int)
+    (hb : ∀ a, A a → ¬ E a → lo ≤ a ∧ a ≤ hi)
+    (ps : List SuppressionEdge) (hv : ∀ p ∈ ps, InternalOwner A E p)
+    (hm : ps.Pairwise (DifferenceMask E)) :
+    (ps.map edgeLag).sum + 2*triangular (upperEnds ps).length ≤
+      ((upperEnds ps).length : Int)*(hi-lo) := by
+  obtain ⟨hu,hl⟩ := difference_mask_maps_nodup hs hE ps hv hm
+  obtain ⟨hlen,hcancel⟩ := ends_cancel ps hu hl
+  have hnU : (upperEnds ps).Nodup := List.filter_sublist.nodup hu
+  have hnL : (lowerEnds ps).Nodup := List.filter_sublist.nodup hl
+  have hU : ∀ a ∈ upperEnds ps, a ≤ hi := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp (minus_mem.mp ha).1
+    exact he ▸ (hb _ (hv p hp).1 (hv p hp).2.2.1).2
+  have hL : ∀ a ∈ lowerEnds ps, lo ≤ a := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp (minus_mem.mp ha).1
+    exact he ▸ (hb _ (hv p hp).2.1 (hv p hp).2.2.2.1).1
+  have h1 := rank_upper _ hi hnU hU
+  have h2 := rank_lower _ lo hnL hL
+  rw [← hlen] at h2
+  rw [Int.mul_sub]
+  omega
+
+/-- Explicit form of the old rank penalty, now with the weaker mask. -/
+theorem difference_only_span_cost {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) (lo hi : Int)
+    (hb : ∀ a, A a → ¬ E a → lo ≤ a ∧ a ≤ hi)
+    (ps : List SuppressionEdge) (hv : ∀ p ∈ ps, InternalOwner A E p)
+    (hm : ps.Pairwise (DifferenceMask E)) :
+    (ps.map edgeLag).sum + 2*triangular ps.length ≤
+      (ps.length : Int)*(hi-lo) := by
+  obtain ⟨hu,hl⟩ := difference_mask_maps_nodup hs hE ps hv hm
+  have hU : ∀ a ∈ ps.map SuppressionEdge.upper, a ≤ hi := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp ha
+    exact he ▸ (hb _ (hv p hp).1 (hv p hp).2.2.1).2
+  have hL : ∀ a ∈ ps.map SuppressionEdge.lower, lo ≤ a := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp ha
+    exact he ▸ (hb _ (hv p hp).2.1 (hv p hp).2.2.2.1).1
+  have h1 := rank_upper _ hi hu hU
+  have h2 := rank_lower _ lo hl hL
+  rw [List.length_map] at h1 h2
+  have hsum := edgeLag_sum_identity ps
+  rw [Int.mul_sub]
+  omega
+
+#print axioms HoleTailTransport.difference_mask_distinct
+#print axioms HoleTailTransport.difference_mask_maps_nodup
+#print axioms HoleTailTransport.ends_cancel
+#print axioms HoleTailTransport.chain_mark_capacity
+#print axioms HoleTailTransport.chain_span_cost
+#print axioms HoleTailTransport.difference_only_span_cost
+
+
+/-! ## Quantitative weighted rank stability (integer Lipschitz tests) -/
+
+def rankMass (f : Int → Int) (m : Int) : Nat → Int
+  | 0 => 0
+  | n+1 => f m + rankMass f (m+1) n
+
+theorem rankMass_id (m : Int) (n : Nat) :
+    rankMass id m n = (n : Int)*m + triangular n := by
+  induction n generalizing m with
+  | zero => simp [rankMass,triangular]
+  | succ n ih =>
+    change m + rankMass id (m+1) n = ((n+1 : Nat) : Int)*m + triangular (n+1)
+    rw [ih]
+    simp only [triangular,Int.natCast_add,Int.natCast_one,Int.mul_add,Int.add_mul,Int.mul_one,Int.one_mul]
+    omega
+
+theorem rankMass_add (f : Int → Int) (m : Int) (a b : Nat) :
+    rankMass f m (a+b) = rankMass f m a + rankMass f (m+(a : Int)) b := by
+  induction a generalizing m with
+  | zero => simp [rankMass]
+  | succ a ih =>
+    rw [show a+1+b = (a+b)+1 by omega]
+    simp only [rankMass,ih]
+    have h : m+1+(a : Int) = m+((a+1 : Nat) : Int) := by omega
+    rw [h]
+    omega
+
+def BoundedLip (f : Int → Int) (L : Int) : Prop :=
+  ∀ a b, a ≤ b → f b-f a ≤ L*(b-a) ∧ f a-f b ≤ L*(b-a)
+
+theorem sorted_rank_test (xs : List Int) (m L : Int) (f : Int → Int)
+    (hs : xs.Pairwise (fun a b => a<b)) (hm : ∀ a ∈ xs, m ≤ a)
+    (hf : BoundedLip f L) :
+    mass f xs-rankMass f m xs.length ≤
+      L*(mass id xs-rankMass id m xs.length) ∧
+    rankMass f m xs.length-mass f xs ≤
+      L*(mass id xs-rankMass id m xs.length) := by
+  induction xs generalizing m with
+  | nil => simp [mass,rankMass]
+  | cons a xs ih =>
+    have ht := List.pairwise_cons.mp hs
+    have ha := hm a (by simp)
+    have htail : ∀ b ∈ xs, m+1 ≤ b := by
+      intro b hb
+      have h := ht.1 b hb
+      omega
+    have h1 := ih (m+1) ht.2 htail
+    have h2 := hf m a ha
+    simp only [List.length_cons,rankMass,mass_cons,id_eq,Int.mul_sub,Int.mul_add] at *
+    omega
+
+theorem rank_test (xs : List Int) (m L : Int) (f : Int → Int)
+    (hn : xs.Nodup) (hm : ∀ a ∈ xs, m ≤ a)
+    (hf : BoundedLip f L) :
+    mass f xs-rankMass f m xs.length ≤
+      L*(mass id xs-rankMass id m xs.length) ∧
+    rankMass f m xs.length-mass f xs ≤
+      L*(mass id xs-rankMass id m xs.length) := by
+  let le : Int → Int → Bool := fun a b => decide (a≤b)
+  let ys := xs.mergeSort le
+  have hp : ys.Perm xs := List.mergeSort_perm xs le
+  have hle : ys.Pairwise (fun a b => a≤b) := by
+    have h := List.pairwise_mergeSort (le := le)
+      (fun a b c h1 h2 => by
+        change decide (a≤c) = true
+        have h1' : a≤b := of_decide_eq_true h1
+        have h2' : b≤c := of_decide_eq_true h2
+        exact decide_eq_true_eq.mpr (by omega))
+      (fun a b => by
+        by_cases h : a≤b
+        · simp [le,h]
+        · have hb : b≤a := by omega
+          simp [le,h,hb]) xs
+    exact h.imp (fun h => of_decide_eq_true h)
+  have hnd : ys.Nodup := hp.nodup_iff.mpr hn
+  have hlt : ys.Pairwise (fun a b => a<b) := by
+    change ys.Pairwise (fun a b => a≠b) at hnd
+    rw [List.pairwise_iff_getElem] at hle hnd ⊢
+    intro i j hi hj hij
+    have h1 := hle i j hi hj hij
+    have h2 := hnd i j hi hj hij
+    omega
+  have h := sorted_rank_test ys m L f hlt (fun a ha => hm a (hp.mem_iff.mp ha)) hf
+  rw [hp.length_eq,mass_perm f hp,mass_perm id hp] at h
+  exact h
+
+theorem mass_filter_split (f : Int → Int) (xs : List Int) (p : Int → Bool) :
+    mass f xs = mass f (xs.filter p) + mass f (xs.filter (fun a => !p a)) := by
+  induction xs with
+  | nil => simp [mass]
+  | cons a xs ih =>
+    cases h : p a <;> simp [h,mass_cons] <;> omega
+
+theorem mass_bounds_on (f : Int → Int) (xs : List Int) (H : Int)
+    (hf : ∀ a ∈ xs, 0 ≤ f a ∧ f a ≤ H) :
+    0 ≤ mass f xs ∧ mass f xs ≤ (xs.length : Int)*H := by
+  induction xs with
+  | nil => simp [mass]
+  | cons a xs ih =>
+    have h1 := hf a (by simp)
+    have h2 := ih (fun b hb => hf b (by simp [hb]))
+    simp only [mass_cons,List.length_cons,Int.natCast_add,Int.natCast_one,Int.add_mul,Int.one_mul]
+    omega
+
+theorem rankMass_bounds (f : Int → Int) (m H : Int) (n : Nat)
+    (hf : ∀ a, 0 ≤ f a ∧ f a ≤ H) :
+    0 ≤ rankMass f m n ∧ rankMass f m n ≤ (n : Int)*H := by
+  induction n generalizing m with
+  | zero => simp [rankMass]
+  | succ n ih =>
+    have h1 := hf m
+    have h2 := ih (m+1)
+    change 0 ≤ f m + rankMass f (m+1) n ∧
+      f m + rankMass f (m+1) n ≤ ((n+1 : Nat) : Int)*H
+    simp only [Int.natCast_add,Int.natCast_one,Int.add_mul,Int.one_mul]
+    omega
+
+def goodRanks (xs : List Int) (m : Int) : List Int :=
+  xs.filter (fun a => decide (m≤a))
+
+def badRanks (xs : List Int) (m : Int) : List Int :=
+  xs.filter (fun a => !decide (m≤a))
+
+/-- Full finite rank-transfer with exceptional low values, no limiting
+or profile assumption. The error uses the actual rank slack and bad count. -/
+theorem rank_test_with_exceptions (xs : List Int) (m L H : Int) (f : Int → Int)
+    (hn : xs.Nodup) (h0 : ∀ a ∈ xs, 0 ≤ a) (hL : 0 ≤ L)
+    (hf : BoundedLip f L) (hH : ∀ a, 0 ≤ f a ∧ f a ≤ H) :
+    let g := (goodRanks xs m).length
+    let b := (badRanks xs m).length
+    let err := L*(mass id xs-rankMass id m g)+(b : Int)*H
+    mass f xs-rankMass f m xs.length ≤ err ∧
+    rankMass f m xs.length-mass f xs ≤ err := by
+  dsimp only
+  let G := goodRanks xs m
+  let B := badRanks xs m
+  have hsplit (w : Int → Int) : mass w xs = mass w G + mass w B :=
+    mass_filter_split w xs _
+  have hlen0 := hsplit (fun _ => 1)
+  simp only [unit_mass_length] at hlen0
+  have hlen : xs.length = G.length+B.length := by omega
+  have hGn : G.Nodup := List.filter_sublist.nodup hn
+  have hGm : ∀ a ∈ G, m≤a := by
+    intro a ha
+    exact of_decide_eq_true (List.mem_filter.mp ha).2
+  have hB0 : ∀ a ∈ B, 0≤a := fun a ha => h0 a (List.mem_filter.mp ha).1
+  have h1 := rank_test G m L f hGn hGm hf
+  have h2 := mass_bounds_on f B H (fun a _ => hH a)
+  have h3 := rankMass_bounds f (m+(G.length : Int)) H B.length hH
+  have hnonneg (bs : List Int) (hb : ∀ a ∈ bs, 0≤a) : 0 ≤ mass id bs := by
+    induction bs with
+    | nil => simp [mass]
+    | cons a bs ih =>
+      have ha := hb a (by simp)
+      have ht := ih (fun b h => hb b (by simp [h]))
+      rw [mass_cons]
+      change 0 ≤ a+mass id bs
+      omega
+  have h4 := hnonneg B hB0
+  have h5 := hsplit id
+  have h6 := hsplit f
+  have h7 := rankMass_add f m G.length B.length
+  rw [← hlen] at h7
+  have h8 := Int.mul_le_mul_of_nonneg_left
+    (show mass id G-rankMass id m G.length ≤ mass id xs-rankMass id m G.length by omega) hL
+  change mass f xs-rankMass f m xs.length ≤
+      L*(mass id xs-rankMass id m G.length)+(B.length : Int)*H ∧
+    rankMass f m xs.length-mass f xs ≤
+      L*(mass id xs-rankMass id m G.length)+(B.length : Int)*H
+  omega
+
+#print axioms HoleTailTransport.rankMass_id
+#print axioms HoleTailTransport.rankMass_add
+#print axioms HoleTailTransport.sorted_rank_test
+#print axioms HoleTailTransport.rank_test
+#print axioms HoleTailTransport.rank_test_with_exceptions
+
+
+/-- Exact triangular cross term. -/
+theorem triangular_add (a b : Nat) :
+    triangular (a+b) = triangular a + triangular b + (a : Int)*(b : Int) := by
+  induction b with
+  | zero => simp [triangular]
+  | succ b ih =>
+    change triangular (a+b) + ((a+b : Nat) : Int) =
+      triangular a + (triangular b+(b : Int)) + (a : Int)*((b+1 : Nat) : Int)
+    rw [ih]
+    simp only [Int.natCast_add,Int.natCast_one,Int.mul_add,Int.mul_one]
+    omega
+
+/-- The upper rank slack pays for each low outlier, with an additional
+quadratic penalty in the number of exceptions. Works for all distinct
+nonnegative integer lists, including the actual clockwise gaps. -/
+theorem rank_outlier_penalty (xs : List Int) (G m : Int)
+    (hn : xs.Nodup) (h0 : ∀ a ∈ xs, 0 ≤ a)
+    (hG : ∀ a ∈ xs, a ≤ G) :
+    let b := (badRanks xs m).length
+    (b : Int)*(G-m+1-(xs.length : Int)) + triangular b + (b : Int) ≤
+      (xs.length : Int)*G-triangular xs.length-mass id xs := by
+  dsimp only
+  let U := goodRanks xs m
+  let B := badRanks xs m
+  have hsplit (w : Int → Int) : mass w xs = mass w U + mass w B :=
+    mass_filter_split w xs _
+  have hlen0 := hsplit (fun _ => 1)
+  simp only [unit_mass_length] at hlen0
+  have hlen : xs.length = U.length+B.length := by omega
+  have hnU : U.Nodup := List.filter_sublist.nodup hn
+  have h1 := rank_upper U G hnU (fun a ha => hG a (List.mem_filter.mp ha).1)
+  have h2 := mass_bounds_on id B (m-1) (by
+    intro a ha
+    have hmem := List.mem_filter.mp ha
+    have hlt : ¬ m≤a := by
+      simpa only [Bool.not_eq_true',decide_eq_false_iff_not] using hmem.2
+    exact ⟨h0 a hmem.1,by change a≤m-1; omega⟩)
+  have h3 := hsplit id
+  have h4 := triangular_add U.length B.length
+  have h5 := triangular_double B.length
+  change ((B.length : Nat) : Int)*(G-m+1-(xs.length : Int)) +
+    triangular B.length + (B.length : Int) ≤
+    (xs.length : Int)*G-triangular xs.length-mass id xs
+  rw [hlen,h4]
+  simp only [Int.natCast_add,Int.mul_add,Int.add_mul,Int.mul_sub,Int.mul_one] at *
+  have hcomm : (B.length : Int)*(U.length : Int) =
+      (U.length : Int)*(B.length : Int) := Int.mul_comm _ _
+  omega
+
+/-- Isolating a band by subtracting two prefix estimates costs the sum
+of the two explicit errors. This is an exact integer test identity. -/
+theorem isolate_band (f : Int → Int) (xs ys : List Int) (m : Int)
+    (e1 e2 : Int)
+    (h1 : mass f xs-rankMass f m xs.length ≤ e1)
+    (h2 : rankMass f m xs.length-mass f xs ≤ e1)
+    (h3 : mass f (xs++ys)-rankMass f m (xs++ys).length ≤ e2)
+    (h4 : rankMass f m (xs++ys).length-mass f (xs++ys) ≤ e2) :
+    mass f ys-rankMass f (m+(xs.length : Int)) ys.length ≤ e1+e2 ∧
+    rankMass f (m+(xs.length : Int)) ys.length-mass f ys ≤ e1+e2 := by
+  rw [mass_append,List.length_append,rankMass_add] at h3 h4
+  omega
+
+#print axioms HoleTailTransport.triangular_add
+#print axioms HoleTailTransport.rank_outlier_penalty
+#print axioms HoleTailTransport.isolate_band
+
+
+/-! ## Polynomial obstruction to the cyclic uniform-band limit -/
+
+def pow2 (a : Int) : Int := a*a
+def pow3 (a : Int) : Int := a*a*a
+def pow4 (a : Int) : Int := a*a*a*a
+
+theorem sq_nonneg_core (a : Int) : 0 ≤ pow2 a := by
+  unfold pow2
+  by_cases h : 0 ≤ a
+  · exact Int.mul_nonneg h h
+  · have hn : 0 ≤ -a := by omega
+    have h2 := Int.mul_nonneg hn hn
+    grind
+
+def pairMoment (f : Int → Int) : List Int → Int
+  | [] => 0
+  | a::xs => mass (fun b => f (a-b)) xs + pairMoment f xs
+
+theorem pair_sq_nonneg (xs : List Int) : 0 ≤ pairMoment pow2 xs := by
+  induction xs with
+  | nil => decide
+  | cons a xs ih =>
+    have h := mass_nonneg (fun b => pow2 (a-b)) xs (fun b => sq_nonneg_core _)
+    change 0 ≤ mass (fun b => pow2 (a-b)) xs + pairMoment pow2 xs
+    omega
+
+theorem row_sq_identity (a : Int) (xs : List Int) :
+    mass (fun b => pow2 (a-b)) xs =
+      (xs.length : Int)*pow2 a-2*a*mass id xs+mass pow2 xs := by
+  induction xs with
+  | nil => simp [mass]
+  | cons b xs ih =>
+    simp only [mass_cons,List.length_cons,Int.natCast_add,Int.natCast_one,id_eq]
+    unfold pow2 at *
+    grind
+
+theorem row_fourth_identity (a : Int) (xs : List Int) :
+    mass (fun b => pow4 (a-b)) xs =
+      (xs.length : Int)*pow4 a-4*pow3 a*mass id xs+
+        6*pow2 a*mass pow2 xs-4*a*mass pow3 xs+mass pow4 xs := by
+  induction xs with
+  | nil => simp [mass]
+  | cons b xs ih =>
+    simp only [mass_cons,List.length_cons,Int.natCast_add,Int.natCast_one,id_eq]
+    unfold pow2 pow3 pow4 at *
+    grind
+
+theorem pair_sq_identity (xs : List Int) :
+    pairMoment pow2 xs = (xs.length : Int)*mass pow2 xs-pow2 (mass id xs) := by
+  induction xs with
+  | nil => decide
+  | cons a xs ih =>
+    simp only [pairMoment,row_sq_identity,ih,mass_cons,List.length_cons,Int.natCast_add,Int.natCast_one,id_eq]
+    unfold pow2
+    grind
+
+theorem pair_fourth_identity (xs : List Int) :
+    pairMoment pow4 xs = (xs.length : Int)*mass pow4 xs -
+      4*mass id xs*mass pow3 xs+3*pow2 (mass pow2 xs) := by
+  induction xs with
+  | nil => decide
+  | cons a xs ih =>
+    simp only [pairMoment,row_fourth_identity,ih,mass_cons,List.length_cons,Int.natCast_add,Int.natCast_one,id_eq]
+    unfold pow2 pow3 pow4
+    grind
+
+theorem mass_sq_cauchy (xs : List Int) :
+    pow2 (mass id xs) ≤ (xs.length : Int)*mass pow2 xs := by
+  have h := pair_sq_nonneg xs
+  rw [pair_sq_identity] at h
+  omega
+
+theorem mass_map_sq (xs : List Int) :
+    mass id (xs.map pow2) = mass pow2 xs ∧
+    mass pow2 (xs.map pow2) = mass pow4 xs := by
+  induction xs with
+  | nil => decide
+  | cons a xs ih =>
+    simp only [List.map_cons,mass_cons,id_eq]
+    obtain ⟨h1,h2⟩ := ih
+    unfold pow2 pow4 at *
+    grind
+
+theorem second_fourth_cauchy (xs : List Int) :
+    pow2 (mass pow2 xs) ≤ (xs.length : Int)*mass pow4 xs := by
+  have h := mass_sq_cauchy (xs.map pow2)
+  obtain ⟨h1,h2⟩ := mass_map_sq xs
+  rw [h1,h2,List.length_map] at h
+  exact h
+
+def center16 (s : Int) (a : Int) : Int := 16*a-s
+
+theorem center16_sum (xs : List Int) (s : Int) :
+    mass id (xs.map (center16 s)) = 16*mass id xs-(xs.length : Int)*s := by
+  induction xs with
+  | nil => simp [mass]
+  | cons a xs ih =>
+    simp only [List.map_cons,mass_cons,List.length_cons,Int.natCast_add,Int.natCast_one,id_eq,center16] at *
+    grind
+
+theorem row_scale16 (xs : List Int) (a s : Int) :
+    mass (fun b => pow2 (center16 s a-b)) (xs.map (center16 s)) =
+      256*mass (fun b => pow2 (a-b)) xs ∧
+    mass (fun b => pow4 (center16 s a-b)) (xs.map (center16 s)) =
+      65536*mass (fun b => pow4 (a-b)) xs := by
+  induction xs with
+  | nil => simp [mass]
+  | cons b xs ih =>
+    simp only [List.map_cons,mass_cons]
+    obtain ⟨h1,h2⟩ := ih
+    rw [h1,h2]
+    unfold center16 pow2 pow4
+    grind
+
+theorem pair_scale16 (xs : List Int) (s : Int) :
+    pairMoment pow2 (xs.map (center16 s)) = 256*pairMoment pow2 xs ∧
+    pairMoment pow4 (xs.map (center16 s)) = 65536*pairMoment pow4 xs := by
+  induction xs with
+  | nil => simp [pairMoment]
+  | cons a xs ih =>
+    simp only [List.map_cons,pairMoment]
+    obtain ⟨h1,h2⟩ := ih
+    obtain ⟨h3,h4⟩ := row_scale16 xs a s
+    rw [h1,h2,h3,h4]
+    omega
+
+/-- For any sixteen integer points, their pairwise fourth moment is
+at least the square of their pairwise second moment divided by 64.
+No gap or color distribution is assumed. -/
+theorem sixteen_moment_obstruction (xs : List Int) (hn : xs.length = 16) :
+    pow2 (pairMoment pow2 xs) ≤ 64*pairMoment pow4 xs := by
+  let ys := xs.map (center16 (mass id xs))
+  have hyn : ys.length = 16 := by simp [ys,hn]
+  have hy0 : mass id ys = 0 := by
+    unfold ys
+    rw [center16_sum,hn]
+    omega
+  have h1 := pair_sq_identity ys
+  have h2 := pair_fourth_identity ys
+  have h3 := second_fourth_cauchy ys
+  rw [hyn,hy0] at h1 h2
+  rw [hyn] at h3
+  simp only [pow2,Int.mul_zero,Int.zero_mul,Int.sub_zero] at h1 h2 h3
+  have h4 : pairMoment pow2 ys*pairMoment pow2 ys ≤ 64*pairMoment pow4 ys := by
+    rw [h1,h2]
+    grind
+  obtain ⟨ha,hb⟩ := pair_scale16 xs (mass id xs)
+  change pairMoment pow2 ys = 256*pairMoment pow2 xs at ha
+  change pairMoment pow4 ys = 65536*pairMoment pow4 xs at hb
+  rw [ha,hb] at h4
+  let p := pairMoment pow2 xs
+  let q := pairMoment pow4 xs
+  change (256*p)*(256*p) ≤ 64*(65536*q) at h4
+  have hscale : (256*p)*(256*p) = 65536*(p*p) := by grind
+  rw [hscale] at h4
+  change p*p ≤ 64*q
+  omega
+
+#print axioms HoleTailTransport.pair_sq_identity
+#print axioms HoleTailTransport.pair_fourth_identity
+#print axioms HoleTailTransport.mass_sq_cauchy
+#print axioms HoleTailTransport.second_fourth_cauchy
+#print axioms HoleTailTransport.pair_scale16
+#print axioms HoleTailTransport.sixteen_moment_obstruction
+
+
+def totalSecond (ss : List (List Int)) : Int :=
+  (ss.map (pairMoment pow2)).sum
+
+def totalFourth (ss : List (List Int)) : Int :=
+  (ss.map (pairMoment pow4)).sum
+
+theorem ensemble_local_bound (ss : List (List Int))
+    (h16 : ∀ xs ∈ ss, xs.length = 16) :
+    mass pow2 (ss.map (pairMoment pow2)) ≤ 64*totalFourth ss := by
+  induction ss with
+  | nil => decide
+  | cons a ss ih =>
+    have ha := sixteen_moment_obstruction a (h16 a (by simp))
+    have ht := ih (fun xs hx => h16 xs (by simp [hx]))
+    change mass pow2 (pairMoment pow2 a :: ss.map (pairMoment pow2)) ≤
+      64*(pairMoment pow4 a+totalFourth ss)
+    rw [mass_cons]
+    omega
+
+/-- All finite ensembles of 16-point lists obey the same aggregate
+second/fourth moment restriction (no independence assumption). -/
+theorem ensemble_moment_obstruction (ss : List (List Int))
+    (h16 : ∀ xs ∈ ss, xs.length = 16) :
+    pow2 (totalSecond ss) ≤ 64*(ss.length : Int)*totalFourth ss := by
+  have h1 := ensemble_local_bound ss h16
+  have h2 := mass_sq_cauchy (ss.map (pairMoment pow2))
+  rw [List.length_map] at h2
+  have hm : mass id (ss.map (pairMoment pow2)) = totalSecond ss := by
+    simp [mass,totalSecond]
+  rw [hm] at h2
+  have h3 := Int.mul_le_mul_of_nonneg_left h1 (show 0≤(ss.length : Int) by omega)
+  exact Int.le_trans h2 (by grind)
+
+/-- A quantitatively robust contradiction. If the average second moment
+is at least 9.9*k^2 while the average fourth is at most 1.51*k^4, no
+nonempty ensemble of 16-point lists can realize both. -/
+theorem uniform_band_moments_impossible (ss : List (List Int)) (k : Int)
+    (h16 : ∀ xs ∈ ss, xs.length = 16) (hk : 0 < k) (hn : 0 < ss.length)
+    (h2 : 99*(ss.length : Int)*pow2 k ≤ 10*totalSecond ss)
+    (h4 : 100*totalFourth ss ≤ 151*(ss.length : Int)*pow4 k) : False := by
+  let r : Int := ss.length
+  let z : Int := r*pow2 k
+  have hz : 0 < z := by
+    have hr : 0 < r := by dsimp [r]; omega
+    have hk2 := Int.mul_pos hk hk
+    change 0 < r*(k*k)
+    exact Int.mul_pos hr hk2
+  have h2' : 99*z ≤ 10*totalSecond ss := by
+    change 99*(r*pow2 k) ≤ 10*totalSecond ss
+    exact Int.le_trans (by grind) h2
+  have hnn : 0 ≤ 99*z := by omega
+  have hnn' : 0 ≤ 10*totalSecond ss := by omega
+  have hsq1 := Int.mul_le_mul_of_nonneg_left h2' hnn
+  have hsq2 := Int.mul_le_mul_of_nonneg_right h2' hnn'
+  have hsq : (99*z)*(99*z) ≤ (10*totalSecond ss)*(10*totalSecond ss) := by
+    exact Int.le_trans hsq1 hsq2
+  have hE := ensemble_moment_obstruction ss h16
+  have hE' := Int.mul_le_mul_of_nonneg_left hE (show (0:Int)≤100 by decide)
+  have h4' := Int.mul_le_mul_of_nonneg_left h4
+    (show 0≤64*r by dsimp [r]; omega)
+  have hz2 := Int.mul_pos hz hz
+  have hcontr : 9801*(z*z) ≤ 9664*(z*z) := by
+    dsimp [z,r] at hsq hE' h4' ⊢
+    unfold pow2 pow4 at *
+    grind
+  omega
+
+#print axioms HoleTailTransport.ensemble_moment_obstruction
+#print axioms HoleTailTransport.uniform_band_moments_impossible
+
+
+/-- Genuine Sidon witness: two internally owned lags can form a chain
+under the difference-only mask. The stronger sum mask is not available. -/
+def chainControlA : List Int := [0,2,20,23,28]
+def chainControlE : List Int := [0,2]
+def chainControlEdges : List SuppressionEdge := [⟨23,20⟩,⟨28,23⟩]
+
+theorem chain_control_sidon : IsSidonSum (fun a => a ∈ chainControlA) := by
+  apply (sidon_iff_positive_owners _).mpr
+  intro a b c e ha hb hc he hpos hdiff
+  simp only [chainControlA,List.mem_cons,List.not_mem_nil,or_false] at ha hb hc he
+  omega
+
+theorem chain_control_mask : chainControlEdges.Pairwise
+    (DifferenceMask (fun a => a ∈ chainControlE)) := by
+  unfold chainControlEdges
+  refine List.Pairwise.cons ?_ (List.Pairwise.cons ?_ List.Pairwise.nil)
+  · intro a ha
+    simp at ha
+    subst a
+    exact ⟨0,2,by decide,by decide,by decide,by decide⟩
+  · intro a ha
+    simp at ha
+
+theorem chain_control_exact :
+    (upperEnds chainControlEdges).length = 1 ∧
+    (lowerEnds chainControlEdges).length = 1 ∧
+    (chainControlEdges.map edgeLag).sum = 8 := by
+  decide
+
+theorem chain_control_no_sum_mask :
+    ¬ Reserved (fun a => a ∈ chainControlE) 8 := by
+  rintro ⟨u,v,hu,hv,h,_⟩
+  simp only [chainControlE,List.mem_cons,List.not_mem_nil,or_false] at hu hv
+  omega
+
+theorem sixteen_moment_sharp :
+    pow2 (pairMoment pow2 (List.replicate 8 0 ++ List.replicate 8 1)) =
+      64*pairMoment pow4 (List.replicate 8 0 ++ List.replicate 8 1) := by decide
+
+#print axioms HoleTailTransport.chain_control_sidon
+#print axioms HoleTailTransport.chain_control_mask
+#print axioms HoleTailTransport.chain_control_exact
+#print axioms HoleTailTransport.chain_control_no_sum_mask
+#print axioms HoleTailTransport.sixteen_moment_sharp
+
 end HoleTailTransport
