@@ -31,7 +31,8 @@ jobs:
           log = Path('hole-tail.log').read_text()
           names = """owner_unique paired_child_iff child_after_cancel remainder_pos_iff
               paired_child_unique anchored_upper_endpoints row_dissipation_nonneg
-              row_dissipation_twice_high paired_endpoints_distinct upper_pair_injective""".split()
+              row_dissipation_twice_high paired_endpoints_distinct upper_pair_injective
+              nested_price_bounds nested_price_inj nested_index_inj""".split()
           for short in names:
               name = "SidonPairedLag." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
