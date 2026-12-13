@@ -34,7 +34,7 @@ theorem odd_choose_partial_nonpos (n r : ℕ) (hn : 0 < n) :
   have hodd : (-1 : ℤ) ^ (2*r+1) = -1 := by
     simp [pow_add, pow_mul]
   rw [hodd]
-  exact neg_nonpos.mpr (by exact_mod_cast (Nat.zero_le (k.choose (2*r+1))))
+  exact neg_nonpos.mpr (Int.ofNat_zero_le _)
 
 /-- A finite, signed binomial-moment certificate of an empty window.
 The premise is the complete missing incidence estimate; this theorem
@@ -47,7 +47,7 @@ theorem finite_bonferroni_vacancy
     ∃ ω ∈ S, count ω = 0 := by
   classical
   by_contra h
-  push_neg at h
+  push Not at h
   have hn : ∀ ω ∈ S, 0 < count ω := by
     intro ω hω
     exact Nat.pos_of_ne_zero (h ω hω)
