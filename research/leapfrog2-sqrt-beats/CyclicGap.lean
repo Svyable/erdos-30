@@ -6,7 +6,6 @@ kL < |G| guarantees a translate of I missing B.
 This is a deterministic union-bound lemma, not a random-model assertion.
 -/
 import Erdos30
-import Mathlib.Tactic.Omega
 
 namespace Erdos30.CyclicGap
 
@@ -28,12 +27,14 @@ theorem exists_empty_translate (B I : Finset G)
   have hnot : forbiddenStarts B I ≠ Finset.univ := by
     intro heq
     rw [heq, Finset.card_univ] at hcard
-    omega
+    exact (not_lt_of_ge hcard) hbudget
   have hex : ∃ t : G, t ∉ forbiddenStarts B I := by
     by_contra hn
-    push_neg at hn
     apply hnot
-    exact Finset.eq_univ_iff_forall.mpr hn
+    apply Finset.eq_univ_iff_forall.mpr
+    intro t
+    by_contra ht
+    exact hn ⟨t, ht⟩
   obtain ⟨t, ht⟩ := hex
   refine ⟨t, ?_⟩
   intro b hb i hi heq
