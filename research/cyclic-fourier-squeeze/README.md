@@ -72,7 +72,7 @@ Choose endpoints half-integrally so the support contains just the H complementar
 Overcharging multiples of m in the first error is harmless; the second handles those aliases explicitly. Decay gives the alias term O(k/(mH)). Also h*sum_{n!=0}|Fhat(nh)|=O(1) uniformly for 0<h<=1/2, and tends to ||Fhat||_1 as h->0 by Riemann sums with uniform integrable tails.
 
 First, any sequence with nonnegative excess must have H=O(k^(3/2)): indeed k-sqrt m=O(1) and
-    k-K? (use K-sqrt N) = k-sqrt m+H/(sqrt m+sqrt N)-R.
+    K-sqrt N = k-sqrt m+H/(sqrt m+sqrt N)-R.
 Since N>=m/2, 1/(sqrt m+sqrt N) <= (1/(1+1/sqrt2)+o(1))/k; this constant is <2/pi. The preceding uniform lower bound R>=(2/pi)*kH/m-O(sqrt k) proves the assertion. If H=o(k^(3/2)), the positive excess coefficient is at most o(1). Otherwise take a subsequence H/k^(3/2)->t>0 bounded. Then H/m->0, H->infinity, and the Fourier error is <=(B+o(1))*sqrt k. Also N^(1/4)~sqrt k and H/(sqrt m+sqrt N)~(t/2)*sqrt k. Thus
     limsup (K-sqrt N)/N^(1/4)
       <= t/2-max(0,2*t/pi-B)
@@ -87,4 +87,4 @@ In particular a ceiling-approaching family cannot have P/sqrt k<=1.01 eventually
 
 ## 4. Verification labels
 
-Bands.lean: local pinned Lean v4.35.0-rc2 warning-as-error exit 0; high_tail, band_tail, cosine_gram_nonneg standard axioms only. Cosine.lean: local verification reported separately; secant and constant algebra only. The cyclic block-sum adapter, analytic Fourier argument, and both asymptotic statements remain written; no sorry-based theorem statement substituted for them. Independent exact-head CI separate. No Palomar or FC submission. Exact finite replay and analytical diagnostic are distinguished; no numerical inference used in either written proof.
+Bands.lean: local pinned Lean v4.35.0-rc2 warning-as-error exit 0; high_tail, band_tail, cosine_gram_nonneg standard axioms only. Cosine.lean: local pinned Lean v4.35.0-rc2 warning-as-error exit 0; secant_error, paired_secant and cosine_constant_lt all report [propext, Classical.choice, Quot.sound]. Secant and constant algebra only. check.py replay normal and optimized both exit 0: 12,870 finite rank-tail comparisons, 111 actual perfect cyclic sets, 355 prefix checks, 1,050 exact secant comparisons and rational margins. The cyclic block-sum adapter, analytic Fourier argument, and both asymptotic statements remain written; no sorry-based theorem statement substituted for them. Independent exact-head CI separate. No Palomar or FC submission. Exact finite replay and analytical diagnostic are distinguished; no numerical inference used in either written proof.
