@@ -34,10 +34,10 @@ overlap -- it is a capacity identity, not a demand. [Lean:
 Demand-side version: profile (Joint 1) predicts occupancy demand J_dem
 and an overlap *upper bound* O' (pairs the profile allows to be double
 counted). Gate J_dem - O' >= U + eta*W is equivalent to
-O' + U + eta*W <= J_dem [`gate_iff_overlap_bound`], and if actual
-overlap O exceeds O', union falls short of capacity by >= (O-O')-etaW
-[`union_shortfall_of_overlap_excess`] -- that shortfall is the defect d
-of the two-joint spec. Also J<=2W always [`demand_ceiling`], so eta>=1
+O' + U + eta*W <= J_dem [`gate_iff_overlap_bound`], and the actual
+capacity shortfall satisfies U - union <= (O - O') - etaW
+[`union_shortfall_of_overlap_excess`]. In other words the overlap excess
+must pay for both the demand margin and the shortfall. Also J<=2W always [`demand_ceiling`], so eta>=1
 is dead before profile input; computationally J/W~0.94-1.01 and
 O/W~0.25 on Bose-Chowla, so a profile bound O'/W < J/W-1-eta <= ~0
 would be needed at these kappa -- i.e. demand J_dem must exceed the
