@@ -9,7 +9,7 @@ import Erdos30
 
 namespace Erdos30.CyclicGap
 
-variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+variable {G : Type*} [AddCommGroup G] [DecidableEq G]
 
 def forbiddenStarts (B I : Finset G) : Finset G :=
   (B.product I).image (fun x => x.1 - x.2)
@@ -19,7 +19,7 @@ theorem forbiddenStarts_card_le (B I : Finset G) :
   unfold forbiddenStarts
   exact (Finset.card_image_le).trans (by simp)
 
-theorem exists_empty_translate (B I : Finset G)
+theorem exists_empty_translate [Fintype G] (B I : Finset G)
     (hbudget : B.card * I.card < Fintype.card G) :
     ∃ t : G, ∀ b ∈ B, ∀ i ∈ I, b ≠ t + i := by
   classical
