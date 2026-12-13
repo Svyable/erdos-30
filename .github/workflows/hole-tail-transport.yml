@@ -5,6 +5,7 @@ on:
       - 'research/hole-tail-transport/**'
       - 'research/sidon-two-sided/**'
       - 'research/sidon-chain-rank/**'
+      - 'research/sidon-cross-cyclic/**'
       - '.github/workflows/hole-tail-transport.yml'
       - 'lean-toolchain'
   workflow_dispatch:
@@ -57,7 +58,21 @@ jobs:
               mass_sq_cauchy second_fourth_cauchy pair_scale16
               sixteen_moment_obstruction ensemble_moment_obstruction uniform_band_moments_impossible
               chain_control_sidon chain_control_mask chain_control_exact
-              chain_control_no_sum_mask sixteen_moment_sharp""".split()
+              chain_control_no_sum_mask sixteen_moment_sharp internalPart_valid
+              crossPart_cases crossEndpoint_distinct crossEndpoints_nodup
+              cross_price_bound bilateral_chain_capacity cyclic_band_injective
+              cyclic_band_total cyclicPrefix_length cyclicPrefix_mem
+              cyclicPrefix_nodup cyclicPrefix_sum cyclicPrefix_bad_le
+              cyclic_ensemble_step cyclicEnsemble_lower cyclicEnsemble_upper
+              cyclic_band_moments_impossible cyclic_band_rank_transfer rank_square_exact
+              rank_fourth_exact ideal_square_even ideal_fourth_even
+              rank_id_cutoff_diff cyclicPrefix_rank_base cyclicPrefix_slack_bound
+              clip2_lip clip4_lip rankMass_lip_shift
+              centeredBand_bounded cyclic_outlier_small cyclic_prefix_small
+              prefixError_scaled cyclic_test_to_ideal cyclic_polynomial_bounds
+              rawBand_global_bound cyclic_even_gap_rigidity modularLift_increasing
+              cyclicLift_of_sorted_marks modularLift_gap sorted_cyclic_even_gap_rigidity
+              cyclic_control_owners cyclic_control_lift cyclic_control_bands""".split()
           for short in names:
               name = "HoleTailTransport." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
@@ -108,3 +123,5 @@ jobs:
           python3 -B -O research/sidon-two-sided/replay.py
           python3 -B research/sidon-chain-rank/replay.py
           python3 -B -O research/sidon-chain-rank/replay.py
+          python3 -B research/sidon-cross-cyclic/replay.py
+          python3 -B -O research/sidon-cross-cyclic/replay.py
