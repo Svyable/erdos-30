@@ -58,13 +58,13 @@ theorem localized_transport (A B C I : Finset ℤ) (b c : ℤ)
       subst d
       apply Finset.mem_filter.mpr
       refine ⟨hi,mem_signedD haA hb hab,?_⟩
-      convert mem_signedD haA hc hac using 1 <;> omega
+      convert mem_signedD haA hc hac using 1; omega
     · obtain ⟨a,ha,he⟩ := Finset.mem_image.mp hr
       obtain ⟨haA,hab,hac,hi⟩ := hC a ha
       subst d
       apply Finset.mem_filter.mpr
       refine ⟨hi,mem_signedD hc haA hac.symm,?_⟩
-      convert mem_signedD hb haA hab.symm using 1 <;> omega
+      convert mem_signedD hb haA hab.symm using 1; omega
   have hh := Finset.card_le_card hsub
   rwa [Finset.card_union_of_disjoint hdisj,hL,hR] at hh
 
