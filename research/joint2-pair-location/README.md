@@ -94,3 +94,15 @@ inputs; profile demand is explicit open hypothesis, not formalized.
    (joint2-anchored residual 1) -- block-scale location is now
    measured blind to lag-matched controls, so refinement must change
    the statistic, not the constants. Container not dispensed.
+
+## Update 2026-12-13: coupled template [Lean]
+
+Uncoupled PL demand is retired (above). Replacement, proved in
+`PairLocationCore.lean` (core-only, exit 0, axioms ⊆ standard):
+`coupled_demand_budget` — demand excess decomposes exactly as
+profile gap + overlap excess − capacity shortfall, no fourth term;
+`coupled_demand_payment` — excess ≥ ηW forces combined defect ≥ ηW,
+so one defect ≥ ηW/2; `demand_excess_le_of_small_defects` — the
+retirement test: an o(W)-defect profile-realizing control kills this
+route at that κ. Joint 2 now needs uniform combined defect, not a
+per-family penalty. Floor 2√2/3 untouched (framework floor).
