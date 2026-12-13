@@ -1,0 +1,48 @@
+name: Wrap charge and cubic moment
+on:
+  pull_request:
+    paths:
+      - 'research/wrap-charge-moment/**'
+      - '.github/workflows/wrap-charge-moment.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          lake exe cache get
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/wrap-charge-moment/BothFront.lean 2>&1 | tee audit.log
+          python3 research/wrap-charge-moment/check.py
+          python3 -O research/wrap-charge-moment/check.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          if re.search(r'\b(sorry|admit|native_decide)\b', Path('research/wrap-charge-moment/BothFront.lean').read_text()):
+              raise SystemExit('forbidden proof shortcut')
+          log = Path('audit.log').read_text()
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          for short in ('holes_card_eq_doubles','charge_identity','residue_cases','weighted_tangent','cubic_minorant','empty_window_budget','empty_from_moments','collision_margin'):
+              name = 'SidonBothFront.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m[1].split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              if not actual <= allowed:
+                  raise SystemExit((name, actual))
+              print(name, sorted(actual))
+          PY
