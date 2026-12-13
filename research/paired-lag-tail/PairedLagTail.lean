@@ -87,7 +87,38 @@ theorem row_dissipation_twice_high {x L a c d : Int} (hL : 0 ≤ L)
   unfold rowDissipation rowWeight rowCancellation cancel tail
   omega
 
+/-- At a fixed missing lag t, a retained positive row has *two different*
+upper endpoints and two different lower endpoints. -/
+theorem paired_endpoints_distinct {A : Int → Prop} {b t h u : Int}
+    (miss : ∀ z, ¬ Owner A t z) (h₁ : Owner A (h+t) b)
+    (h₂ : Owner A h u) : b ≠ u ∧ b+t+h ≠ u+h := by
+  constructor
+  · intro he
+    exact miss (u+h) ⟨h₂.2, by
+      have e : u+h+t = b+(h+t) := by omega
+      rw [e]
+      exact h₁.2⟩
+  · intro he
+    exact miss b ⟨h₁.1, by
+      have e : b+t = u := by omega
+      rw [e]
+      exact h₂.1⟩
+
+/-- The directed ordered pair of upper endpoints is an injective code
+for pairs of positive-lag owners at a fixed missing shift. -/
+theorem upper_pair_injective {A : Int → Prop} (hs : Strong A)
+    {t b h u b' h' u' : Int}
+    (miss : ∀ z, ¬ Owner A t z)
+    (r₁ : Owner A (h+t) b) (r₂ : Owner A h u)
+    (r₁' : Owner A (h'+t) b') (r₂' : Owner A h' u')
+    (same₁ : b+t+h = b'+t+h') (same₂ : u+h = u'+h') :
+    b=b' ∧ h=h' ∧ u=u' := by
+  have ne := (paired_endpoints_distinct miss r₁ r₂).1
+  rcases hs r₁.1 r₂'.1 r₁'.1 r₂.1 (by omega) with e|e <;> omega
+
 end SidonPairedLag
+#print axioms SidonPairedLag.paired_endpoints_distinct
+#print axioms SidonPairedLag.upper_pair_injective
 #print axioms SidonPairedLag.anchored_upper_endpoints
 #print axioms SidonPairedLag.row_dissipation_nonneg
 #print axioms SidonPairedLag.row_dissipation_twice_high
