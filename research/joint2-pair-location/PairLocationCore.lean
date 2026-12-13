@@ -21,10 +21,10 @@ theorem gate_impossible_actual_overlap (J O union U etaW : Nat)
 theorem gate_iff_overlap_bound (J O' U etaW : Nat) (hO : O' <= J) :
     (U + etaW <= J - O') ↔ (O' + U + etaW <= J) := by omega
 
-/-- Overlap shortfall is the defect: if profile demand gives
-    J >= U + etaW + O' but actual overlap O > O', then union falls
-    short of capacity by at least the overlap excess minus etaW.
-    (Integer form; hypotheses are the written profile inputs.) -/
+/-- If profile demand gives J >= U + etaW + O', then the capacity
+    shortfall U - union is at most the overlap excess O - O' minus
+    etaW. Equivalently, the overlap excess must pay for both the
+    demand margin and the actual shortfall. -/
 theorem union_shortfall_of_overlap_excess
     (J O O' union U etaW : Int)
     (hJ : J = O + union)
