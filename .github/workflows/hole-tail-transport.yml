@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/hole-tail-transport/**'
+      - 'research/sidon-two-sided/**'
       - '.github/workflows/hole-tail-transport.yml'
       - 'lean-toolchain'
   workflow_dispatch:
@@ -44,7 +45,10 @@ jobs:
               remote_pair_preserves_missing fill_lags_below_cut suppress_short_protection
               surviving_protected_pair_unique endpoint_zero_supply_extension
               protected_localization diagonalChildren_nodup row_count_diagonal_identity
-              sidon_iff_positive_owners complement_control_sidon complement_control_strict""".split()
+              sidon_iff_positive_owners complement_control_sidon complement_control_strict
+              reserved_disjoint_owner mask_forces_disjoint allEdgeMarks_nodup
+              internal_suppression_capacity triangular_double sorted_rank_lower
+              rank_lower rank_upper masked_span_cost""".split()
           for short in names:
               name = "HoleTailTransport." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
@@ -58,6 +62,31 @@ jobs:
                   raise SystemExit(f"{name}: unexpected axioms {axs}")
               print(name, sorted(axs))
           PY
+      - name: Four-bin core and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean -DwarningAsError=true research/sidon-two-sided/FourBin.lean | tee four-bin.log
+          python3 - <<'PYCODE'
+          import re
+          from pathlib import Path
+          src = Path('research/sidon-two-sided/FourBin.lean').read_text()
+          if re.search(r'\b(?:sorry|admit|native_decide|axiom)\b', src):
+              raise SystemExit('forbidden proof token')
+          log = Path('four-bin.log').read_text()
+          for short in ('pairs_linear four_count four_pairs sixteen_four_bins sharp_control four_bin_budget_gap').split():
+              name = 'SidonFourBin.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  axs = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  axs = set()
+              else:
+                  raise SystemExit('missing audit: ' + name)
+              if axs - {'propext', 'Classical.choice', 'Quot.sound'}:
+                  raise SystemExit(f'{name}: unexpected axioms {axs}')
+              print(name, sorted(axs))
+          PYCODE
       - name: Exact replay in normal and optimized modes
         run: |
           python3 research/hole-tail-transport/replay.py
@@ -66,3 +95,5 @@ jobs:
           python3 -O research/hole-tail-transport/probe_transition.py
           python3 -B research/hole-tail-transport/probe_complement.py
           python3 -B -O research/hole-tail-transport/probe_complement.py
+          python3 -B research/sidon-two-sided/replay.py
+          python3 -B -O research/sidon-two-sided/replay.py

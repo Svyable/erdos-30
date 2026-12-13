@@ -1432,4 +1432,294 @@ theorem complement_control_strict :
 #print axioms HoleTailTransport.complement_control_sidon
 #print axioms HoleTailTransport.complement_control_strict
 
+
+/-! ## Reserved endpoint differences impose a middle-owner packing cost -/
+
+structure SuppressionEdge where
+  upper : Int
+  lower : Int
+
+def edgeLag (p : SuppressionEdge) : Int := p.upper-p.lower
+
+def InternalOwner (A E : Int → Prop) (p : SuppressionEdge) : Prop :=
+  A p.upper ∧ A p.lower ∧ ¬ E p.upper ∧ ¬ E p.lower ∧ 0 < edgeLag p
+
+def Reserved (E : Int → Prop) (d : Int) : Prop :=
+  ∃ u v, E u ∧ E v ∧ u-v=d ∧ d ≠ 0
+
+/-- Signed difference and sum mask. Both signs of the first difference
+are equivalent since the reserved spectrum is symmetric. -/
+def MaskConflict (E : Int → Prop) (p q : SuppressionEdge) : Prop :=
+  Reserved E (edgeLag p-edgeLag q) ∧ Reserved E (edgeLag p+edgeLag q)
+
+theorem reserved_disjoint_owner {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) {u v : Int} (hu : A u) (hv : A v)
+    (h : Reserved E (u-v)) : E u ∧ E v := by
+  obtain ⟨x,y,hx,hy,he,hn⟩ := h
+  obtain ⟨h1,h2⟩ := difference_owner_nonzero hs hu hv (hE x hx) (hE y hy) hn he.symm
+  exact ⟨h1.symm ▸ hx,h2.symm ▸ hy⟩
+
+/-- Two internally suppressed targets with a reserved difference AND
+reserved sum cannot share any mark, in any orientation. -/
+theorem mask_forces_disjoint {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) {p q : SuppressionEdge}
+    (hp : InternalOwner A E p) (hq : InternalOwner A E q)
+    (hm : MaskConflict E p q) :
+    p.upper ≠ q.upper ∧ p.upper ≠ q.lower ∧
+      p.lower ≠ q.upper ∧ p.lower ≠ q.lower := by
+  obtain ⟨hpu,hpl,hpun,hpln,hpg⟩ := hp
+  obtain ⟨hqu,hql,hqun,hqln,hqg⟩ := hq
+  obtain ⟨hminus,hplus⟩ := hm
+  have hrev : Reserved E (edgeLag q-edgeLag p) := by
+    obtain ⟨u,v,hu,hv,h,hn⟩ := hminus
+    exact ⟨v,u,hv,hu,by omega,by omega⟩
+  refine ⟨?_,?_,?_,?_⟩
+  · intro h
+    have h' : Reserved E (q.lower-p.lower) := by
+      have he : q.lower-p.lower = edgeLag p-edgeLag q := by unfold edgeLag; omega
+      rw [he]
+      exact hminus
+    exact hqln (reserved_disjoint_owner hs hE hql hpl h').1
+  · intro h
+    have h' : Reserved E (q.upper-p.lower) := by
+      have he : q.upper-p.lower = edgeLag p+edgeLag q := by unfold edgeLag; omega
+      rw [he]
+      exact hplus
+    exact hqun (reserved_disjoint_owner hs hE hqu hpl h').1
+  · intro h
+    have h' : Reserved E (p.upper-q.lower) := by
+      have he : p.upper-q.lower = edgeLag p+edgeLag q := by unfold edgeLag; omega
+      rw [he]
+      exact hplus
+    exact hpun (reserved_disjoint_owner hs hE hpu hql h').1
+  · intro h
+    have h' : Reserved E (p.upper-q.upper) := by
+      have he : p.upper-q.upper = edgeLag p-edgeLag q := by unfold edgeLag; omega
+      rw [he]
+      exact hminus
+    exact hpun (reserved_disjoint_owner hs hE hpu hqu h').1
+
+def edgeMarks (p : SuppressionEdge) : List Int := [p.upper,p.lower]
+
+def allEdgeMarks (ps : List SuppressionEdge) : List Int := ps.flatMap edgeMarks
+
+theorem edgeMarks_nodup {A E : Int → Prop} {p : SuppressionEdge}
+    (hp : InternalOwner A E p) : (edgeMarks p).Nodup := by
+  have h := hp.2.2.2.2
+  unfold edgeLag at h
+  simp [edgeMarks]
+  omega
+
+theorem allEdgeMarks_nodup {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) (ps : List SuppressionEdge)
+    (hv : ∀ p ∈ ps, InternalOwner A E p)
+    (hm : ps.Pairwise (MaskConflict E)) : (allEdgeMarks ps).Nodup := by
+  induction ps with
+  | nil => simp [allEdgeMarks]
+  | cons p ps ih =>
+    have hp := hv p (by simp)
+    have ht := List.pairwise_cons.mp hm
+    have hv' : ∀ q ∈ ps, InternalOwner A E q := fun q h => hv q (by simp [h])
+    change (edgeMarks p ++ allEdgeMarks ps).Nodup
+    refine List.nodup_append.mpr ⟨edgeMarks_nodup hp,ih hv' ht.2,?_⟩
+    intro a ha b hb he
+    obtain ⟨q,hq,hb'⟩ := List.mem_flatMap.mp hb
+    have hd := mask_forces_disjoint hs hE hp (hv' q hq) (ht.1 q hq)
+    simp [edgeMarks] at ha hb'
+    rcases ha with ha | ha <;> rcases hb' with hb' | hb' <;> omega
+
+theorem allEdgeMarks_length (ps : List SuppressionEdge) :
+    (allEdgeMarks ps).length = 2*ps.length := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    change (edgeMarks p ++ allEdgeMarks ps).length = 2*(ps.length+1)
+    rw [List.length_append,ih]
+    simp [edgeMarks]
+    omega
+
+theorem unit_mass_length (xs : List Int) : mass (fun _ => 1) xs = (xs.length : Int) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    rw [mass_cons,ih]
+    simp
+    omega
+
+/-- A masked family of internally suppressed lags consumes two distinct
+actual middle marks per lag, not merely one lag slot. -/
+theorem internal_suppression_capacity {As Es Ms : List Int}
+    (hs : IsSidonSum (fun a => a ∈ As))
+    (hE : ∀ a ∈ Es, a ∈ As) (hM : Ms.Nodup)
+    (hcover : ∀ a ∈ As, a ∉ Es → a ∈ Ms)
+    (ps : List SuppressionEdge)
+    (hv : ∀ p ∈ ps, InternalOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    (hm : ps.Pairwise (MaskConflict (fun a => a ∈ Es))) :
+    2*ps.length ≤ Ms.length := by
+  have hn := allEdgeMarks_nodup hs hE ps hv hm
+  have hsub : ∀ a ∈ allEdgeMarks ps, a ∈ Ms := by
+    intro a ha
+    obtain ⟨p,hp,ha'⟩ := List.mem_flatMap.mp ha
+    have hp' := hv p hp
+    simp [edgeMarks] at ha'
+    rcases ha' with h | h
+    · subst a
+      exact hcover _ hp'.1 hp'.2.2.1
+    · subst a
+      exact hcover _ hp'.2.1 hp'.2.2.2.1
+  have h := mass_subset_le (fun _ => 1) hn hM hsub (fun _ => by decide)
+  rw [unit_mass_length,unit_mass_length,allEdgeMarks_length] at h
+  omega
+
+#print axioms HoleTailTransport.reserved_disjoint_owner
+#print axioms HoleTailTransport.mask_forces_disjoint
+#print axioms HoleTailTransport.allEdgeMarks_nodup
+#print axioms HoleTailTransport.internal_suppression_capacity
+
+
+/-! ## Rank penalty for simultaneous disjoint suppression -/
+
+def triangular : Nat → Int
+  | 0 => 0
+  | n+1 => triangular n + (n : Int)
+
+theorem triangular_double (n : Nat) :
+    2*triangular n = (n : Int)*((n : Int)-1) := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    change 2*(triangular n + (n : Int)) = ((n : Int)+1)*(((n : Int)+1)-1)
+    have hi : 2*triangular n = (n : Int)*(n : Int)-(n : Int) := by
+      simpa [Int.mul_sub] using ih
+    rw [show (n : Int)+1-1 = (n : Int) by omega, Int.add_mul, Int.one_mul]
+    omega
+
+theorem sorted_rank_lower (xs : List Int) (m : Int)
+    (hs : xs.Pairwise (fun a b => a<b)) (hm : ∀ a ∈ xs, m ≤ a) :
+    (xs.length : Int)*m + triangular xs.length ≤ mass id xs := by
+  induction xs generalizing m with
+  | nil => simp [mass,triangular]
+  | cons a xs ih =>
+    have ht := List.pairwise_cons.mp hs
+    have ha := hm a (by simp)
+    have htail : ∀ b ∈ xs, m+1 ≤ b := by
+      intro b hb
+      have h := ht.1 b hb
+      omega
+    have hh := ih (m+1) ht.2 htail
+    change ((xs.length+1 : Nat) : Int)*m + triangular (xs.length+1) ≤ mass id (a::xs)
+    rw [mass_cons]
+    simp only [triangular, Int.natCast_add, Int.natCast_one,
+      Int.add_mul, Int.mul_add, Int.one_mul, Int.mul_one, id_eq] at *
+    omega
+
+theorem rank_lower (xs : List Int) (m : Int) (hn : xs.Nodup)
+    (hm : ∀ a ∈ xs, m ≤ a) :
+    (xs.length : Int)*m + triangular xs.length ≤ mass id xs := by
+  let le : Int → Int → Bool := fun a b => decide (a ≤ b)
+  let ys := xs.mergeSort le
+  have hp : ys.Perm xs := List.mergeSort_perm xs le
+  have hle : ys.Pairwise (fun a b => a ≤ b) := by
+    have h := List.pairwise_mergeSort (le := le)
+      (fun a b c h1 h2 => by
+        change decide (a≤c) = true
+        have h1' : a≤b := of_decide_eq_true h1
+        have h2' : b≤c := of_decide_eq_true h2
+        exact decide_eq_true_eq.mpr (by omega))
+      (fun a b => by
+        by_cases h : a≤b
+        · simp [le,h]
+        · have hb : b≤a := by omega
+          simp [le,h,hb])
+      xs
+    exact h.imp (fun h => of_decide_eq_true h)
+  have hnd : ys.Nodup := hp.nodup_iff.mpr hn
+  have hlt : ys.Pairwise (fun a b => a<b) := by
+    change ys.Pairwise (fun a b => a ≠ b) at hnd
+    rw [List.pairwise_iff_getElem] at hle hnd ⊢
+    intro i j hi hj hij
+    have h1 := hle i j hi hj hij
+    have h2 := hnd i j hi hj hij
+    omega
+  have h := sorted_rank_lower ys m hlt (fun a ha => hm a (hp.mem_iff.mp ha))
+  rw [hp.length_eq, mass_perm id hp] at h
+  exact h
+
+theorem mass_negate (xs : List Int) :
+    mass id (xs.map (fun a => -a)) = -(mass id xs) := by
+  induction xs with
+  | nil => decide
+  | cons a xs ih =>
+    rw [List.map_cons,mass_cons,mass_cons,ih]
+    simp only [id_eq]
+    omega
+
+theorem rank_upper (xs : List Int) (M : Int) (hn : xs.Nodup)
+    (hM : ∀ a ∈ xs, a ≤ M) :
+    mass id xs + triangular xs.length ≤ (xs.length : Int)*M := by
+  have hn' : (xs.map (fun a : Int => -a)).Nodup :=
+    List.Pairwise.map _ (fun a b h he => h (by omega)) hn
+  have hm : ∀ a ∈ xs.map (fun a : Int => -a), -M ≤ a := by
+    intro a ha
+    obtain ⟨b,hb,he⟩ := List.mem_map.mp ha
+    have h := hM b hb
+    omega
+  have h := rank_lower _ (-M) hn' hm
+  rw [List.length_map,mass_negate] at h
+  rw [Int.mul_neg] at h
+  omega
+
+theorem edgeLag_sum_identity (ps : List SuppressionEdge) :
+    (ps.map edgeLag).sum =
+      mass id (ps.map SuppressionEdge.upper) - mass id (ps.map SuppressionEdge.lower) := by
+  induction ps with
+  | nil => decide
+  | cons p ps ih =>
+    simp only [List.map_cons,List.sum_cons,mass_cons,edgeLag,id_eq]
+    have h := ih
+    omega
+
+theorem masked_span_cost {A E : Int → Prop} (hs : IsSidonSum A)
+    (hE : ∀ a, E a → A a) (lo hi : Int)
+    (hb : ∀ a, A a → ¬ E a → lo ≤ a ∧ a ≤ hi)
+    (ps : List SuppressionEdge)
+    (hv : ∀ p ∈ ps, InternalOwner A E p)
+    (hm : ps.Pairwise (MaskConflict E)) :
+    (ps.map edgeLag).sum + 2*triangular ps.length ≤
+      (ps.length : Int)*(hi-lo) := by
+  have hu : (ps.map SuppressionEdge.upper).Nodup := by
+    apply List.pairwise_map.mpr
+    rw [List.pairwise_iff_getElem] at hm ⊢
+    intro i j hi' hj hij
+    have h := hm i j hi' hj hij
+    exact (mask_forces_disjoint hs hE
+      (hv _ (List.getElem_mem hi')) (hv _ (List.getElem_mem hj)) h).1
+  have hl : (ps.map SuppressionEdge.lower).Nodup := by
+    apply List.pairwise_map.mpr
+    rw [List.pairwise_iff_getElem] at hm ⊢
+    intro i j hi' hj hij
+    have h := hm i j hi' hj hij
+    exact (mask_forces_disjoint hs hE
+      (hv _ (List.getElem_mem hi')) (hv _ (List.getElem_mem hj)) h).2.2.2
+  have hU : ∀ a ∈ ps.map SuppressionEdge.upper, a ≤ hi := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp ha
+    exact he ▸ (hb _ (hv p hp).1 (hv p hp).2.2.1).2
+  have hL : ∀ a ∈ ps.map SuppressionEdge.lower, lo ≤ a := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp ha
+    exact he ▸ (hb _ (hv p hp).2.1 (hv p hp).2.2.2.1).1
+  have h1 := rank_upper _ hi hu hU
+  have h2 := rank_lower _ lo hl hL
+  rw [List.length_map] at h1 h2
+  have hsum := edgeLag_sum_identity ps
+  rw [Int.mul_sub]
+  omega
+
+#print axioms HoleTailTransport.triangular_double
+#print axioms HoleTailTransport.sorted_rank_lower
+#print axioms HoleTailTransport.rank_lower
+#print axioms HoleTailTransport.rank_upper
+#print axioms HoleTailTransport.masked_span_cost
+
 end HoleTailTransport
