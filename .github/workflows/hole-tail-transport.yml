@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/hole-tail-transport/**'
       - 'research/sidon-two-sided/**'
+      - 'research/sidon-chain-rank/**'
       - '.github/workflows/hole-tail-transport.yml'
       - 'lean-toolchain'
   workflow_dispatch:
@@ -32,23 +33,31 @@ jobs:
           log = Path('hole-tail.log').read_text()
           names = """child_parent_unique children_nodup childAt_mem_children
               protected_lag_missing row_transport rows_transport
-              protected_tail_transport translated_positive_charge_unique
-              diagonal_tail_zero charge_mass allCharges_nodup allNet_le_charges
+              protected_tail_transport translated_positive_charge_unique diagonal_tail_zero
+              charge_mass allCharges_nodup allNet_le_charges
               charge_mem_transition located_transition_packing row_zero_exact
               net_zero_exact complete_rows_exists actual_located_transition_packing
               difference_owner_nonzero slot_view shared_cross_slot_same_row
               allCrossSlots_nodup slot_mem_complement row_slot_weight
-              complement_count_packing complement_weight_packing
-              diagonal_child_unique complement_capacity protected_charge_lifts
-              protected_charge_complement_capacity parent_localization
-              protected_antitone_same_terminal remote_pair_sidon
+              complement_count_packing complement_weight_packing diagonal_child_unique
+              complement_capacity protected_charge_lifts protected_charge_complement_capacity
+              parent_localization protected_antitone_same_terminal remote_pair_sidon
               remote_pair_preserves_missing fill_lags_below_cut suppress_short_protection
-              surviving_protected_pair_unique endpoint_zero_supply_extension
-              protected_localization diagonalChildren_nodup row_count_diagonal_identity
-              sidon_iff_positive_owners complement_control_sidon complement_control_strict
-              reserved_disjoint_owner mask_forces_disjoint allEdgeMarks_nodup
-              internal_suppression_capacity triangular_double sorted_rank_lower
-              rank_lower rank_upper masked_span_cost""".split()
+              surviving_protected_pair_unique endpoint_zero_supply_extension protected_localization
+              diagonalChildren_nodup row_count_diagonal_identity sidon_iff_positive_owners
+              complement_control_sidon complement_control_strict reserved_disjoint_owner
+              mask_forces_disjoint allEdgeMarks_nodup internal_suppression_capacity
+              triangular_double sorted_rank_lower rank_lower
+              rank_upper masked_span_cost difference_mask_distinct
+              difference_mask_maps_nodup ends_cancel chain_mark_capacity
+              chain_span_cost difference_only_span_cost rankMass_id
+              rankMass_add sorted_rank_test rank_test
+              rank_test_with_exceptions triangular_add rank_outlier_penalty
+              isolate_band pair_sq_identity pair_fourth_identity
+              mass_sq_cauchy second_fourth_cauchy pair_scale16
+              sixteen_moment_obstruction ensemble_moment_obstruction uniform_band_moments_impossible
+              chain_control_sidon chain_control_mask chain_control_exact
+              chain_control_no_sum_mask sixteen_moment_sharp""".split()
           for short in names:
               name = "HoleTailTransport." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
@@ -97,3 +106,5 @@ jobs:
           python3 -B -O research/hole-tail-transport/probe_complement.py
           python3 -B research/sidon-two-sided/replay.py
           python3 -B -O research/sidon-two-sided/replay.py
+          python3 -B research/sidon-chain-rank/replay.py
+          python3 -B -O research/sidon-chain-rank/replay.py
