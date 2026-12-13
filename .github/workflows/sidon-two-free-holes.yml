@@ -1,0 +1,41 @@
+name: Sidon two free holes
+on:
+  pull_request:
+    paths:
+      - 'research/sidon-two-free-holes/**'
+      - '.github/workflows/sidon-two-free-holes.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check exact head and axiom closure
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          f=research/sidon-two-free-holes/TwoFreeHoles.lean
+          ! grep -nE '\b(sorry|admit|native_decide|unsafe|axiom)\b' "$f"
+          lean -DwarningAsError=true "$f" | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          report = Path("audit.log").read_text()
+          lines = re.findall(r"^'SidonTwoHoles\.(\w+)' depends on axioms: \[(.*?)\]$", report, re.M)
+          expected = {"assemble", "repair", "repair_sharp"}
+          assert {name for name, _ in lines} == expected, report
+          assert all(set(axioms.split(", ")) <= {"propext", "Classical.choice", "Quot.sound"}
+                     for _, axioms in lines), report
+          PY
