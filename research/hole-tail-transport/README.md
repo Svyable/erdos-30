@@ -1,5 +1,7 @@
 # Erdős #30 — actual-hole one-sided tail transport
 
+**New:** [Complementary slot capacity and endpoint-only obstruction](COMPLEMENT-SUPPLY.md) proves a second independent capacity on actual charges and a bounded-extension obstruction to endpoint-only supply.
+
 **Follow-up:** the aggregate packing and a stronger located-transition budget are now formalized in the same Lean module. See [LOCATED-TRANSITION.md](LOCATED-TRANSITION.md). The original report below records the first landing.
 
 Status: PURE finite geometry (Lean); global summed corollary written and tested;

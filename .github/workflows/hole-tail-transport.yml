@@ -34,7 +34,17 @@ jobs:
               protected_tail_transport translated_positive_charge_unique
               diagonal_tail_zero charge_mass allCharges_nodup allNet_le_charges
               charge_mem_transition located_transition_packing row_zero_exact
-              net_zero_exact complete_rows_exists actual_located_transition_packing""".split()
+              net_zero_exact complete_rows_exists actual_located_transition_packing
+              difference_owner_nonzero slot_view shared_cross_slot_same_row
+              allCrossSlots_nodup slot_mem_complement row_slot_weight
+              complement_count_packing complement_weight_packing
+              diagonal_child_unique complement_capacity protected_charge_lifts
+              protected_charge_complement_capacity parent_localization
+              protected_antitone_same_terminal remote_pair_sidon
+              remote_pair_preserves_missing fill_lags_below_cut suppress_short_protection
+              surviving_protected_pair_unique endpoint_zero_supply_extension
+              protected_localization diagonalChildren_nodup row_count_diagonal_identity
+              sidon_iff_positive_owners complement_control_sidon complement_control_strict""".split()
           for short in names:
               name = "HoleTailTransport." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
@@ -54,3 +64,5 @@ jobs:
           python3 -O research/hole-tail-transport/replay.py
           python3 research/hole-tail-transport/probe_transition.py
           python3 -O research/hole-tail-transport/probe_transition.py
+          python3 -B research/hole-tail-transport/probe_complement.py
+          python3 -B -O research/hole-tail-transport/probe_complement.py
