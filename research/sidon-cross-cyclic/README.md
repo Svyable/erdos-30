@@ -1,3 +1,27 @@
+# Cyclic Sidon gaps in every period and a finite integer cut
+
+## Current result
+
+Let k ≥ 2·10²⁴ and let f list k distinct marks in increasing order in [0,v). Suppose every ordered nonzero difference has a unique owner modulo v. For both parities and every period, some clockwise gap is strictly greater than
+
+    3 ceil(k/2) + floor(k / 10^24).
+
+Thus the gap is strictly greater than (3/2 + 10⁻²⁴)k. The theorem `sorted_cyclic_gap_any_period` derives the admissible range of v from the hypotheses. The theorem `integer_cut_any_period` produces an injective labelling of k integer marks satisfying `IsSidonSum` in the half-open interval
+
+    [0, v − 3 ceil(k/2) − floor(k / 10^24)).
+
+The case v = k² − k + 1 is included. For this case #85 proposes a larger constant in a written argument. The present contribution is the fully formal finite proof for arbitrary periods, an improvement on the 10⁻⁴⁰ excess and 10⁵⁰ threshold in the even-only proof of #89. No claim of literature priority or solution of Erdős #30.
+
+### Why the period can vary
+
+The full prefix of k−1 bands contains k(k−1) distinct integers in [1,v−1], forcing v ≥ k²−k+1. Under the assumed gap cap, the first band's k distinct gaps sum to v. The upper rank estimate forces the excess E = v−(k²−k+1) to satisfy 10¹³ E ≤ k². For the first r ≤ 15 bands the extra mass is exactly r(r+1)E/2 ≤ k²/(8·10¹⁰). The outlier estimate only uses the lower bound on v.
+
+Center the ideal k ranks at ceil(k/2)−k. For odd k, twelve times their square sum is k³−k and 240 times their fourth-power sum is 3k⁵−10k³+7k. The parity-specific identities feed a common polynomial estimate at scale 3·10⁹ and the same sixteen-point contradiction. The integer cut translates the marks after unwrapping a longest admissible gap. An equal sum of translated marks gives a modular difference collision unless the pairs coincide.
+
+### Earlier packet from #89
+
+The following notes and counts describe the earlier even perfect-period proof and the unchanged bilateral estimate.
+
 # Sidon #30: bilateral owner allocation and full cyclic gap rigidity
 
 **PURE finite Lean results. Not a solution of Erdős #30, not an improvement

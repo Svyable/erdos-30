@@ -17,6 +17,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check tested revision
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -72,7 +81,8 @@ jobs:
               prefixError_scaled cyclic_test_to_ideal cyclic_polynomial_bounds
               rawBand_global_bound cyclic_even_gap_rigidity modularLift_increasing
               cyclicLift_of_sorted_marks modularLift_gap sorted_cyclic_even_gap_rigidity
-              cyclic_control_owners cyclic_control_lift cyclic_control_bands""".split()
+              cyclic_control_owners cyclic_control_lift cyclic_control_bands cyclic_gap_both sorted_cyclic_gap_rigidity
+              sorted_cyclic_gap_any_period integer_cut_any_period""".split()
           for short in names:
               name = "HoleTailTransport." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
