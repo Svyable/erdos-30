@@ -1,0 +1,93 @@
+name: Leapfrog2 sqrt beats infinitely often
+on:
+  pull_request:
+    paths:
+      - 'research/leapfrog2-sqrt-beats/**'
+      - '.github/workflows/leapfrog2-sqrt-beats.yml'
+      - 'SingerCore.lean'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build SingerCore and check Leapfrog2
+        run: |
+          lake exe cache get
+          lake build Erdos30 SingerCore
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/Leapfrog2.lean 2>&1 | tee leapfrog2.log
+          lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/CyclicGap.lean 2>&1 | tee cyclicgap.log
+          python3 research/leapfrog2-sqrt-beats/check_leapfrog2.py
+          python3 -O research/leapfrog2-sqrt-beats/check_leapfrog2.py
+          lake env lean -DwarningAsError=true research/leapfrog2-sqrt-beats/SingerPerfect.lean 2>&1 | tee singerperfect.log
+          python3 research/leapfrog2-sqrt-beats/check_singer.py
+          python3 -O research/leapfrog2-sqrt-beats/check_singer.py
+          python3 research/leapfrog2-sqrt-beats/check_cyclic_gap.py
+          python3 -O research/leapfrog2-sqrt-beats/check_cyclic_gap.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/leapfrog2-sqrt-beats/Leapfrog2.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b(?!Ax)', source.replace('sorryAx',''))
+          log = Path('leapfrog2.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for short in ('sqrt_lt_h_prime_sq_sub_one', 'frequently_sqrt_lt_h',
+                        'bose_margin_le', 'singer_margin_of_exists'):
+              name = 'Erdos30.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/leapfrog2-sqrt-beats/CyclicGap.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', source)
+          log = Path('cyclicgap.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name in ('Erdos30.CyclicGap.forbiddenStarts_card_le',
+                       'Erdos30.CyclicGap.exists_empty_translate'):
+              m = re.search(re.escape("'"+name+"'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: '+name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/leapfrog2-sqrt-beats/SingerPerfect.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom)\b', source)
+          log = Path('singerperfect.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name in ('exists_singer_sidon','le_h_singer','frequently_sqrt_add_third_lt_h'):
+              m = re.search(re.escape("'"+name+"'") + r" depends on axioms: \[([^\]]*)\]", log)
+              assert m, name
+              actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
