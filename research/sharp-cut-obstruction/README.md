@@ -12,4 +12,6 @@ lake exe cache get
 lake env lean -DwarningAsError=true SidonCutObstruction.lean
 ```
 
-The CI audit requires 9 named results to use only permitted standard axioms. The proof source has no admissions or native evaluation.
+The CI audit requires 18 named results to use only permitted standard axioms. The proof source has no admissions or native evaluation.
+
+`SidonCutRadius.lean` separately proves the exact crossing count and the general majority/parity covering certificate, with an exact antipodal-trace minimum. The closed-form cyclic covering radius remains a written result: the cyclic rank-majority total and realization of the sharp trace still need composition in Lean. Replay with `lake env lean -DwarningAsError=true SidonCutRadius.lean`.
