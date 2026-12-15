@@ -2416,4 +2416,1781 @@ theorem sixteen_moment_sharp :
 #print axioms HoleTailTransport.chain_control_no_sum_mask
 #print axioms HoleTailTransport.sixteen_moment_sharp
 
+
+/-! ## Cross-owner allocation for separated endpoint and middle marks -/
+
+def ActiveOwner (A E : Int → Prop) (p : SuppressionEdge) : Prop :=
+  A p.upper ∧ A p.lower ∧ 0 < edgeLag p ∧ (¬ E p.upper ∨ ¬ E p.lower)
+
+def isInternal (Es : List Int) (p : SuppressionEdge) : Bool :=
+  !Es.contains p.upper && !Es.contains p.lower
+
+def internalPart (Es : List Int) (ps : List SuppressionEdge) : List SuppressionEdge :=
+  ps.filter (isInternal Es)
+
+def crossPart (Es : List Int) (ps : List SuppressionEdge) : List SuppressionEdge :=
+  ps.filter (fun p => !(isInternal Es p))
+
+def crossEndpoint (Es : List Int) (p : SuppressionEdge) : Int :=
+  if p.upper ∈ Es then p.upper else p.lower
+
+theorem internalPart_valid {As Es : List Int} {ps : List SuppressionEdge}
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p) :
+    ∀ p ∈ internalPart Es ps, InternalOwner (fun a => a ∈ As) (fun a => a ∈ Es) p := by
+  intro p hp
+  have h := List.mem_filter.mp hp
+  have h1 := hv p h.1
+  have h2 : p.upper ∉ Es ∧ p.lower ∉ Es := by
+    simpa [isInternal] using h.2
+  exact ⟨h1.1,h1.2.1,h2.1,h2.2,h1.2.2.1⟩
+
+theorem crossPart_cases {As Es : List Int} {ps : List SuppressionEdge}
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    {p : SuppressionEdge} (hp : p ∈ crossPart Es ps) :
+    p.upper ∈ As ∧ p.lower ∈ As ∧ 0 < edgeLag p ∧
+      ((p.upper ∈ Es ∧ p.lower ∉ Es) ∨ (p.lower ∈ Es ∧ p.upper ∉ Es)) := by
+  have h := List.mem_filter.mp hp
+  obtain ⟨hu,hl,hpos,hnot⟩ := hv p h.1
+  have he : p.upper ∈ Es ∨ p.lower ∈ Es := by
+    simpa [isInternal] using h.2
+  refine ⟨hu,hl,hpos,?_⟩
+  by_cases hU : p.upper ∈ Es
+  · exact Or.inl ⟨hU,hnot.resolve_left (by simp [hU])⟩
+  · exact Or.inr ⟨he.resolve_left hU,hU⟩
+
+theorem crossEndpoint_mem {As Es : List Int} {ps : List SuppressionEdge}
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    {p : SuppressionEdge} (hp : p ∈ crossPart Es ps) : crossEndpoint Es p ∈ Es := by
+  obtain ⟨_,_,_,h⟩ := crossPart_cases hv hp
+  rcases h with h | h <;> simp [crossEndpoint,h.1,h.2]
+
+/-- A cross owner cannot reuse its endpoint with another cross owner
+under the difference-only mask. Spatial separation forces the same role,
+then the other two marks would own an already reserved difference. -/
+theorem crossEndpoint_distinct {As Es : List Int} {ps : List SuppressionEdge}
+    (hs : IsSidonSum (fun a => a ∈ As)) (hE : ∀ a ∈ Es, a ∈ As)
+    (lo hi : Int) (hmid : ∀ a ∈ As, a ∉ Es → lo ≤ a ∧ a ≤ hi)
+    (hsep : ∀ a ∈ Es, a < lo ∨ hi < a)
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    {p q : SuppressionEdge} (hp : p ∈ crossPart Es ps) (hq : q ∈ crossPart Es ps)
+    (hm : DifferenceMask (fun a => a ∈ Es) p q) :
+    crossEndpoint Es p ≠ crossEndpoint Es q := by
+  obtain ⟨hpu,hpl,hpg,hpc⟩ := crossPart_cases hv hp
+  obtain ⟨hqu,hql,hqg,hqc⟩ := crossPart_cases hv hq
+  intro he
+  rcases hpc with hp' | hp' <;> rcases hqc with hq' | hq'
+  · simp [crossEndpoint,hp'.1,hq'.1] at he
+    have h' : Reserved (fun a => a ∈ Es) (q.lower-p.lower) := by
+      rw [show q.lower-p.lower = edgeLag p-edgeLag q by unfold edgeLag; omega]
+      exact hm
+    exact hq'.2 (reserved_disjoint_owner hs hE hql hpl h').1
+  · simp [crossEndpoint,hp'.1,hq'.2] at he
+    have h1 := hmid _ hpl hp'.2
+    have h2 := hmid _ hqu hq'.2
+    have h3 := hsep _ hp'.1
+    unfold edgeLag at hpg hqg
+    omega
+  · simp [crossEndpoint,hp'.2,hq'.1] at he
+    have h1 := hmid _ hpu hp'.2
+    have h2 := hmid _ hql hq'.2
+    have h3 := hsep _ hp'.1
+    unfold edgeLag at hpg hqg
+    omega
+  · simp [crossEndpoint,hp'.2,hq'.2] at he
+    have h' : Reserved (fun a => a ∈ Es) (p.upper-q.upper) := by
+      rw [show p.upper-q.upper = edgeLag p-edgeLag q by unfold edgeLag; omega]
+      exact hm
+    exact hp'.2 (reserved_disjoint_owner hs hE hpu hqu h').1
+
+theorem crossEndpoints_nodup {As Es : List Int} {ps : List SuppressionEdge}
+    (hs : IsSidonSum (fun a => a ∈ As)) (hE : ∀ a ∈ Es, a ∈ As)
+    (lo hi : Int) (hmid : ∀ a ∈ As, a ∉ Es → lo ≤ a ∧ a ≤ hi)
+    (hsep : ∀ a ∈ Es, a < lo ∨ hi < a)
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    (hm : ps.Pairwise (DifferenceMask (fun a => a ∈ Es))) :
+    ((crossPart Es ps).map (crossEndpoint Es)).Nodup := by
+  have hm' : (crossPart Es ps).Pairwise (DifferenceMask (fun a => a ∈ Es)) :=
+    List.Pairwise.filter _ hm
+  apply List.pairwise_map.mpr
+  rw [List.pairwise_iff_getElem] at hm' ⊢
+  intro i j hi' hj hij
+  exact crossEndpoint_distinct hs hE lo hi hmid hsep hv (List.getElem_mem hi')
+    (List.getElem_mem hj) (hm' i j hi' hj hij)
+
+theorem part_lengths (Es : List Int) (ps : List SuppressionEdge) :
+    (internalPart Es ps).length + (crossPart Es ps).length = ps.length := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    cases h : isInternal Es p <;> simp [internalPart,crossPart,h] at * <;> omega
+
+theorem part_lag_sum (Es : List Int) (ps : List SuppressionEdge) :
+    (ps.map edgeLag).sum = ((internalPart Es ps).map edgeLag).sum +
+      ((crossPart Es ps).map edgeLag).sum := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    cases h : isInternal Es p <;> simp [internalPart,crossPart,h] at * <;> omega
+
+def crossPrice (lo hi e : Int) : Int := max (hi-e) (e-lo)
+
+theorem cross_price_nonneg (lo hi e : Int) (h : lo ≤ hi) : 0 ≤ crossPrice lo hi e := by
+  unfold crossPrice
+  omega
+
+theorem cross_price_bound {As Es : List Int} {ps : List SuppressionEdge}
+    (lo hi : Int) (hmid : ∀ a ∈ As, a ∉ Es → lo ≤ a ∧ a ≤ hi)
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    {p : SuppressionEdge} (hp : p ∈ crossPart Es ps) :
+    edgeLag p ≤ crossPrice lo hi (crossEndpoint Es p) := by
+  obtain ⟨hu,hl,_,hc⟩ := crossPart_cases hv hp
+  rcases hc with h | h
+  · have h1 := hmid _ hl h.2
+    simp [crossEndpoint,h.1,crossPrice,edgeLag]
+    omega
+  · have h1 := hmid _ hu h.2
+    simp [crossEndpoint,h.2,crossPrice,edgeLag]
+    omega
+
+theorem cross_price_sum (Es : List Int) (lo hi : Int) (ps : List SuppressionEdge)
+    (hp : ∀ p ∈ ps, edgeLag p ≤ crossPrice lo hi (crossEndpoint Es p)) :
+    (ps.map edgeLag).sum ≤ mass (crossPrice lo hi) (ps.map (crossEndpoint Es)) := by
+  induction ps with
+  | nil => simp [mass]
+  | cons p ps ih =>
+    have h1 := hp p (by simp)
+    have h2 := ih (fun q hq => hp q (by simp [hq]))
+    simp only [List.map_cons,List.sum_cons,mass_cons]
+    omega
+
+/-- The entire one-mask family is paid by the actual middle chain
+inventory plus the separated endpoints, not two independently chosen
+cross-owner maxima. The same list supplies both conclusions. -/
+theorem bilateral_chain_capacity {As Es Ms : List Int} {ps : List SuppressionEdge}
+    (hs : IsSidonSum (fun a => a ∈ As)) (hE : ∀ a ∈ Es, a ∈ As)
+    (hEn : Es.Nodup) (hMn : Ms.Nodup)
+    (hcover : ∀ a ∈ As, a ∉ Es → a ∈ Ms)
+    (lo hi : Int) (hwidth : lo ≤ hi)
+    (hmid : ∀ a ∈ As, a ∉ Es → lo ≤ a ∧ a ≤ hi)
+    (hsep : ∀ a ∈ Es, a < lo ∨ hi < a)
+    (hv : ∀ p ∈ ps, ActiveOwner (fun a => a ∈ As) (fun a => a ∈ Es) p)
+    (hm : ps.Pairwise (DifferenceMask (fun a => a ∈ Es))) :
+    let c := (upperEnds (internalPart Es ps)).length
+    ps.length+c ≤ Ms.length+Es.length ∧
+    (ps.map edgeLag).sum+2*triangular c ≤
+      (c : Int)*(hi-lo)+mass (crossPrice lo hi) Es := by
+  dsimp only
+  let I := internalPart Es ps
+  let C := crossPart Es ps
+  have hI := internalPart_valid hv
+  have hmI : I.Pairwise (DifferenceMask (fun a => a ∈ Es)) := List.Pairwise.filter _ hm
+  have hcount := chain_mark_capacity hs hE hMn hcover I hI hmI
+  have hspan := chain_span_cost hs hE lo hi hmid I hI hmI
+  have hn := crossEndpoints_nodup hs hE lo hi hmid hsep hv hm
+  have hsub : ∀ a ∈ C.map (crossEndpoint Es), a ∈ Es := by
+    intro a ha
+    obtain ⟨p,hp,he⟩ := List.mem_map.mp ha
+    exact he ▸ crossEndpoint_mem hv hp
+  have hcross := mass_subset_le (fun _ => 1) hn hEn hsub (fun _ => by decide)
+  simp only [unit_mass_length,List.length_map] at hcross
+  have hprice := cross_price_sum Es lo hi C (fun p hp => cross_price_bound lo hi hmid hv hp)
+  have hbudget := mass_subset_le (crossPrice lo hi) hn hEn hsub
+    (fun e => cross_price_nonneg lo hi e hwidth)
+  have hlen := part_lengths Es ps
+  have hsum := part_lag_sum Es ps
+  change ps.length+(upperEnds I).length ≤ Ms.length+Es.length ∧
+    (ps.map edgeLag).sum+2*triangular (upperEnds I).length ≤
+      ((upperEnds I).length : Int)*(hi-lo)+mass (crossPrice lo hi) Es
+  dsimp [I,C] at hcount hspan hcross hprice hbudget ⊢
+  constructor <;> omega
+
+#print axioms HoleTailTransport.internalPart_valid
+#print axioms HoleTailTransport.crossPart_cases
+#print axioms HoleTailTransport.crossEndpoint_distinct
+#print axioms HoleTailTransport.crossEndpoints_nodup
+#print axioms HoleTailTransport.cross_price_bound
+#print axioms HoleTailTransport.bilateral_chain_capacity
+
+
+/-! ## Cyclic lift: actual block enumeration, with no spectral assumptions -/
+
+def orbitList {α : Type} (f : Nat → α) (i : Nat) : Nat → List α
+  | 0 => []
+  | n+1 => f i :: orbitList f (i+1) n
+
+theorem orbit_length {α : Type} (f : Nat → α) (i n : Nat) :
+    (orbitList f i n).length = n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih => simp [orbitList,ih]
+
+theorem orbit_mem {α : Type} (f : Nat → α) (i n : Nat) (x : α) :
+    x ∈ orbitList f i n ↔ ∃ j, j < n ∧ x = f (i+j) := by
+  induction n generalizing i with
+  | zero => simp [orbitList]
+  | succ n ih =>
+    constructor
+    · intro h
+      rcases List.mem_cons.mp h with h | h
+      · exact ⟨0,by omega,by simpa using h⟩
+      · obtain ⟨j,hj,he⟩ := (ih (i+1)).mp h
+        exact ⟨j+1,by omega,by simpa [Nat.add_assoc,Nat.add_comm 1 j] using he⟩
+    · rintro ⟨j,hj,he⟩
+      by_cases h0 : j=0
+      · exact List.mem_cons.mpr (Or.inl (by simpa [h0] using he))
+      · apply List.mem_cons.mpr
+        right
+        apply (ih (i+1)).mpr
+        refine ⟨j-1,by omega,?_⟩
+        rw [show i+1+(j-1)=i+j by omega]
+        exact he
+
+theorem orbit_nodup_of_injective {α : Type} (f : Nat → α) (i n : Nat)
+    (hf : ∀ a b, i≤a → a<i+n → i≤b → b<i+n → f a=f b → a=b) :
+    (orbitList f i n).Nodup := by
+  induction n generalizing i with
+  | zero => simp [orbitList]
+  | succ n ih =>
+    apply List.nodup_cons.mpr
+    constructor
+    · intro h
+      obtain ⟨j,hj,he⟩ := (orbit_mem f (i+1) n (f i)).mp h
+      have h' := hf i (i+1+j) (by omega) (by omega) (by omega) (by omega) he
+      omega
+    · apply ih
+      intro a b ha ha' hb hb' he
+      exact hf a b (by omega) (by omega) (by omega) (by omega) he
+
+def seqSum (f : Nat → Int) (i : Nat) : Nat → Int
+  | 0 => 0
+  | n+1 => f i + seqSum f (i+1) n
+
+theorem seqSum_eq_sum (f : Nat → Int) (i n : Nat) :
+    seqSum f i n = (orbitList f i n).sum := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih => simp [seqSum,orbitList,ih]
+
+theorem seqSum_map (f : Nat → Int) (w : Int → Int) (i n : Nat) :
+    mass w (orbitList f i n) = seqSum (fun j => w (f j)) i n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih => simp [orbitList,mass_cons,seqSum,ih]
+
+theorem seqSum_add (f g : Nat → Int) (i n : Nat) :
+    seqSum (fun j => f j+g j) i n = seqSum f i n+seqSum g i n := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih => simp [seqSum,ih]; omega
+
+theorem seqSum_sub (f g : Nat → Int) (i n : Nat) :
+    seqSum (fun j => f j-g j) i n = seqSum f i n-seqSum g i n := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih => simp [seqSum,ih]; omega
+
+theorem seqSum_const (c : Int) (i n : Nat) :
+    seqSum (fun _ => c) i n = (n : Int)*c := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih =>
+    simp only [seqSum,ih,Int.natCast_succ,Int.add_mul,Int.one_mul]
+    omega
+
+theorem seqSum_shift (f : Nat → Int) (i n : Nat) :
+    seqSum f (i+1) n + f i = seqSum f i n + f (i+n) := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih =>
+    simp only [seqSum]
+    have h := ih (i+1)
+    rw [show i+1+n=i+(n+1) by omega] at h
+    omega
+
+theorem seqSum_period_shift (f : Nat → Int) (k i n : Nat)
+    (hp : ∀ j, f (j+k)=f j) :
+    seqSum f (i+n) k = seqSum f i k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := seqSum_shift f (i+n) k
+    rw [hp] at h
+    rw [show i+(n+1)=i+n+1 by omega]
+    omega
+
+theorem seqSum_le (f g : Nat → Int) (i n : Nat)
+    (h : ∀ j, i≤j → j<i+n → f j≤g j) :
+    seqSum f i n ≤ seqSum g i n := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih =>
+    have h1 := h i (by omega) (by omega)
+    have h2 := ih (i+1) (fun j hj hj' => h j (by omega) (by omega))
+    simp only [seqSum]
+    omega
+
+theorem seqSum_comm (f : Nat → Nat → Int) (i a j b : Nat) :
+    seqSum (fun x => seqSum (f x) j b) i a =
+      seqSum (fun y => seqSum (fun x => f x y) i a) j b := by
+  induction a generalizing i with
+  | zero =>
+    simp only [seqSum]
+    rw [seqSum_const]
+    simp
+  | succ a ih =>
+    simp only [seqSum]
+    rw [ih]
+    rw [seqSum_add]
+
+theorem seqSum_eq_on (f g : Nat → Int) (i n : Nat)
+    (h : ∀ j, i≤j → j<i+n → f j=g j) :
+    seqSum f i n = seqSum g i n := by
+  exact Int.le_antisymm
+    (seqSum_le f g i n (fun j hj hj' => Int.le_of_eq (h j hj hj')))
+    (seqSum_le g f i n (fun j hj hj' => Int.le_of_eq (h j hj hj').symm))
+
+def rawBand (p : Nat → Int) (r i : Nat) : Int := p (i+r)-p i
+
+/-- Affine-periodic increasing lift of an actual cyclic Sidon set.
+The residue-owner condition is equality of differences modulo v, written
+as an integer multiple of v rather than relying on a residue library. -/
+structure CyclicLift (p : Nat → Int) (k : Nat) (v : Int) : Prop where
+  increasing : ∀ i j, i<j → p i<p j
+  periodic : ∀ i, p (i+k)=p i+v
+  owner : ∀ a b c d : Nat, a<k → b<k → c<k → d<k →
+    a≠b → c≠d → (∃ z : Int, p a-p b-(p c-p d)=z*v) →
+    a=c ∧ b=d
+
+theorem rawBand_wrap (p : Nat → Int) (k : Nat) (v : Int)
+    (hp : ∀ i, p (i+k)=p i+v) {i r : Nat} (hi : i<k) (hr : r<k) (hr0 : 0<r) :
+    ∃ j : Nat, j<k ∧ j≠i ∧
+      ((j=i+r ∧ rawBand p r i=p j-p i) ∨
+       (j+k=i+r ∧ rawBand p r i=p j-p i+v)) := by
+  by_cases h : i+r<k
+  · exact ⟨i+r,h,by omega,Or.inl ⟨rfl,rfl⟩⟩
+  · let j := i+r-k
+    have hj : j+k=i+r := by dsimp [j]; omega
+    refine ⟨j,by dsimp [j]; omega,by dsimp [j]; omega,Or.inr ⟨hj,?_⟩⟩
+    unfold rawBand
+    rw [← hj,hp]
+    omega
+
+/-- Distinct clockwise block differences, including distinct lengths,
+are forced by the true modular owner condition. -/
+theorem cyclic_band_injective {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) {i j r s : Nat}
+    (hi : i<k) (hj : j<k) (hr : 0<r) (hrk : r<k) (hs : 0<s) (hsk : s<k)
+    (he : rawBand p r i=rawBand p s j) : i=j ∧ r=s := by
+  obtain ⟨a,ha,hai,hra⟩ := rawBand_wrap p k v h.periodic hi hrk hr
+  obtain ⟨b,hb,hbj,hsb⟩ := rawBand_wrap p k v h.periodic hj hsk hs
+  have hc : ∃ z : Int, p a-p i-(p b-p j)=z*v := by
+    rcases hra with h1 | h1 <;> rcases hsb with h2 | h2
+    · exact ⟨0,by rw [Int.zero_mul]; omega⟩
+    · exact ⟨1,by rw [Int.one_mul]; omega⟩
+    · exact ⟨-1,by rw [Int.neg_mul,Int.one_mul]; omega⟩
+    · exact ⟨0,by rw [Int.zero_mul]; omega⟩
+  obtain ⟨hab,hij⟩ := h.owner a i b j ha hi hb hj hai hbj hc
+  refine ⟨hij,?_⟩
+  rcases hra with h1 | h1 <;> rcases hsb with h2 | h2 <;> omega
+
+theorem rawBand_positive {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) (r i : Nat) (hr : 0<r) :
+    0<rawBand p r i := by
+  have h1 := h.increasing i (i+r) (by omega)
+  unfold rawBand
+  omega
+
+theorem seqSum_telescope (p : Nat → Int) (i n : Nat) :
+    seqSum (fun j => p (j+1)-p j) i n=p (i+n)-p i := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih =>
+    simp only [seqSum,ih]
+    rw [show i+1+n=i+(n+1) by omega]
+    omega
+
+theorem cyclic_band_total (p : Nat → Int) (k : Nat) (v : Int)
+    (hp : ∀ i, p (i+k)=p i+v) (r : Nat) :
+    seqSum (rawBand p r) 0 k = (r : Int)*v := by
+  induction r with
+  | zero =>
+    have h := seqSum_eq_on (rawBand p 0) (fun _ => 0) 0 k
+      (fun j _ _ => by simp [rawBand])
+    rw [h,seqSum_const]
+    simp
+  | succ r ih =>
+    have he := seqSum_eq_on (rawBand p (r+1))
+      (fun j => rawBand p r j+(p (j+r+1)-p (j+r))) 0 k
+      (fun j _ _ => by unfold rawBand; rw [Nat.add_assoc]; omega)
+    rw [he,seqSum_add,ih]
+    have hh : seqSum (fun j => p (j+r+1)-p (j+r)) 0 k =
+        seqSum (fun j => p (j+1)-p j) r k := by
+      have gen (i n : Nat) :
+          seqSum (fun j => p (j+r+1)-p (j+r)) i n =
+            seqSum (fun j => p (j+1)-p j) (i+r) n := by
+        induction n generalizing i with
+        | zero => rfl
+        | succ n ih =>
+          simp only [seqSum,ih]
+          rw [show i+1+r=i+r+1 by omega]
+      simpa using gen 0 k
+    rw [hh,seqSum_telescope,hp]
+    simp only [Int.natCast_succ,Int.add_mul,Int.one_mul]
+    omega
+
+def cyclicBand (p : Nat → Int) (k r : Nat) : List Int :=
+  orbitList (rawBand p r) 0 k
+
+def cyclicPrefix (p : Nat → Int) (k : Nat) : Nat → List Int
+  | 0 => []
+  | r+1 => cyclicPrefix p k r ++ cyclicBand p k (r+1)
+
+theorem cyclicPrefix_length (p : Nat → Int) (k r : Nat) :
+    (cyclicPrefix p k r).length = r*k := by
+  induction r with
+  | zero => simp [cyclicPrefix]
+  | succ r ih =>
+    simp only [cyclicPrefix,List.length_append,ih,cyclicBand,orbit_length,Nat.succ_mul]
+
+theorem cyclicPrefix_mem {p : Nat → Int} {k r : Nat} {x : Int} :
+    x ∈ cyclicPrefix p k r ↔
+      ∃ s i : Nat, 0<s ∧ s≤r ∧ i<k ∧ x=rawBand p s i := by
+  induction r with
+  | zero => simp [cyclicPrefix]; omega
+  | succ r ih =>
+    constructor
+    · intro hx
+      rcases List.mem_append.mp hx with hx | hx
+      · obtain ⟨s,i,hs,hsr,hi,he⟩ := ih.mp hx
+        exact ⟨s,i,hs,by omega,hi,he⟩
+      · obtain ⟨i,hi,he⟩ := (orbit_mem (rawBand p (r+1)) 0 k x).mp hx
+        exact ⟨r+1,i,by omega,by omega,hi,by simpa using he⟩
+    · rintro ⟨s,i,hs,hsr,hi,he⟩
+      apply List.mem_append.mpr
+      by_cases h : s≤r
+      · exact Or.inl (ih.mpr ⟨s,i,hs,h,hi,he⟩)
+      · right
+        have hh : s=r+1 := by omega
+        subst s
+        exact (orbit_mem (rawBand p (r+1)) 0 k x).mpr ⟨i,hi,by simpa using he⟩
+
+theorem cyclicPrefix_nodup {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) (r : Nat) (hr : r<k) :
+    (cyclicPrefix p k r).Nodup := by
+  induction r with
+  | zero => simp [cyclicPrefix]
+  | succ r ih =>
+    have h1 := ih (by omega)
+    have h2 : (cyclicBand p k (r+1)).Nodup := by
+      apply orbit_nodup_of_injective
+      intro a b _ ha _ hb he
+      exact (cyclic_band_injective h (by omega) (by omega) (by omega) hr (by omega) hr he).1
+    refine List.nodup_append.mpr ⟨h1,h2,?_⟩
+    intro a ha b hb he
+    obtain ⟨s,i,hs,hsr,hi,hsi⟩ := cyclicPrefix_mem.mp ha
+    obtain ⟨j,hj,hj'⟩ := (orbit_mem (rawBand p (r+1)) 0 k b).mp hb
+    have hraw : rawBand p s i=rawBand p (r+1) j := by
+      simpa only [Nat.zero_add] using hsi.symm.trans (he.trans hj')
+    have hbad := (cyclic_band_injective h hi hj hs (by omega) (by omega) hr hraw).2
+    omega
+
+theorem cyclicPrefix_sum {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) (r : Nat) :
+    mass id (cyclicPrefix p k r)=triangular (r+1)*v := by
+  induction r with
+  | zero => simp [cyclicPrefix,mass,triangular]
+  | succ r ih =>
+    rw [cyclicPrefix,mass_append,ih]
+    have hb : mass id (cyclicBand p k (r+1))=((r+1 : Nat):Int)*v := by
+      rw [cyclicBand,seqSum_map]
+      exact cyclic_band_total p k v h.periodic (r+1)
+    rw [hb]
+    simp only [triangular,Int.add_mul]
+
+#print axioms HoleTailTransport.cyclic_band_injective
+#print axioms HoleTailTransport.cyclic_band_total
+#print axioms HoleTailTransport.cyclicPrefix_length
+#print axioms HoleTailTransport.cyclicPrefix_mem
+#print axioms HoleTailTransport.cyclicPrefix_nodup
+#print axioms HoleTailTransport.cyclicPrefix_sum
+
+
+/-! ## Cyclic band moment assembly and linear low-band count -/
+
+theorem orbit_filter_length_le {α : Type} (f : Nat → α) (p q : α → Bool)
+    (i n : Nat) (h : ∀ j, i≤j → j<i+n → p (f j)=true → q (f j)=true) :
+    ((orbitList f i n).filter p).length ≤ ((orbitList f i n).filter q).length := by
+  induction n generalizing i with
+  | zero => simp [orbitList]
+  | succ n ih =>
+    have ht := ih (i+1) (fun j hj hj' => h j (by omega) (by omega))
+    have hi := h i (by omega) (by omega)
+    cases hp : p (f i) <;> cases hq : q (f i) <;>
+      simp [orbitList,hp,hq] at * <;> omega
+
+theorem orbit_bad_compare (f g : Nat → Int) (m : Int) (i n : Nat)
+    (h : ∀ j, i≤j → j<i+n → f j<m → g j<m) :
+    (badRanks (orbitList f i n) m).length ≤
+      (badRanks (orbitList g i n) m).length := by
+  induction n generalizing i with
+  | zero => simp [orbitList,badRanks]
+  | succ n ih =>
+    have ht := ih (i+1) (fun j hj hj' => h j (by omega) (by omega))
+    have hi := h i (by omega) (by omega)
+    by_cases hf : m≤f i
+    · by_cases hg : m≤g i
+      · simpa [badRanks,orbitList,hf,hg] using ht
+      · have hle := Nat.le_succ_of_le ht
+        simpa [badRanks,orbitList,hf,hg] using hle
+    · have hg : ¬ m≤g i := by have := hi (by omega); omega
+      have hle := Nat.succ_le_succ ht
+      simpa [badRanks,orbitList,hf,hg] using hle
+
+/-- A short block already has a short first gap, so the total low-block
+count is bounded by r times the low single-gap count, not r(r+1)/2. -/
+theorem cyclicPrefix_bad_le {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) (r : Nat) (m : Int) :
+    (badRanks (cyclicPrefix p k r) m).length ≤
+      r*(badRanks (cyclicBand p k 1) m).length := by
+  induction r with
+  | zero => simp [cyclicPrefix,badRanks]
+  | succ r ih =>
+    have hb : (badRanks (cyclicBand p k (r+1)) m).length ≤
+        (badRanks (cyclicBand p k 1) m).length := by
+      apply orbit_bad_compare
+      intro j _ _ hj
+      have hle : p (j+1)≤p (j+(r+1)) := by
+        by_cases he : j+1=j+(r+1)
+        · rw [← he]
+          exact Int.le_refl _
+        · exact Int.le_of_lt (h.increasing _ _ (by omega))
+      unfold rawBand at *
+      omega
+    change (badRanks (cyclicPrefix p k r ++ cyclicBand p k (r+1)) m).length ≤ _
+    unfold badRanks at *
+    rw [List.filter_append,List.length_append,Nat.succ_mul]
+    exact Nat.add_le_add ih hb
+
+def centeredPoint (p : Nat → Int) (k i : Nat) : Int :=
+  p i - (i : Int)*(k : Int)
+
+def centeredBand (p : Nat → Int) (k r i : Nat) : Int :=
+  rawBand p r i-(r : Int)*(k : Int)
+
+theorem centered_difference (p : Nat → Int) (k r i : Nat) :
+    centeredPoint p k (i+r)-centeredPoint p k i=centeredBand p k r i := by
+  simp only [centeredPoint,centeredBand,rawBand,Int.natCast_add,Int.add_mul]
+  omega
+
+theorem centeredPoint_periodic {p : Nat → Int} {k : Nat} {v : Int}
+    (hp : ∀ i, p (i+k)=p i+v) (i : Nat) :
+    centeredPoint p k (i+k)=centeredPoint p k i+(v-(k : Int)*(k : Int)) := by
+  simp only [centeredPoint,hp,Int.natCast_add,Int.add_mul]
+  omega
+
+theorem orbit_affine_period {q : Nat → Int} {k : Nat} {c : Int}
+    (hp : ∀ i, q (i+k)=q i+c) (i n : Nat) :
+    orbitList q (i+k) n=(orbitList q i n).map (fun a => a+c) := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    simp only [orbitList,List.map_cons,hp]
+    rw [show i+k+1=i+1+k by omega,ih]
+
+theorem row_translate (f : Int → Int) (a c : Int) (xs : List Int) :
+    mass (fun b => f (a+c-b)) (xs.map (fun z => z+c)) =
+      mass (fun b => f (a-b)) xs := by
+  induction xs with
+  | nil => rfl
+  | cons b xs ih =>
+    simp only [List.map_cons,mass_cons,ih]
+    rw [show a+c-(b+c)=a-b by omega]
+
+theorem pair_translate (f : Int → Int) (c : Int) (xs : List Int) :
+    pairMoment f (xs.map (fun a => a+c))=pairMoment f xs := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    simp only [List.map_cons,pairMoment,ih,row_translate]
+
+theorem seqSum_arg_shift (f : Nat → Int) (i n t : Nat) :
+    seqSum (fun j => f (j+t)) i n=seqSum f (i+t) n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    simp only [seqSum,ih]
+    rw [show i+1+t=i+t+1 by omega]
+
+theorem seqSum_mul_left (f : Nat → Int) (i n : Nat) (a : Int) :
+    a*seqSum f i n=seqSum (fun j => a*f j) i n := by
+  induction n generalizing i with
+  | zero => simp [seqSum]
+  | succ n ih =>
+    simp only [seqSum,Int.mul_add,ih]
+
+def bandTestSum (f : Int → Int) (p : Nat → Int) (k r : Nat) : Int :=
+  seqSum (fun i => f (centeredBand p k r i)) 0 k
+
+def cyclicEnsembleMoment (f : Int → Int) (p : Nat → Int) (k n : Nat) : Int :=
+  seqSum (fun i => pairMoment f (orbitList (centeredPoint p k) i n)) 0 k
+
+theorem cyclic_row_step (f : Int → Int) (p : Nat → Int) (k i n : Nat)
+    (heven : ∀ a, f (-a)=f a) :
+    pairMoment f (orbitList (centeredPoint p k) i (n+1)) =
+      pairMoment f (orbitList (centeredPoint p k) (i+1) n)+
+        seqSum (fun r => f (centeredBand p k r i)) 1 n := by
+  simp only [orbitList,pairMoment,seqSum_map]
+  have hr : seqSum (fun j => f (centeredPoint p k i-centeredPoint p k j)) (i+1) n =
+      seqSum (fun r => f (centeredBand p k r i)) 1 n := by
+    rw [show i+1=1+i by omega,← seqSum_arg_shift]
+    apply seqSum_eq_on
+    intro j _ _
+    rw [Nat.add_comm j i]
+    have h := centered_difference p k j i
+    rw [show centeredPoint p k i-centeredPoint p k (i+j) =
+      -(centeredBand p k j i) by omega,heven]
+  rw [hr]
+  omega
+
+/-- Exact finite assembly: adding a point adds one copy of each positive
+band. The tail ensemble is a cyclic reindexing, not an independent sample. -/
+theorem cyclic_ensemble_step (f : Int → Int) (p : Nat → Int) (k n : Nat) (v : Int)
+    (hp : ∀ i, p (i+k)=p i+v) (heven : ∀ a, f (-a)=f a) :
+    cyclicEnsembleMoment f p k (n+1)=
+      cyclicEnsembleMoment f p k n+seqSum (bandTestSum f p k) 1 n := by
+  have h1 := seqSum_eq_on
+    (fun i => pairMoment f (orbitList (centeredPoint p k) i (n+1)))
+    (fun i => pairMoment f (orbitList (centeredPoint p k) (i+1) n)+
+      seqSum (fun r => f (centeredBand p k r i)) 1 n) 0 k
+    (fun i _ _ => cyclic_row_step f p k i n heven)
+  unfold cyclicEnsembleMoment
+  rw [h1,seqSum_add]
+  rw [seqSum_arg_shift (fun j => pairMoment f (orbitList (centeredPoint p k) j n)) 0 k 1]
+  have hper : ∀ i, pairMoment f (orbitList (centeredPoint p k) (i+k) n)=
+      pairMoment f (orbitList (centeredPoint p k) i n) := by
+    intro i
+    rw [orbit_affine_period (centeredPoint_periodic hp) i n,pair_translate]
+  have hshift := seqSum_period_shift
+    (fun i => pairMoment f (orbitList (centeredPoint p k) i n)) k 0 1 hper
+  rw [hshift,seqSum_comm]
+  rfl
+
+theorem cyclicEnsemble_zero (f : Int → Int) (p : Nat → Int) (k : Nat) :
+    cyclicEnsembleMoment f p k 0=0 := by
+  unfold cyclicEnsembleMoment
+  change seqSum (fun _ => 0) 0 k=0
+  rw [seqSum_const,Int.mul_zero]
+
+theorem cyclicEnsemble_lower (f : Int → Int) (p : Nat → Int) (k n : Nat) (v a b : Int)
+    (hp : ∀ i, p (i+k)=p i+v) (heven : ∀ x, f (-x)=f x)
+    (hb : ∀ r, 0<r → r<n → b≤a*bandTestSum f p k r) :
+    triangular n*b≤a*cyclicEnsembleMoment f p k n := by
+  induction n with
+  | zero => simp [triangular,cyclicEnsemble_zero]
+  | succ n ih =>
+    have h0 := ih (fun r hr hr' => hb r hr (by omega))
+    have h1 := seqSum_le (fun _ => b) (fun r => a*bandTestSum f p k r) 1 n
+      (fun r hr hr' => hb r (by omega) (by omega))
+    rw [seqSum_const,← seqSum_mul_left] at h1
+    rw [cyclic_ensemble_step f p k n v hp heven]
+    simp only [triangular,Int.add_mul,Int.mul_add]
+    omega
+
+theorem cyclicEnsemble_upper (f : Int → Int) (p : Nat → Int) (k n : Nat) (v a b : Int)
+    (hp : ∀ i, p (i+k)=p i+v) (heven : ∀ x, f (-x)=f x)
+    (hb : ∀ r, 0<r → r<n → a*bandTestSum f p k r≤b) :
+    a*cyclicEnsembleMoment f p k n≤triangular n*b := by
+  induction n with
+  | zero => simp [triangular,cyclicEnsemble_zero]
+  | succ n ih =>
+    have h0 := ih (fun r hr hr' => hb r hr (by omega))
+    have h1 := seqSum_le (fun r => a*bandTestSum f p k r) (fun _ => b) 1 n
+      (fun r hr hr' => hb r (by omega) (by omega))
+    rw [seqSum_const,← seqSum_mul_left] at h1
+    rw [cyclic_ensemble_step f p k n v hp heven]
+    simp only [triangular,Int.add_mul,Int.mul_add]
+    omega
+
+theorem orbit_map_sum {α : Type} (f : Nat → α) (w : α → Int) (i n : Nat) :
+    ((orbitList f i n).map w).sum=seqSum (fun j => w (f j)) i n := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    simp only [orbitList,List.map_cons,List.sum_cons,seqSum,ih]
+
+/-- A genuine finite cyclic obstruction. The two moment bounds cannot
+hold in every one of the first fifteen bands, for ANY affine-periodic
+word, even without the Sidon owner hypothesis. No convergence premise. -/
+theorem cyclic_band_moments_impossible (p : Nat → Int) (k : Nat) (v : Int)
+    (hk : 0<k) (hp : ∀ i, p (i+k)=p i+v)
+    (h2 : ∀ r, 0<r → r<16 →
+      33*(k : Int)*pow2 (k : Int) ≤ 400*bandTestSum pow2 p k r)
+    (h4 : ∀ r, 0<r → r<16 →
+      12000*bandTestSum pow4 p k r ≤ 151*(k : Int)*pow4 (k : Int)) :
+    False := by
+  let ss := orbitList (fun i => orbitList (centeredPoint p k) i 16) 0 k
+  have hlen : ss.length=k := orbit_length _ _ _
+  have h16 : ∀ xs ∈ ss, xs.length=16 := by
+    intro xs hx
+    obtain ⟨i,hi,he⟩ := (orbit_mem _ 0 k xs).mp hx
+    rw [he,orbit_length]
+  have he2 : ∀ a, pow2 (-a)=pow2 a := by intro a; unfold pow2; grind
+  have he4 : ∀ a, pow4 (-a)=pow4 a := by intro a; unfold pow4; grind
+  have hl := cyclicEnsemble_lower pow2 p k 16 v 400 (33*(k : Int)*pow2 (k : Int)) hp he2 h2
+  have hu := cyclicEnsemble_upper pow4 p k 16 v 12000 (151*(k : Int)*pow4 (k : Int)) hp he4 h4
+  have htri : triangular 16=120 := by decide
+  rw [htri] at hl hu
+  have hsecond : totalSecond ss=cyclicEnsembleMoment pow2 p k 16 := orbit_map_sum _ _ _ _
+  have hfourth : totalFourth ss=cyclicEnsembleMoment pow4 p k 16 := orbit_map_sum _ _ _ _
+  rw [← hsecond] at hl
+  rw [← hfourth] at hu
+  apply uniform_band_moments_impossible ss (k : Int) h16 (by omega) (by omega)
+  · rw [hlen]
+    have h : 120*(33*(k : Int)*pow2 (k : Int)) = 40*(99*(k : Int)*pow2 (k : Int)) := by grind
+    rw [h] at hl
+    omega
+  · rw [hlen]
+    omega
+
+#print axioms HoleTailTransport.cyclicPrefix_bad_le
+#print axioms HoleTailTransport.cyclic_ensemble_step
+#print axioms HoleTailTransport.cyclicEnsemble_lower
+#print axioms HoleTailTransport.cyclicEnsemble_upper
+#print axioms HoleTailTransport.cyclic_band_moments_impossible
+
+
+/-! ## Exact prefix-to-band rank transfer on the actual cyclic lift -/
+
+def prefixRankError (p : Nat → Int) (k r : Nat) (m L H : Int) : Int :=
+  L*(mass id (cyclicPrefix p k r) -
+    rankMass id m (goodRanks (cyclicPrefix p k r) m).length) +
+  ((badRanks (cyclicPrefix p k r) m).length : Int)*H
+
+theorem rankMass_translate (f : Int → Int) (m c : Int) (n : Nat) :
+    rankMass (fun a => f (a-c)) m n=rankMass f (m-c) n := by
+  induction n generalizing m with
+  | zero => rfl
+  | succ n ih =>
+    simp only [rankMass,ih]
+    rw [show m+1-c=m-c+1 by omega]
+
+theorem cyclicPrefix_nonneg {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) (r : Nat) :
+    ∀ a ∈ cyclicPrefix p k r, 0≤a := by
+  intro a ha
+  obtain ⟨s,i,hs,_,_,he⟩ := cyclicPrefix_mem.mp ha
+  rw [he]
+  exact Int.le_of_lt (rawBand_positive h s i hs)
+
+/-- The raw rank slack and exception count transfer directly to the
+centered r+1-th band. The ideal band starts at m-k independently of r. -/
+theorem cyclic_band_rank_transfer {p : Nat → Int} {k : Nat} {v : Int}
+    (h : CyclicLift p k v) (r : Nat) (hr : r+1<k) (m L H : Int)
+    (f : Int → Int) (hL : 0≤L) (hf : BoundedLip f L)
+    (hH : ∀ a, 0≤f a ∧ f a≤H) :
+    let e := prefixRankError p k r m L H + prefixRankError p k (r+1) m L H
+    bandTestSum f p k (r+1)-rankMass f (m-(k : Int)) k≤e ∧
+    rankMass f (m-(k : Int)) k-bandTestSum f p k (r+1)≤e := by
+  dsimp only
+  let F : Int → Int := fun a => f (a-((r+1 : Nat):Int)*(k : Int))
+  have hF : BoundedLip F L := by
+    intro a b hab
+    have hb := hf (a-((r+1 : Nat):Int)*(k : Int)) (b-((r+1 : Nat):Int)*(k : Int)) (by omega)
+    change f (b-((r+1 : Nat):Int)*(k : Int))-f (a-((r+1 : Nat):Int)*(k : Int))≤L*(b-a) ∧
+      f (a-((r+1 : Nat):Int)*(k : Int))-f (b-((r+1 : Nat):Int)*(k : Int))≤L*(b-a)
+    have he : b-((r+1 : Nat):Int)*(k : Int)-(a-((r+1 : Nat):Int)*(k : Int))=b-a := by omega
+    rw [he] at hb
+    exact hb
+  have hFH : ∀ a, 0≤F a ∧ F a≤H := fun a => hH _
+  have h1 := rank_test_with_exceptions (cyclicPrefix p k r) m L H F
+    (cyclicPrefix_nodup h r (by omega)) (cyclicPrefix_nonneg h r) hL hF hFH
+  have h2 := rank_test_with_exceptions (cyclicPrefix p k (r+1)) m L H F
+    (cyclicPrefix_nodup h (r+1) hr) (cyclicPrefix_nonneg h (r+1)) hL hF hFH
+  change mass F (cyclicPrefix p k r)-rankMass F m (cyclicPrefix p k r).length≤
+      prefixRankError p k r m L H ∧
+    rankMass F m (cyclicPrefix p k r).length-mass F (cyclicPrefix p k r)≤
+      prefixRankError p k r m L H at h1
+  change mass F (cyclicPrefix p k (r+1))-rankMass F m (cyclicPrefix p k (r+1)).length≤
+      prefixRankError p k (r+1) m L H ∧
+    rankMass F m (cyclicPrefix p k (r+1)).length-mass F (cyclicPrefix p k (r+1))≤
+      prefixRankError p k (r+1) m L H at h2
+  have hb := isolate_band F (cyclicPrefix p k r) (cyclicBand p k (r+1)) m
+    (prefixRankError p k r m L H) (prefixRankError p k (r+1) m L H)
+    h1.1 h1.2 h2.1 h2.2
+  have he : mass F (cyclicBand p k (r+1))=bandTestSum f p k (r+1) := by
+    rw [cyclicBand,seqSum_map]
+    rfl
+  rw [he,cyclicPrefix_length] at hb
+  have hlen : (cyclicBand p k (r+1)).length=k := orbit_length _ _ _
+  rw [hlen] at hb
+  dsimp [F] at hb
+  rw [rankMass_translate] at hb
+  have he' : m+(r : Int)*(k : Int)-((r : Int)+1)*(k : Int)=m-(k : Int) := by
+    simp only [Int.add_mul,Int.one_mul]
+    omega
+  rw [he'] at hb
+  exact hb
+
+def squarePrimitive (x : Int) : Int := 2*x*x*x-3*x*x+x
+def fourthPrimitive (x : Int) : Int := 6*x*x*x*x*x-15*x*x*x*x+10*x*x*x-x
+
+/-- The integer test integrals are exact finite differences, with no
+continuum or Riemann-sum approximation. -/
+theorem rank_square_exact (m : Int) (n : Nat) :
+    6*rankMass pow2 m n=squarePrimitive (m+(n : Int))-squarePrimitive m := by
+  induction n generalizing m with
+  | zero => simp [rankMass]
+  | succ n ih =>
+    change 6*(pow2 m+rankMass pow2 (m+1) n)=
+      squarePrimitive (m+((n+1 : Nat):Int))-squarePrimitive m
+    rw [Int.mul_add,ih]
+    simp only [Int.natCast_add,Int.natCast_one]
+    unfold squarePrimitive pow2
+    grind
+
+theorem rank_fourth_exact (m : Int) (n : Nat) :
+    30*rankMass pow4 m n=fourthPrimitive (m+(n : Int))-fourthPrimitive m := by
+  induction n generalizing m with
+  | zero => simp [rankMass]
+  | succ n ih =>
+    change 30*(pow4 m+rankMass pow4 (m+1) n)=
+      fourthPrimitive (m+((n+1 : Nat):Int))-fourthPrimitive m
+    rw [Int.mul_add,ih]
+    simp only [Int.natCast_add,Int.natCast_one]
+    unfold fourthPrimitive pow4
+    grind
+
+theorem ideal_square_even (n : Nat) :
+    12*rankMass pow2 (-(n : Int)) (2*n)=
+      ((2*n : Nat):Int)*pow2 ((2*n : Nat):Int)+2*((2*n : Nat):Int) := by
+  have h := rank_square_exact (-(n : Int)) (2*n)
+  simp only [Int.natCast_mul] at *
+  unfold squarePrimitive pow2 at *
+  grind
+
+theorem ideal_fourth_even (n : Nat) :
+    240*rankMass pow4 (-(n : Int)) (2*n)=
+      3*((2*n : Nat):Int)*pow4 ((2*n : Nat):Int)+
+      20*((2*n : Nat):Int)*pow2 ((2*n : Nat):Int)-8*((2*n : Nat):Int) := by
+  have h := rank_fourth_exact (-(n : Int)) (2*n)
+  simp only [Int.natCast_mul] at *
+  unfold fourthPrimitive pow2 pow4 at *
+  grind
+
+#print axioms HoleTailTransport.cyclic_band_rank_transfer
+#print axioms HoleTailTransport.rank_square_exact
+#print axioms HoleTailTransport.rank_fourth_exact
+#print axioms HoleTailTransport.ideal_square_even
+#print axioms HoleTailTransport.ideal_fourth_even
+
+
+/-! ## Exact numeric rank slack from the perfect cyclic period -/
+
+theorem rank_id_cutoff_diff (m : Int) (g b : Nat) :
+    rankMass id m (g+b)-rankMass id m g≤(b : Int)*(m+((g+b : Nat):Int)) := by
+  rw [rankMass_id,rankMass_id,triangular_add]
+  have ht := triangular_double b
+  have hb : 0≤(b : Int) := by omega
+  have hs := Int.mul_nonneg hb hb
+  simp only [Int.natCast_add,Int.add_mul,Int.mul_add] at *
+  have hc : (g : Int)*(b : Int)=(b : Int)*(g : Int) := Int.mul_comm _ _
+  rw [Int.mul_sub,Int.mul_one] at ht
+  omega
+
+theorem cyclicPrefix_rank_base {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hk2 : 2≤k)
+    (hv : 10000000000000*(v-((k : Int)*(k : Int)-(k : Int)+1))≤(k : Int)*(k : Int)) (r : Nat) (hr : r≤15) :
+    mass id (cyclicPrefix p k r)≤rankMass id (n : Int) (r*k)+
+      ((k : Int)*(k : Int))/80000000000 := by
+  let D := v-((k : Int)*(k : Int)-(k : Int)+1)
+  have tri : 0≤triangular (r+1) ∧ triangular (r+1)≤120 := by
+    have a := triangular_double (r+1)
+    have b := Int.mul_nonneg (show 0≤(15:Int)-r by omega) (show 0≤(r : Int) by omega)
+    simp only [Int.natCast_add,Int.natCast_one] at a
+    grind
+  have err : triangular (r+1)*D≤((k : Int)*(k : Int))/80000000000 := by
+    have q := Int.mul_le_mul_of_nonneg_left hv tri.1
+    have w := Int.mul_le_mul_of_nonneg_right tri.2 (Int.mul_nonneg
+      (show 0≤(k : Int) by omega) (show 0≤(k : Int) by omega))
+    have r0 : 10000000000000*(triangular (r+1)*D)≤120*((k : Int)*(k : Int)) := by
+      dsimp [D]
+      grind
+    have nn := Int.mul_nonneg (show 0≤(k : Int) by omega) (show 0≤(k : Int) by omega)
+    omega
+  rw [cyclicPrefix_sum h r,rankMass_id]
+  have ht := triangular_double (r+1)
+  have ht' := triangular_double (r*k)
+  have hK : (k : Int)≤2*(n : Int) ∧ 2*(n : Int)≤(k : Int)+1 := by omega
+  have hK2 : 2≤(k : Int) := by omega
+  by_cases hr : r=0
+  · subst r
+    simp [triangular] at err ⊢
+    omega
+  · have hr1 : 1≤(r : Int) := by omega
+    have h1 : 0≤(r : Int)*((k : Int)-1)-1 := by
+      have hh := Int.mul_le_mul_of_nonneg_right hr1 (show 0≤(k : Int)-1 by omega)
+      omega
+    have h2 := Int.mul_nonneg (show 0≤(r : Int) by omega) h1
+    have extra := Int.mul_nonneg (Int.mul_nonneg (show 0≤(r : Int) by omega) (show 0≤(k : Int) by omega))
+      (show 0≤2*(n : Int)-(k : Int) by omega)
+    have h3 : 2*(rankMass id (n : Int) (r*k)-mass id (cyclicPrefix p k r)+triangular (r+1)*D) =
+        (r : Int)*((r : Int)*((k : Int)-1)-1)+(r : Int)*(k : Int)*(2*(n : Int)-(k : Int)) := by
+      dsimp [D]
+      rw [rankMass_id,cyclicPrefix_sum h r]
+      simp only [Int.natCast_add,Int.natCast_one,Int.natCast_mul] at *
+      grind
+    rw [rankMass_id,cyclicPrefix_sum h r] at h3
+    omega
+
+/-- The prefix rank slack is at most the threshold shift times the
+number of ranks, plus the exact exceptional-count correction. -/
+theorem cyclicPrefix_slack_bound {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hk2 : 2≤k)
+    (hv : 10000000000000*(v-((k : Int)*(k : Int)-(k : Int)+1))≤(k : Int)*(k : Int)) (r : Nat) (hr : r≤15) (m : Int)
+    (hm : m≤(n : Int)) :
+    let xs := cyclicPrefix p k r
+    let b := (badRanks xs m).length
+    mass id xs-rankMass id m (goodRanks xs m).length ≤
+      ((r*k : Nat):Int)*((n : Int)-m)+(b : Int)*((n : Int)+((r*k : Nat):Int))+((k : Int)*(k : Int))/80000000000 := by
+  dsimp only
+  let xs := cyclicPrefix p k r
+  let G := goodRanks xs m
+  let B := badRanks xs m
+  have hsplit := mass_filter_split (fun _ => 1) xs (fun a => decide (m≤a))
+  simp only [unit_mass_length] at hsplit
+  have hlen : xs.length=G.length+B.length := by
+    change (xs.length : Int)=(G.length : Int)+(B.length : Int) at hsplit
+    omega
+  have hn : xs.length=r*k := cyclicPrefix_length p k r
+  have h0 : mass id xs≤rankMass id (n : Int) (r*k)+((k : Int)*(k : Int))/80000000000 :=
+    cyclicPrefix_rank_base h hk hk2 hv r hr
+  have h1 := rank_id_cutoff_diff m G.length B.length
+  rw [← hlen,hn] at h1
+  have h2 : rankMass id (n : Int) (r*k)-rankMass id m (r*k)=
+      ((r*k : Nat):Int)*((n : Int)-m) := by
+    rw [rankMass_id,rankMass_id,Int.mul_sub]
+    omega
+  have h3 := Int.mul_le_mul_of_nonneg_left
+    (show m+((r*k : Nat):Int)≤(n : Int)+((r*k : Nat):Int) by omega)
+    (show 0≤(B.length : Int) by omega)
+  change mass id xs-rankMass id m G.length ≤
+    ((r*k : Nat):Int)*((n : Int)-m)+(B.length : Int)*((n : Int)+((r*k : Nat):Int))+((k : Int)*(k : Int))/80000000000
+  omega
+
+#print axioms HoleTailTransport.rank_id_cutoff_diff
+#print axioms HoleTailTransport.cyclicPrefix_rank_base
+#print axioms HoleTailTransport.cyclicPrefix_slack_bound
+
+
+/-! ## Bounded polynomial tests: exact finite moment error -/
+
+def clipAbs (T x : Int) : Int := min T (max x (-x))
+def clip2 (T x : Int) : Int := pow2 (clipAbs T x)
+def clip4 (T x : Int) : Int := pow4 (clipAbs T x)
+
+theorem clipAbs_bounds (T x : Int) (hT : 0≤T) :
+    0≤clipAbs T x ∧ clipAbs T x≤T := by
+  unfold clipAbs
+  omega
+
+theorem clipAbs_lip (T : Int) : BoundedLip (clipAbs T) 1 := by
+  intro a b hab
+  unfold clipAbs
+  omega
+
+theorem square_diff_bound (a b T D : Int)
+    (ha : 0≤a ∧ a≤T) (hb : 0≤b ∧ b≤T)
+    (hD : 0≤D) (hd : a-b≤D ∧ b-a≤D) :
+    pow2 a-pow2 b≤2*T*D ∧ pow2 b-pow2 a≤2*T*D := by
+  have hsum : 0≤a+b := by omega
+  have hle : a+b≤2*T := by omega
+  have h1 := Int.mul_le_mul_of_nonneg_right hd.1 hsum
+  have h2 := Int.mul_le_mul_of_nonneg_right hd.2 hsum
+  have h3 := Int.mul_le_mul_of_nonneg_left hle hD
+  unfold pow2
+  constructor <;> grind
+
+theorem square_bounds (a T : Int) (h : 0≤a ∧ a≤T) :
+    0≤pow2 a ∧ pow2 a≤pow2 T := by
+  have hT : 0≤T := by omega
+  have h1 := Int.mul_le_mul_of_nonneg_left h.2 h.1
+  have h2 := Int.mul_le_mul_of_nonneg_right h.2 hT
+  exact ⟨Int.mul_nonneg h.1 h.1,Int.le_trans h1 h2⟩
+
+theorem clip2_bounds (T x : Int) (hT : 0≤T) :
+    0≤clip2 T x ∧ clip2 T x≤pow2 T :=
+  square_bounds _ _ (clipAbs_bounds T x hT)
+
+theorem clip4_bounds (T x : Int) (hT : 0≤T) :
+    0≤clip4 T x ∧ clip4 T x≤pow4 T := by
+  have h := square_bounds _ _ (clipAbs_bounds T x hT)
+  have h' := square_bounds _ _ h
+  unfold clip4 pow2 pow4 at *
+  grind
+
+theorem clip2_lip (T : Int) (hT : 0≤T) :
+    BoundedLip (clip2 T) (2*T) := by
+  intro a b hab
+  have hd := clipAbs_lip T a b hab
+  have he : clipAbs T b-clipAbs T a≤b-a ∧
+      clipAbs T a-clipAbs T b≤b-a := by omega
+  have h := square_diff_bound (clipAbs T b) (clipAbs T a) T (b-a)
+    (clipAbs_bounds T b hT) (clipAbs_bounds T a hT) (by omega) he
+  exact h
+
+theorem clip4_lip (T : Int) (hT : 0≤T) :
+    BoundedLip (clip4 T) (4*T*T*T) := by
+  intro a b hab
+  have hd := clip2_lip T hT a b hab
+  have hD := Int.mul_nonneg (show 0≤2*T by omega) (show 0≤b-a by omega)
+  have h := square_diff_bound (clip2 T b) (clip2 T a) (pow2 T)
+    (2*T*(b-a)) (clip2_bounds T b hT) (clip2_bounds T a hT) hD hd
+  unfold clip4 clip2 pow2 pow4 at *
+  constructor <;> grind
+
+theorem clip2_exact (T x : Int) (hx : -T≤x ∧ x≤T) :
+    clip2 T x=pow2 x := by
+  have hT : 0≤T := by omega
+  by_cases hx0 : 0≤x
+  · have he : clipAbs T x=x := by unfold clipAbs; omega
+    simp [clip2,he]
+  · have he : clipAbs T x= -x := by unfold clipAbs; omega
+    unfold clip2
+    rw [he]
+    unfold pow2
+    grind
+
+theorem clip4_exact (T x : Int) (hx : -T≤x ∧ x≤T) :
+    clip4 T x=pow4 x := by
+  by_cases hx0 : 0≤x
+  · have he : clipAbs T x=x := by unfold clipAbs; omega
+    simp [clip4,he]
+  · have he : clipAbs T x= -x := by unfold clipAbs; omega
+    unfold clip4
+    rw [he]
+    unfold pow4
+    grind
+
+theorem rankMass_congr_on (f g : Int → Int) (m : Int) (n : Nat)
+    (h : ∀ x, m≤x → x<m+(n : Int) → f x=g x) :
+    rankMass f m n=rankMass g m n := by
+  induction n generalizing m with
+  | zero => rfl
+  | succ n ih =>
+    simp only [rankMass]
+    rw [h m (Int.le_refl _) (by omega),ih]
+    intro x hx hx'
+    exact h x (by omega) (by omega)
+
+theorem rankMass_lip_shift (f : Int → Int) (L a b : Int) (n : Nat)
+    (hf : BoundedLip f L) (hab : a≤b) :
+    rankMass f b n-rankMass f a n≤(n : Int)*(L*(b-a)) ∧
+    rankMass f a n-rankMass f b n≤(n : Int)*(L*(b-a)) := by
+  induction n generalizing a b with
+  | zero => simp [rankMass]
+  | succ n ih =>
+    have h1 := hf a b hab
+    have h2 := ih (a+1) (b+1) (by omega)
+    rw [show b+1-(a+1)=b-a by omega] at h2
+    simp only [rankMass,Int.natCast_succ,Int.add_mul,Int.one_mul]
+    omega
+
+theorem cyclic_rawBand_upper (p : Nat → Int) (G : Int)
+    (hG : ∀ i, rawBand p 1 i≤G) (r i : Nat) :
+    rawBand p r i≤(r : Int)*G := by
+  induction r with
+  | zero => simp [rawBand]
+  | succ r ih =>
+    have h1 := hG (i+r)
+    unfold rawBand at *
+    rw [show i+(r+1)=i+r+1 by omega]
+    simp only [Int.natCast_succ,Int.add_mul,Int.one_mul]
+    omega
+
+theorem centeredBand_bounded {p : Nat → Int} {k : Nat} {v G : Int}
+    (h : CyclicLift p k v) (hG : ∀ i, rawBand p 1 i≤G)
+    (hG2 : G≤2*(k : Int)) (r i : Nat) (hr : 1≤r) (hr15 : r≤15) :
+    -16*(k : Int)≤centeredBand p k r i ∧
+      centeredBand p k r i≤16*(k : Int) := by
+  have h1 := rawBand_positive h r i (by omega)
+  have h2 := cyclic_rawBand_upper p G hG r i
+  have h3 := Int.mul_le_mul_of_nonneg_left hG2 (show 0≤(r : Int) by omega)
+  have h4 := Int.mul_le_mul_of_nonneg_right (show (r : Int)≤15 by omega)
+    (show 0≤(k : Int) by omega)
+  unfold centeredBand
+  have h5 : (r : Int)*(2*(k : Int))=2*((r : Int)*(k : Int)) := by grind
+  rw [h5] at h3
+  omega
+
+#print axioms HoleTailTransport.clip2_lip
+#print axioms HoleTailTransport.clip4_lip
+#print axioms HoleTailTransport.rankMass_lip_shift
+#print axioms HoleTailTransport.centeredBand_bounded
+
+
+/-! ## Conservative explicit constants for finite cyclic rigidity -/
+
+theorem triangular_nonneg (n : Nat) : 0≤triangular n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    change 0≤triangular n+(n : Int)
+    omega
+
+theorem mul_cancel_pos_le (a b K : Int) (hk : 0<K) (h : K*a≤K*b) : a≤b := by
+  by_cases he : a≤b
+  · exact he
+  · have hh := Int.mul_lt_mul_of_pos_left (show b<a by omega) hk
+    omega
+
+/-- If the maximum gap is close to 3k/2, only a tiny fraction of the
+single-gap ranks can fall below k/2-d. Constants are intentionally
+loose and all arithmetic is integral. -/
+theorem cyclic_outlier_small {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hkbig : 2*10^24≤(k : Int))
+    (hv : v≥(k : Int)*(k : Int)-(k : Int)+1) (d q : Int)
+    (hd : (k : Int)≤200000000000*d)
+    (hq0 : 0≤q) (hq : 1000000000000000000000000*q≤(k : Int))
+    (hG : ∀ i, rawBand p 1 i≤3*(n : Int)+q) :
+    1500000000000*((badRanks (cyclicBand p k 1) ((n : Int)-d)).length : Int)≤(k : Int) := by
+  let X := cyclicBand p k 1
+  let b : Int := (badRanks X ((n : Int)-d)).length
+  let K : Int := k
+  have hb0 : 0≤b := by dsimp [b]; omega
+  have hK : K≤2*(n : Int) ∧ 2*(n : Int)≤K+1 := by dsimp [K]; omega
+  have hpos : 0<K := by dsimp [K]; omega
+  have hlen : X.length=k := orbit_length _ _ _
+  have hX : X.Nodup := by
+    apply orbit_nodup_of_injective
+    intro a c _ ha _ hc he
+    exact (cyclic_band_injective h (by omega) (by omega) (by decide) (by omega) (by decide) (by omega) he).1
+  have h0 : ∀ a∈X, 0≤a := by
+    intro a ha
+    obtain ⟨i,_,he⟩ := (orbit_mem _ 0 k a).mp ha
+    rw [he]
+    exact Int.le_of_lt (rawBand_positive h 1 (0+i) (by decide))
+  have hmax : ∀ a∈X, a≤3*(n : Int)+q := by
+    intro a ha
+    obtain ⟨i,_,he⟩ := (orbit_mem _ 0 k a).mp ha
+    rw [he]
+    exact hG _
+  have hsum : mass id X=v := by
+    change mass id (orbitList (rawBand p 1) 0 k)=v
+    rw [seqSum_map]
+    have hh := cyclic_band_total p k v h.periodic 1
+    simpa using hh
+  have hs := rank_outlier_penalty X (3*(n : Int)+q) ((n : Int)-d) hX h0 hmax
+  change b*(3*(n : Int)+q-((n : Int)-d)+1-(X.length : Int))+
+      triangular (badRanks X ((n : Int)-d)).length+b≤
+    (X.length : Int)*(3*(n : Int)+q)-triangular X.length-mass id X at hs
+  rw [hlen,hsum] at hs
+  have ht := triangular_double k
+  have htri := triangular_nonneg (badRanks X ((n : Int)-d)).length
+  have hbq := Int.mul_nonneg hb0 hq0
+  have hbd : b*d≤K*q+3*K := by
+    change b*(3*(n : Int)+q-((n : Int)-d)+1-K)+
+      triangular (badRanks X ((n : Int)-d)).length+b≤
+      K*(3*(n : Int)+q)-triangular k-v at hs
+    change 2*triangular k=K*(K-1) at ht
+    change v≥K*K-K+1 at hv
+    have hr := Int.mul_le_mul_of_nonneg_left hK.2 (Int.le_of_lt hpos)
+    have hR : 2*(K*(3*(n : Int)+q)-triangular k-v)≤2*(K*q+3*K) := by grind
+    have hl := Int.mul_le_mul_of_nonneg_left hK.1 hb0
+    have bound : b*d ≤ b*(3*(n : Int)+q-((n : Int)-d)+1-K) := by grind
+    omega
+  change K≤200000000000*d at hd
+  have h1 := Int.mul_le_mul_of_nonneg_left hd hb0
+  have h2 := Int.mul_le_mul_of_nonneg_left hbd (show (0:Int)≤200000000000 by decide)
+  have hh : K*b≤K*(200000000000*q+600000000000) := by grind
+  have hb := mul_cancel_pos_le _ _ K hpos hh
+  change 1500000000000*b≤K
+  change 1000000000000000000000000*q≤K at hq
+  change 2*10^24≤K at hkbig
+  omega
+
+/-- Uniform finite smallness of the first fifteen prefix errors. -/
+theorem cyclic_prefix_small {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hk2 : 2≤k)
+    (hv : 10000000000000*(v-((k : Int)*(k : Int)-(k : Int)+1))≤(k : Int)*(k : Int)) (d : Int)
+    (hd0 : 0≤d) (hd : 100000000000*d≤(k : Int))
+    (hb : 1500000000000*((badRanks (cyclicBand p k 1) ((n : Int)-d)).length : Int)≤(k : Int))
+    (r : Nat) (hr : r≤15) :
+    let X := cyclicPrefix p k r
+    let m := (n : Int)-d
+    3000000000*(mass id X-rankMass id m (goodRanks X m).length)≤(k : Int)*(k : Int) ∧
+    3000000000*((badRanks X m).length : Int)≤(k : Int) := by
+  dsimp only
+  let K : Int := k
+  let m : Int := (n : Int)-d
+  let X := cyclicPrefix p k r
+  let B : Int := (badRanks X m).length
+  let b : Int := (badRanks (cyclicBand p k 1) m).length
+  let S := mass id X-rankMass id m (goodRanks X m).length
+  have hK : K≤2*(n : Int) ∧ 2*(n : Int)≤K+1 := by dsimp [K]; omega
+  have hK0 : 0≤K := by dsimp [K]; omega
+  have hB0 : 0≤B := by dsimp [B]; omega
+  have hb0 : 0≤b := by dsimp [b]; omega
+  have hBr := cyclicPrefix_bad_le h r m
+  have hBr' : B≤(r : Int)*b := by
+    change (badRanks X m).length≤r*(badRanks (cyclicBand p k 1) m).length at hBr
+    have h' : ((badRanks X m).length : Int)≤((r*(badRanks (cyclicBand p k 1) m).length : Nat):Int) := by exact_mod_cast hBr
+    simpa only [Int.natCast_mul] using h'
+  have hB15 : B≤15*b := Int.le_trans hBr'
+    (Int.mul_le_mul_of_nonneg_right (show (r : Int)≤15 by omega) hb0)
+  change 1500000000000*b≤K at hb
+  have hBd : 100000000000*B≤K := by omega
+  have hS := cyclicPrefix_slack_bound h hk hk2 hv r hr m (by dsimp [m]; omega)
+  change S≤((r*k : Nat):Int)*((n : Int)-m)+B*((n : Int)+((r*k : Nat):Int))+(K*K)/80000000000 at hS
+  have hN : ((n : Int)-m)=d := by dsimp [m]; omega
+  rw [hN] at hS
+  change S≤(r : Int)*K*d+B*((n : Int)+(r : Int)*K)+(K*K)/80000000000 at hS
+  have hR : (r : Int)*K≤15*K := Int.mul_le_mul_of_nonneg_right (by omega) hK0
+  have h1 := Int.mul_le_mul_of_nonneg_right hR hd0
+  have h2 := Int.mul_le_mul_of_nonneg_left
+    (show (n : Int)+(r : Int)*K≤16*K by omega) hB0
+  have h3 : S-(K*K)/80000000000≤15*K*d+B*(16*K) := by omega
+  change 100000000000*d≤K at hd
+  have h4 := Int.mul_le_mul_of_nonneg_left hd (show 0≤15*K by omega)
+  have h5 := Int.mul_le_mul_of_nonneg_right hBd (show 0≤16*K by omega)
+  have h6 := Int.mul_le_mul_of_nonneg_left h3 (show (0:Int)≤100000000000 by decide)
+  have hS' : 100000000000*(S-(K*K)/80000000000)≤31*(K*K) := by grind
+  have hKsq := Int.mul_nonneg hK0 hK0
+  change 3000000000*S≤K*K ∧ 3000000000*B≤K
+  omega
+
+#print axioms HoleTailTransport.cyclic_outlier_small
+#print axioms HoleTailTransport.cyclic_prefix_small
+
+
+theorem prefixError_scaled (p : Nat → Int) (k r : Nat) (m L H : Int)
+    (hL : 0≤L) (hH : 0≤H)
+    (h1 : 3000000000*(mass id (cyclicPrefix p k r)-
+      rankMass id m (goodRanks (cyclicPrefix p k r) m).length)≤(k : Int)*(k : Int))
+    (h2 : 3000000000*((badRanks (cyclicPrefix p k r) m).length : Int)≤(k : Int)) :
+    3000000000*prefixRankError p k r m L H≤L*((k : Int)*(k : Int))+H*(k : Int) := by
+  have h3 := Int.mul_le_mul_of_nonneg_left h1 hL
+  have h4 := Int.mul_le_mul_of_nonneg_left h2 hH
+  unfold prefixRankError
+  grind
+
+theorem cyclic_test_to_ideal {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hkbig : 16≤k)
+    (hv : 10000000000000*(v-((k : Int)*(k : Int)-(k : Int)+1))≤(k : Int)*(k : Int))
+    (d : Int) (hd0 : 0≤d) (hd : 100000000000*d≤(k : Int))
+    (hb : 1500000000000*((badRanks (cyclicBand p k 1) ((n : Int)-d)).length : Int)≤(k : Int))
+    (r : Nat) (hr : r≤14) (f : Int → Int) (L H : Int)
+    (hL : 0≤L) (hH0 : 0≤H) (hf : BoundedLip f L) (hH : ∀ a, 0≤f a ∧ f a≤H) :
+    3000000000*(bandTestSum f p k (r+1)-rankMass f ((n : Int)-(k : Int)) k)≤
+      3*L*((k : Int)*(k : Int))+2*H*(k : Int) ∧
+    3000000000*(rankMass f ((n : Int)-(k : Int)) k-bandTestSum f p k (r+1))≤
+      3*L*((k : Int)*(k : Int))+2*H*(k : Int) := by
+  let K : Int := k
+  let m : Int := (n : Int)-d
+  have hK : K≤2*(n : Int) ∧ 2*(n : Int)≤K+1 := by dsimp [K]; omega
+  have hK0 : 0≤K := by dsimp [K]; omega
+  have h1 := cyclic_prefix_small h hk (by omega) hv d hd0 hd hb r (by omega)
+  have h2 := cyclic_prefix_small h hk (by omega) hv d hd0 hd hb (r+1) (by omega)
+  have he1 := prefixError_scaled p k r m L H hL hH0 h1.1 h1.2
+  have he2 := prefixError_scaled p k (r+1) m L H hL hH0 h2.1 h2.2
+  have ht := cyclic_band_rank_transfer h r (by omega) m L H f hL hf hH
+  have hshift := rankMass_lip_shift f L (m-K) ((n : Int)-(k : Int)) k hf (by dsimp [m]; omega)
+  have hm : (n : Int)-(k : Int)-(m-K)=d := by dsimp [m]; omega
+  rw [hm] at hshift
+  have hd' : 3000000000*d≤K := by change 100000000000*d≤K at hd; omega
+  have hs := Int.mul_le_mul_of_nonneg_left hd' (Int.mul_nonneg hK0 hL)
+  have hs' : 3000000000*(K*(L*d))≤L*(K*K) := by grind
+  change bandTestSum f p k (r+1)-rankMass f (m-K) k≤
+    prefixRankError p k r m L H+prefixRankError p k (r+1) m L H ∧
+    rankMass f (m-K) k-bandTestSum f p k (r+1)≤
+    prefixRankError p k r m L H+prefixRankError p k (r+1) m L H at ht
+  change _≤L*(K*K)+H*K at he1
+  change _≤L*(K*K)+H*K at he2
+  change rankMass f ((n : Int)-(k : Int)) k-rankMass f (m-K) k≤K*(L*d) ∧
+    rankMass f (m-K) k-rankMass f ((n : Int)-(k : Int)) k≤K*(L*d) at hshift
+  change _≤3*L*(K*K)+2*H*K ∧ _≤3*L*(K*K)+2*H*K
+  have hR : 3*L*(K*K)+2*H*K=3*(L*(K*K))+2*(H*K) := by grind
+  rw [hR]
+  omega
+
+theorem cyclic_polynomial_bounds {p : Nat → Int} {k n : Nat} {v G : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hkbig : 2*10^24≤(k : Int))
+    (hv : 10000000000000*(v-((k : Int)*(k : Int)-(k : Int)+1))≤(k : Int)*(k : Int))
+    (d : Int) (hd0 : 0≤d) (hd : 100000000000*d≤(k : Int))
+    (hb : 1500000000000*((badRanks (cyclicBand p k 1) ((n : Int)-d)).length : Int)≤(k : Int))
+    (hG : ∀ i, rawBand p 1 i≤G) (hG2 : G≤2*(k : Int))
+    (r : Nat) (hr : r≤14) :
+    33*(k : Int)*pow2 (k : Int)≤400*bandTestSum pow2 p k (r+1) ∧
+    12000*bandTestSum pow4 p k (r+1)≤151*(k : Int)*pow4 (k : Int) := by
+  let K : Int := k
+  let T := 16*K
+  have hK : K≤2*(n : Int) ∧ 2*(n : Int)≤K+1 := by dsimp [K]; omega
+  have hK0 : 0≤K := by dsimp [K]; omega
+  have hT0 : 0≤T := by dsimp [T]; omega
+  have hK16 : 16≤k := by omega
+  have hL4 : 0≤4*T*T*T := by
+    have h1 := Int.mul_nonneg (show 0≤4*T by omega) hT0
+    exact Int.mul_nonneg h1 hT0
+  have hH4 := (clip4_bounds T 0 hT0)
+  have hH40 : 0≤pow4 T := by omega
+  have h2 := cyclic_test_to_ideal h hk hK16 hv d hd0 hd hb r hr
+    (clip2 T) (2*T) (pow2 T) (by omega) (sq_nonneg_core T)
+    (clip2_lip T hT0) (fun x => clip2_bounds T x hT0)
+  have h4 := cyclic_test_to_ideal h hk hK16 hv d hd0 hd hb r hr
+    (clip4 T) (4*T*T*T) (pow4 T) hL4 hH40
+    (clip4_lip T hT0) (fun x => clip4_bounds T x hT0)
+  have he2 : bandTestSum (clip2 T) p k (r+1)=bandTestSum pow2 p k (r+1) := by
+    unfold bandTestSum
+    apply seqSum_eq_on
+    intro i _ _
+    exact clip2_exact T _ (centeredBand_bounded h hG hG2 (r+1) i (by omega) (by omega))
+  have he4 : bandTestSum (clip4 T) p k (r+1)=bandTestSum pow4 p k (r+1) := by
+    unfold bandTestSum
+    apply seqSum_eq_on
+    intro i _ _
+    exact clip4_exact T _ (centeredBand_bounded h hG hG2 (r+1) i (by omega) (by omega))
+  have hr2 : rankMass (clip2 T) ((n : Int)-(k : Int)) k=rankMass pow2 ((n : Int)-(k : Int)) k := by
+    apply rankMass_congr_on
+    intro x hx hx'
+    apply clip2_exact
+    dsimp [T]
+    omega
+  have hr4 : rankMass (clip4 T) ((n : Int)-(k : Int)) k=rankMass pow4 ((n : Int)-(k : Int)) k := by
+    apply rankMass_congr_on
+    intro x hx hx'
+    apply clip4_exact
+    dsimp [T]
+    omega
+  rw [he2,hr2] at h2
+  rw [he4,hr4] at h4
+
+  let P := K*pow2 K
+  let Q := K*pow4 K
+  have hP : 0≤P := Int.mul_nonneg hK0 (sq_nonneg_core K)
+  have hQ : 0≤Q := by
+    have hh := sq_nonneg_core (pow2 K)
+    have he : pow4 K=pow2 (pow2 K) := by unfold pow4 pow2; grind
+    change 0≤K*pow4 K
+    rw [he]
+    exact Int.mul_nonneg hK0 hh
+  have hR2 : 3*(2*T)*(K*K)+2*pow2 T*K=608*P := by
+    dsimp [T,P]
+    unfold pow2
+    grind
+  have hR4 : 3*(4*T*T*T)*(K*K)+2*pow4 T*K=180224*Q := by
+    dsimp [T,Q]
+    unfold pow4
+    grind
+  change _≤3*(2*T)*(K*K)+2*pow2 T*K ∧ _≤3*(2*T)*(K*K)+2*pow2 T*K at h2
+  change _≤3*(4*T*T*T)*(K*K)+2*pow4 T*K ∧ _≤3*(4*T*T*T)*(K*K)+2*pow4 T*K at h4
+  rw [hR2] at h2
+  rw [hR4] at h4
+  have ideals :
+      (12*rankMass pow2 ((n : Int)-(k : Int)) k=P+2*K ∧
+       240*rankMass pow4 ((n : Int)-(k : Int)) k=3*Q+20*P-8*K) ∨
+      (12*rankMass pow2 ((n : Int)-(k : Int)) k=P-K ∧
+       240*rankMass pow4 ((n : Int)-(k : Int)) k=3*Q-10*P+7*K) := by
+    have s := rank_square_exact ((n : Int)-(k : Int)) k
+    have t := rank_fourth_exact ((n : Int)-(k : Int)) k
+    have parity : K=2*(n : Int) ∨ K+1=2*(n : Int) := by omega
+    dsimp [P,Q,K] at *
+    unfold squarePrimitive fourthPrimitive pow2 pow4 at *
+    rcases parity with e|e
+    · left; constructor <;> grind
+    · right; constructor <;> grind
+  have hK2 : 10000≤pow2 K := by
+    have h1 := Int.mul_le_mul_of_nonneg_left (show 1≤K by omega) hK0
+    unfold pow2
+    rw [Int.mul_one] at h1
+    omega
+  have hPK := Int.mul_le_mul_of_nonneg_left hK2 hK0
+  change K*10000≤P at hPK
+  have hQP := Int.mul_le_mul_of_nonneg_right hK2 hP
+  have hQP' : 10000*P≤Q := by
+    have he : pow2 K*P=Q := by dsimp [P,Q]; unfold pow2 pow4; grind
+    rw [he] at hQP
+    exact hQP
+  have hres : 33*P≤400*bandTestSum pow2 p k (r+1) ∧
+    12000*bandTestSum pow4 p k (r+1)≤151*Q := by omega
+  simpa only [P,Q,K,← Int.mul_assoc] using hres
+
+theorem rawBand_periodic {p : Nat → Int} {k : Nat} {v : Int}
+    (hp : ∀ i, p (i+k)=p i+v) (r i : Nat) :
+    rawBand p r (i+k)=rawBand p r i := by
+  unfold rawBand
+  rw [show i+k+r=i+r+k by omega,hp,hp]
+  omega
+
+theorem rawBand_global_bound {p : Nat → Int} {k : Nat} {v G : Int}
+    (hk : 0<k) (hp : ∀ i, p (i+k)=p i+v)
+    (hG : ∀ i, i<k → rawBand p 1 i≤G) (i : Nat) :
+    rawBand p 1 i≤G := by
+  have hrep (a j : Nat) : rawBand p 1 (a+j*k)=rawBand p 1 a := by
+    induction j with
+    | zero => simp
+    | succ j ih => rw [Nat.succ_mul,← Nat.add_assoc,rawBand_periodic hp,ih]
+  have he : i%k+(i/k)*k=i := by
+    rw [Nat.mul_comm]
+    exact Nat.mod_add_div i k
+  rw [← he,hrep]
+  exact hG _ (Nat.mod_lt _ hk)
+
+/-- End-to-end quantitative cyclic rigidity for both parities.
+The constant 10^-24 and large threshold are deliberately conservative.
+The statement concerns actual modular Sidon lifts; no band-profile
+or convergence assumption is part of the theorem. -/
+theorem cyclic_gap_both {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k≤2*n ∧ 2*n≤k+1) (hkbig : 2*10^24≤(k : Int))
+    (hv0 : v≥(k : Int)*(k : Int)-(k : Int)+1) :
+    ∃ i : Nat, i<k ∧ rawBand p 1 i>
+      3*(n : Int)+(k : Int)/1000000000000000000000000 := by
+  classical
+  let K : Int := k
+  let d : Int := K/100000000000
+  let q : Int := K/1000000000000000000000000
+  let G : Int := 3*(n : Int)+q
+  have hK : K≤2*(n : Int) ∧ 2*(n : Int)≤K+1 := by dsimp [K]; omega
+  have hKbig : 2*10^24≤K := hkbig
+  have hd0 : 0≤d := by dsimp [d]; omega
+  have hd : 100000000000*d≤K := by dsimp [d]; omega
+  have hd' : K≤200000000000*d := by dsimp [d]; omega
+  have hq0 : 0≤q := by dsimp [q]; omega
+  have hq : 1000000000000000000000000*q≤K := by dsimp [q]; omega
+  by_cases he : ∃ i : Nat, i<k ∧ rawBand p 1 i>G
+  · exact he
+  · exfalso
+    have hG0 : ∀ i, i<k → rawBand p 1 i≤G := by
+      intro i hi
+      by_cases hh : rawBand p 1 i≤G
+      · exact hh
+      · exact False.elim (he ⟨i,hi,by omega⟩)
+    have hG := rawBand_global_bound (by omega : 0<k) h.periodic hG0
+    have hG2 : G≤2*K := by dsimp [G]; omega
+    have hv : 10000000000000*(v-(K*K-K+1))≤K*K := by
+      have top := rank_upper _ G (cyclicPrefix_nodup h 1 (by omega)) (by
+        intro x hx
+        obtain ⟨s,i,hs,hs',_,rfl⟩ := cyclicPrefix_mem.mp hx
+        rw [show s=1 by omega]
+        exact hG i)
+      rw [cyclicPrefix_length,Nat.one_mul,cyclicPrefix_sum h,
+        show triangular (1+1)=1 by decide,Int.one_mul] at top
+      change v + triangular k ≤ K*(3*(n : Int)+q) at top
+      have ht := triangular_double k
+      change 2*triangular k=K*(K-1) at ht
+      have aux := Int.mul_le_mul_of_nonneg_left
+        (show 10000000000000*(6*(n : Int)+2*q-3*K+3)≤2*K by omega)
+        (show 0≤K by omega)
+      have hi : 2*(v-(K*K-K+1)) ≤ K*(6*(n : Int)+2*q-3*K+3) := by grind
+      grind
+    have hb := cyclic_outlier_small h hk hkbig hv0 d q hd' hq0 hq hG
+    apply cyclic_band_moments_impossible p k v (by omega) h.periodic
+    · intro r hr hr'
+      have H := cyclic_polynomial_bounds h hk hkbig hv d hd0 hd hb hG hG2 (r-1) (by omega)
+      rw [show r-1+1=r by omega] at H
+      exact H.1
+    · intro r hr hr'
+      have H := cyclic_polynomial_bounds h hk hkbig hv d hd0 hd hb hG hG2 (r-1) (by omega)
+      rw [show r-1+1=r by omega] at H
+      exact H.2
+
+#print axioms HoleTailTransport.prefixError_scaled
+#print axioms HoleTailTransport.cyclic_test_to_ideal
+#print axioms HoleTailTransport.cyclic_polynomial_bounds
+#print axioms HoleTailTransport.rawBand_global_bound
+#print axioms HoleTailTransport.cyclic_gap_both
+
+
+/-! ## Adapter from sorted representatives of an actual modular Sidon set -/
+
+theorem cyclic_even_gap_rigidity {p : Nat → Int} {k n : Nat} {v : Int}
+    (h : CyclicLift p k v) (hk : k=2*n) (hkbig : 10^50≤(k : Int))
+    (hv : v=(k : Int)*(k : Int)-(k : Int)+1) :
+    ∃ i : Nat, i<k ∧ rawBand p 1 i>
+      3*(n : Int)+(k : Int)/10000000000000000000000000000000000000000 := by
+  obtain ⟨i,hi,t⟩ := cyclic_gap_both h (n:=n) (by omega) (by omega) (by omega)
+  exact ⟨i,hi,by omega⟩
+
+#print axioms HoleTailTransport.cyclic_even_gap_rigidity
+
+def modularLift (f : Nat → Int) (k : Nat) (v : Int) (i : Nat) : Int :=
+  f (i%k)+((i/k : Nat):Int)*v
+
+theorem modularLift_agrees (f : Nat → Int) (k : Nat) (v : Int)
+    {i : Nat} (hi : i<k) : modularLift f k v i=f i := by
+  simp [modularLift,Nat.mod_eq_of_lt hi,Nat.div_eq_of_lt hi]
+
+theorem modularLift_periodic (f : Nat → Int) (k : Nat) (v : Int) (hk : 0<k) (i : Nat) :
+    modularLift f k v (i+k)=modularLift f k v i+v := by
+  simp only [modularLift,Nat.add_mod_right,Nat.add_div_right i hk,
+    Int.natCast_add,Int.natCast_one,Int.add_mul,Int.one_mul]
+  omega
+
+theorem modularLift_increasing (f : Nat → Int) (k : Nat) (v : Int)
+    (hk : 0<k) (hv : 0<v)
+    (hrange : ∀ i, i<k → 0≤f i ∧ f i<v)
+    (hinc : ∀ i j, i<j → j<k → f i<f j) (i j : Nat) (hij : i<j) :
+    modularLift f k v i<modularLift f k v j := by
+  have hi := hrange (i%k) (Nat.mod_lt i hk)
+  have hj := hrange (j%k) (Nat.mod_lt j hk)
+  have hdiv := Nat.div_le_div_right (c := k) (Nat.le_of_lt hij)
+  by_cases he : i/k=j/k
+  · have h1 := Nat.mod_add_div i k
+    have h2 := Nat.mod_add_div j k
+    rw [he] at h1
+    have hlt : i%k<j%k := by omega
+    have h3 := hinc _ _ hlt (Nat.mod_lt j hk)
+    simp only [modularLift,he]
+    omega
+  · have hlt : ((i/k : Nat):Int)+1≤((j/k : Nat):Int) := by omega
+    have h := Int.mul_le_mul_of_nonneg_right hlt (Int.le_of_lt hv)
+    rw [Int.add_mul,Int.one_mul] at h
+    unfold modularLift
+    omega
+
+theorem cyclicLift_of_sorted_marks (f : Nat → Int) (k : Nat) (v : Int)
+    (hk : 0<k) (hv : 0<v)
+    (hrange : ∀ i, i<k → 0≤f i ∧ f i<v)
+    (hinc : ∀ i j, i<j → j<k → f i<f j)
+    (howner : ∀ a b c d : Nat, a<k → b<k → c<k → d<k →
+      a≠b → c≠d → (∃ z : Int, f a-f b-(f c-f d)=z*v) → a=c ∧ b=d) :
+    CyclicLift (modularLift f k v) k v := by
+  constructor
+  · exact modularLift_increasing f k v hk hv hrange hinc
+  · exact modularLift_periodic f k v hk
+  · intro a b c d ha hb hc hd hab hcd he
+    obtain ⟨z,hz⟩ := he
+    rw [modularLift_agrees f k v ha,modularLift_agrees f k v hb,
+      modularLift_agrees f k v hc,modularLift_agrees f k v hd] at hz
+    exact howner a b c d ha hb hc hd hab hcd ⟨z,hz⟩
+
+def clockwiseGap (f : Nat → Int) (k : Nat) (v : Int) (i : Nat) : Int :=
+  if i+1<k then f (i+1)-f i else f 0+v-f i
+
+theorem modularLift_gap (f : Nat → Int) (k : Nat) (v : Int)
+    (hk : 0<k) {i : Nat} (hi : i<k) :
+    rawBand (modularLift f k v) 1 i=clockwiseGap f k v i := by
+  unfold rawBand clockwiseGap
+  rw [modularLift_agrees f k v hi]
+  by_cases h : i+1<k
+  · simp [h,modularLift_agrees f k v h]
+  · have he : i+1=k := by omega
+    rw [he]
+    simp only [Nat.lt_irrefl,ite_false]
+    have hp := modularLift_periodic f k v hk 0
+    rw [Nat.zero_add,modularLift_agrees f k v hk] at hp
+    rw [hp]
+
+/-- Apex of this packet: ordinary sorted representatives of an even
+perfect-period cyclic Sidon set must have a strictly larger gap.
+All finite enumeration, rank transfer, moment and constant steps are
+proved in the same closure. -/
+theorem sorted_cyclic_even_gap_rigidity (f : Nat → Int) (k n : Nat)
+    (hk : k=2*n) (hkbig : 10^50≤(k : Int))
+    (hrange : ∀ i, i<k → 0≤f i ∧ f i<(k : Int)*(k : Int)-(k : Int)+1)
+    (hinc : ∀ i j, i<j → j<k → f i<f j)
+    (howner : ∀ a b c d : Nat, a<k → b<k → c<k → d<k →
+      a≠b → c≠d → (∃ z : Int, f a-f b-(f c-f d)=z*((k : Int)*(k : Int)-(k : Int)+1)) →
+      a=c ∧ b=d) :
+    ∃ i : Nat, i<k ∧ clockwiseGap f k ((k : Int)*(k : Int)-(k : Int)+1) i>
+      3*(n : Int)+(k : Int)/10000000000000000000000000000000000000000 := by
+  let v := (k : Int)*(k : Int)-(k : Int)+1
+  have hk0 : 0<k := by omega
+  have hv : 0<v := by
+    have h1 := Int.mul_le_mul_of_nonneg_left (show 1≤(k : Int) by omega)
+      (show 0≤(k : Int) by omega)
+    dsimp [v]
+    rw [Int.mul_one] at h1
+    omega
+  have h := cyclicLift_of_sorted_marks f k v hk0 hv hrange hinc howner
+  obtain ⟨i,hi,he⟩ := cyclic_even_gap_rigidity h hk hkbig rfl
+  exact ⟨i,hi,by rw [← modularLift_gap f k v hk0 hi]; exact he⟩
+
+theorem sorted_cyclic_gap_rigidity (f : Nat → Int) (k : Nat)
+    (hkbig : 2*10^24≤(k : Int))
+    (hrange : ∀ i, i<k → 0≤f i ∧ f i<(k : Int)*(k : Int)-(k : Int)+1)
+    (hinc : ∀ i j, i<j → j<k → f i<f j)
+    (howner : ∀ a b c d : Nat, a<k → b<k → c<k → d<k →
+      a≠b → c≠d → (∃ z : Int, f a-f b-(f c-f d)=z*((k : Int)*(k : Int)-(k : Int)+1)) →
+      a=c ∧ b=d) :
+    ∃ i : Nat, i<k ∧ clockwiseGap f k ((k : Int)*(k : Int)-(k : Int)+1) i>
+      3*(((k : Int)+1)/2)+(k : Int)/1000000000000000000000000 := by
+  let v := (k : Int)*(k : Int)-(k : Int)+1
+  have hk0 : 0<k := by omega
+  have hv : 0<v := by
+    have h1 := Int.mul_le_mul_of_nonneg_left (show 1≤(k : Int) by omega)
+      (show 0≤(k : Int) by omega)
+    dsimp [v]
+    rw [Int.mul_one] at h1
+    omega
+  have h := cyclicLift_of_sorted_marks f k v hk0 hv hrange hinc howner
+  obtain ⟨i,hi,he⟩ := cyclic_gap_both h (n:=(k+1)/2) (by omega) hkbig (by omega)
+  exact ⟨i,hi,by rw [← modularLift_gap f k v hk0 hi]; omega⟩
+
+theorem sorted_cyclic_gap_any_period (f : Nat → Int) (k : Nat) (v : Int)
+    (hkbig : 2*10^24≤(k : Int))
+    (hrange : ∀ i, i<k → 0≤f i ∧ f i<v)
+    (hinc : ∀ i j, i<j → j<k → f i<f j)
+    (howner : ∀ a b c d : Nat, a<k → b<k → c<k → d<k →
+      a≠b → c≠d → (∃ z : Int, f a-f b-(f c-f d)=z*(v)) →
+      a=c ∧ b=d) :
+    ∃ i : Nat, i<k ∧ clockwiseGap f k (v) i>
+      3*(((k : Int)+1)/2)+(k : Int)/1000000000000000000000000 := by
+  have hk0 : 0<k := by omega
+  have hv : 0<v := by have := hrange 0 hk0; omega
+  have h := cyclicLift_of_sorted_marks f k v hk0 hv hrange hinc howner
+  have lo : v≥(k : Int)*(k : Int)-(k : Int)+1 := by
+    let X := cyclicPrefix (modularLift f k v) k (k-1)
+    have hn : X.Nodup := cyclicPrefix_nodup h _ (by omega)
+    have a := rank_lower X 1 hn (by
+      intro x hx
+      obtain ⟨s,i,hs,_,_,rfl⟩ := cyclicPrefix_mem.mp hx
+      have := rawBand_positive h s i hs
+      omega)
+    have b := rank_upper X (v-1) hn (by
+      intro x hx
+      obtain ⟨s,i,_,hs,_,rfl⟩ := cyclicPrefix_mem.mp hx
+      have t := h.increasing (i+s) (i+k) (by omega)
+      rw [h.periodic] at t
+      unfold rawBand
+      omega)
+    have tri := triangular_double X.length
+    have len : (X.length : Int)=(k : Int)*(k : Int)-(k : Int) := by
+      dsimp [X]
+      rw [cyclicPrefix_length,Int.natCast_mul,show ((k-1 : Nat):Int)=(k : Int)-1 by omega]
+      grind
+    have pos : 0<(X.length : Int) := by
+      dsimp [X]
+      rw [cyclicPrefix_length,Int.natCast_mul]
+      exact Int.mul_pos (by omega) (by omega)
+    have c : (X.length : Int)*((X.length : Int)+1)≤(X.length : Int)*v := by grind
+    have d := mul_cancel_pos_le _ _ _ pos c
+    omega
+  obtain ⟨i,hi,he⟩ := cyclic_gap_both h (n:=(k+1)/2) (by omega) hkbig lo
+  exact ⟨i,hi,by rw [← modularLift_gap f k v hk0 hi]; omega⟩
+
+#print axioms HoleTailTransport.sorted_cyclic_gap_any_period
+#print axioms HoleTailTransport.sorted_cyclic_gap_rigidity
+#print axioms HoleTailTransport.modularLift_increasing
+#print axioms HoleTailTransport.cyclicLift_of_sorted_marks
+#print axioms HoleTailTransport.modularLift_gap
+#print axioms HoleTailTransport.sorted_cyclic_even_gap_rigidity
+
+
+def cyclicControl (i : Nat) : Int :=
+  if i=0 then 0 else if i=1 then 1 else if i=2 then 3 else 9
+
+theorem cyclic_control_owners (a b c d : Nat)
+    (ha : a<4) (hb : b<4) (hc : c<4) (hd : d<4)
+    (hab : a≠b) (hcd : c≠d)
+    (he : ∃ z : Int, cyclicControl a-cyclicControl b-
+      (cyclicControl c-cyclicControl d)=z*13) : a=c ∧ b=d := by
+  have hf : ∀ a b c d : Fin 4, a≠b → c≠d →
+      (cyclicControl a.val-cyclicControl b.val)%13=
+      (cyclicControl c.val-cyclicControl d.val)%13 → a=c ∧ b=d := by decide
+  obtain ⟨z,hz⟩ := he
+  have hm : (cyclicControl a-cyclicControl b)%13=
+      (cyclicControl c-cyclicControl d)%13 := by omega
+  obtain ⟨h1,h2⟩ := hf ⟨a,ha⟩ ⟨b,hb⟩ ⟨c,hc⟩ ⟨d,hd⟩
+    (by intro h; exact hab (congrArg Fin.val h))
+    (by intro h; exact hcd (congrArg Fin.val h)) hm
+  exact ⟨congrArg Fin.val h1,congrArg Fin.val h2⟩
+
+theorem cyclic_control_lift : CyclicLift (modularLift cyclicControl 4 13) 4 13 := by
+  apply cyclicLift_of_sorted_marks cyclicControl 4 13 (by decide) (by decide)
+  · intro i hi
+    unfold cyclicControl
+    omega
+  · intro i j hij hj
+    have hi : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega
+    have hj' : j=0 ∨ j=1 ∨ j=2 ∨ j=3 := by omega
+    rcases hi with hi | hi | hi | hi <;> rcases hj' with hj' | hj' | hj' | hj' <;>
+      subst i <;> subst j <;> simp_all [cyclicControl]
+  · exact cyclic_control_owners
+
+theorem cyclic_control_bands :
+    cyclicBand (modularLift cyclicControl 4 13) 4 1=[1,2,6,4] ∧
+    cyclicBand (modularLift cyclicControl 4 13) 4 2=[3,8,10,5] ∧
+    cyclicBand (modularLift cyclicControl 4 13) 4 3=[9,12,11,7] := by decide
+
+#print axioms HoleTailTransport.cyclic_control_owners
+#print axioms HoleTailTransport.cyclic_control_lift
+#print axioms HoleTailTransport.cyclic_control_bands
+
+
+/-- Cut after a long empty arc. All k labels survive in a short integer interval
+and the image satisfies the repository's strong sum-Sidon predicate. -/
+theorem integer_cut_any_period (f : Nat → Int) (k : Nat) (v : Int)
+    (hkbig : 2*10^24≤(k : Int))
+    (hrange : ∀ i, i<k → 0≤f i ∧ f i<v)
+    (hinc : ∀ i j, i<j → j<k → f i<f j)
+    (howner : ∀ a b c d : Nat, a<k → b<k → c<k → d<k →
+      a≠b → c≠d → (∃ z : Int, f a-f b-(f c-f d)=z*v) →
+      a=c ∧ b=d) :
+    ∃ g : Nat → Int,
+      (∀ i, i<k → 0≤g i ∧ g i<v-3*(((k : Int)+1)/2)-(k : Int)/1000000000000000000000000) ∧
+      (∀ i j, i<k → j<k → g i=g j → i=j) ∧
+      IsSidonSum (fun x => ∃ i, i<k ∧ g i=x) := by
+  obtain ⟨a,ha,large⟩ := sorted_cyclic_gap_any_period f k v hkbig hrange hinc howner
+  let start := if a+1<k then f (a+1) else f 0+v
+  let shift := fun i : Nat => if i≤a then (1:Int) else 0
+  let g := fun i => f i + shift i*v - start
+  have gap : clockwiseGap f k v a = start-f a := by
+    unfold clockwiseGap start
+    split <;> rfl
+  rw [gap] at large
+  have h0 := hrange 0 (by omega)
+  have low (i : Nat) (hi : i<k) : f 0≤f i := by
+    by_cases e : i=0
+    · subst i; omega
+    · exact Int.le_of_lt (hinc 0 i (by omega) hi)
+  have bounds (i : Nat) (hi : i<k) :
+      0≤g i ∧ g i<v-3*(((k : Int)+1)/2)-(k : Int)/1000000000000000000000000 := by
+    have h := hrange i hi
+    have l := low i hi
+    have l' := low a ha
+    by_cases e : i≤a
+    · have q : f i≤f a := by
+        by_cases t : i=a
+        · subst i; omega
+        · exact Int.le_of_lt (hinc i a (by omega) ha)
+      have s : start≤f i+v := by
+        unfold start
+        split
+        · have := hrange (a+1) (by omega); omega
+        · omega
+      simp only [g,shift,ite_eq_left e,Int.one_mul]
+      omega
+    · have q : f (a+1)≤f i := by
+        by_cases t : i=a+1
+        · subst i; omega
+        · exact Int.le_of_lt (hinc (a+1) i (by omega) hi)
+      have s : start=f (a+1) := by simp [start,show a+1<k by omega]
+      simp only [g,shift,ite_eq_right e,Int.zero_mul]
+      omega
+  have inject (i j : Nat) (hi : i<k) (hj : j<k) (eq : g i=g j) : i=j := by
+    have u := hrange i hi
+    have w := hrange j hj
+    have same : f i=f j := by
+      unfold g shift at eq
+      split at eq <;> split at eq <;> simp only [Int.one_mul,Int.zero_mul] at eq <;> omega
+    by_cases ij : i<j
+    · have := hinc i j ij hj; omega
+    by_cases ji : j<i
+    · have := hinc j i ji hi; omega
+    omega
+  refine ⟨g,bounds,inject,?_⟩
+  rintro _ _ _ _ ⟨i,hi,rfl⟩ ⟨j,hj,rfl⟩ ⟨l,hl,rfl⟩ ⟨m,hm,rfl⟩ eq
+  by_cases e : i=l
+  · subst i; exact Or.inl ⟨rfl,by omega⟩
+  have ne : m≠j := by
+    intro t
+    subst m
+    exact e (inject i l hi hl (by omega))
+  have owner := howner i l m j hi hl hm hj e ne
+    ⟨shift l-shift i+shift m-shift j,by
+      unfold g at eq
+      simp only [Int.sub_mul,Int.add_mul]
+      omega⟩
+  exact Or.inr ⟨congrArg g owner.1,congrArg g owner.2.symm⟩
+
+#print axioms HoleTailTransport.integer_cut_any_period
 end HoleTailTransport
