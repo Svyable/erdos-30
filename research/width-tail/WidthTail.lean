@@ -4,10 +4,11 @@ Erdős #30 — width-priced selection / tail pricing, finite core
 
 Context (inputs, not re-proved here): PR #26 killed scale selection
 with no width hypothesis and left `c(W) = O(1/log W)`, `W = D/m^2`,
-with candidate sharp rate `c(W) ≍ 1/log W`; PR #27 split the kernel
-HIDE residual into an edge half (priced quadratically) and a tail
-half (exact, open): price `#{missing lags in (H, αH]} = o(N^{1/2})`
-on near-extremal profile class `𝒫`, or `μ_tail ≤ δ/2`.
+with candidate sharp rate c(W) ≍ 1/log W. PR #27 proves an unscaled
+quadratic edge estimate and finite tail comparisons. After a common
+normalization r, the edge estimate is mu_edge^2 ≤ 4*C^2*r*beta;
+it does not close the normalized edge residual. A tail-count rate on
+actual near-extremal profiles is also still open.
 
 This file proves the finite/scalar cores of the two attacks in the
 companion note `WIDTH-TAIL.md`:
@@ -25,17 +26,14 @@ companion note `WIDTH-TAIL.md`:
      bound, cluster-family computation in the note) is exactly the
      cross-term / prefix-cancellation lemma stated open in the note.
 
-  2. Tail pricing by a larger-scale budget (exact dichotomy):
-     missing lags in `(H, αH]` pay boxcar mass at any larger scale
-     `sH`, `s > α`, at least `|T| (s-α)/(s^2 H)`.  Hence the scaled
-     tail count `|T|/H` is at most `s^2/(s-α)` times the larger-scale
-     mass: tail pricing is equivalent to strict slack of the
-     larger-scale budget below an explicit threshold, and failure
-     of tail pricing forces a quantitative larger-scale missing
-     mass (ML visible at scale `s`).  Lag weights alone cannot do
-     better: the per-lag larger-scale weight on the tail is also
-     at most `1/(sH)`, so the two masses are comparable up to the
-     explicit factor `s/(s-α)` on this lag band.
+  2. Tail pricing by a larger-scale budget: missing lags in (H, alpha*H]
+     pay boxcar mass at any larger scale s*H, s > alpha, at least
+     |T|*(s-alpha)/(s^2*H) and at most |T|/(s*H). Thus a sufficiently
+     small larger-scale mass bounds the count density |T|/H, and a
+     large count density forces a positive larger-scale mass.
+     Normalized applications multiply both quantities by the same
+     factor. This controls the tail band only; it does not establish
+     normalized edge control or alpha-transfer.
 
 No coefficient below `2√2/3`, no uniform ε/δ, and no statement
 about near-extremal `𝒫` is claimed.  ML/OWN = JCO remains one gate.
@@ -181,8 +179,8 @@ theorem boxWeight_le_inv {H s d : ℝ} (hH : 0 < H) (hs : 0 < s)
 
 /-- Tail mass comparison: for a finite set `T` of missing lags in
 the tail band `d ≤ α H` (the application is `(H, αH]`), the
-larger-scale boxcar mass over `T` is comparable to the scaled
-tail count `|T| / H`, with explicit constants:
+larger-scale boxcar mass over `T` is comparable to the
+count density `|T| / H`, with explicit constants:
 `(s-α)/s^2 * (|T|/H) ≤ mass ≤ (1/s) * (|T|/H)`. -/
 theorem tail_mass_comparable {H α s : ℝ} (hH : 0 < H) (hs : 0 < s)
     (hαs : α < s) (T : Finset ℕ)
@@ -208,14 +206,13 @@ theorem tail_mass_comparable {H α s : ℝ} (hH : 0 < H) (hs : 0 < s)
           rw [Finset.sum_const, nsmul_eq_mul]
           field_simp
 
-/-- Tail-pricing dichotomy (exact threshold): if the larger-scale
-mass over the tail band is at most `(s-α)/(2 s^2) * δ`, then the
-scaled tail count is at most `δ / 2` (tail priced, PR #27 residual
-closed at this scale); contrapositively, scaled tail count
-`> δ / 2` forces larger-scale mass `> (s-α)/(2 s^2) * δ`
-(missing mass visible at scale `s`).  No hypothesis on `𝒫` is
-used or proved: which horn holds on near-extremal sets is the
-open input. -/
+/-- Tail-pricing implication with an exact threshold: larger-scale mass
+over the tail band at most (s-alpha)/(2*s^2)*delta forces the count
+density |T|/H to be at most delta/2. Contrapositively, count density
+above delta/2 forces larger-scale mass above the stated threshold.
+Normalized versions require scaling both mass and count density.
+No near-extremal profile statement or normalized edge control is
+proved here. -/
 theorem tail_priced_of_larger_mass_le {H α s δ : ℝ} (hH : 0 < H)
     (hs : 0 < s) (hαs : α < s) (T : Finset ℕ)
     (hT : ∀ d ∈ T, (d : ℝ) ≤ α * H)

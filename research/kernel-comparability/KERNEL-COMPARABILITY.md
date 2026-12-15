@@ -138,75 +138,121 @@ with a uniform bounded-density kernel:
 **Sufficiency with residual explicit** (`missingMass_alpha_split`):
 for `T < H ≤ H'`, density `≤ M/H'`,
 `mass_K(H') ≤ M²[(H/(H-T))·mass_box,H(missing < T) + mass_box,H'(missing ≥ T)]`.
-So ML transfer across `α` holds iff the edge+tail term
+This gives a sufficient ML transfer across `α` if the edge+tail term
 `N^{1/4}·mass_box,αH(missing lags ≥ T)` is `o(1)` for some
-`T = (1-ε)H` (then constant `1/ε`), i.e. exactly a HIDE-type
-edge/tail missing-mass estimate on `𝒫`. That estimate, the
+`T = (1-ε)H` (then constant `1/ε`). This is a HIDE-type
+edge/tail missing-mass estimate on `𝒫`; necessity for every
+possible transfer is not claimed. That estimate, the
 per-parent lower-profile check (§4), and `δ` itself remain open.
 Next flip: prove edge+tail `o(1)` on near-extremal `𝒫` from
 first-moment/`λ(σ)` data, or exhibit a near-extremal family with
 edge-concentrated missing mass (which would kill α-transfer, not
 ML itself).
 
-## 7. HIDE split (Dec 11, cook front 6): edge priced quadratically, tail exact
+## 7. Normalization repair: both edge and tail remain open on profiles
 
-**Status: edge half of the §6 HIDE residual closed; tail half exact
-and open. No `δ`, no coefficient below `2√2/3` claimed; JCO = scalar
-ML one gate, unchanged.** Lean additions in `KernelComparability.lean`
-(standard axioms, zero sorry): `card_mul_card_sub_one_le_two_sum`,
-`edge_boxMass_lower`, `edge_mass_sq_le`, `tail_hide_mass`.
+The finite edge theorem is valid. Its former normalized interpretation
+dropped one factor of the scale, so the earlier claim that edge HIDE was
+closed is withdrawn. The same correction applies to the copied
+transfer claim in ../width-tail/WIDTH-TAIL.md.
 
-The §6 residual was: ML transfer across `α ≠ 1` iff edge+tail missing
-mass `N^{1/4}·mass_{box,αH}(missing lags ≥ T)` is `o(1)` for some
-`T = (1-ε)H`. The two halves are not symmetric:
+Write the **unscaled** masses as
+u = missingMass w S and b = missingMass (boxWeight H) S, where
+every lag in S is below H and 0 ≤ w(d) ≤ C/H.
+The existing theorem edge_mass_sq_le proves
 
-- **Edge closed [Lean].** A missing set of size `L` inside the boxcar
-  window (`d < H`), however concentrated at `d ≈ H`, pays boxcar mass
-  `≥ L(L-1)/(2H²)` (`edge_boxMass_lower`): the edge distances `H - d`
-  are `L` distinct positive integers, summing to at least the
-  triangular number. Hence any kernel weight `w ≤ C/H` on edge lags
-  (for an `α`-window bounded-density parent, `C = M²/α` by §2) has
-  edge mass `μ_edge` with
+    u² ≤ 4 C² b.
 
-  ```
-  μ_edge² ≤ 4C² · (boxcar edge mass)        (`edge_mass_sq_le`)
-  ```
+For a common scale r, put μ = r u and β = r b.
+The new theorem scaled_edge_mass_sq_le proves the actual consequence
 
-  Contrapositive: `μ_edge ≥ δ` forces boxcar mass `≥ δ²/(4C²)`, a
-  uniform positive contribution. Edge mass cannot hide a fixed `δ`
-  from boxcar; at worst the transfer loses a square. The exponent is
-  sharp [proved-written]: missing lags `H-L, …, H-1` pay boxcar
-  `L(L+1)/(2H²)` against kernel mass `≈ L/(αH)`.
-- **Tail exact [Lean].** `L` missing lags in `[H, H+L)` pay boxcar
-  mass exactly `0` and uniform-kernel mass `L/(2H)`
-  (`tail_hide_mass`). No lag-weight comparison prices the tail; this
-  is the only true HIDE residual.
+    μ² ≤ 4 C² r β.
 
-Transfer form after the split [proved-written]: write
-`μ = μ_edge + μ_tail` for the `α`-kernel missing mass (scaled by
-`N^{1/4}`) and `β` for boxcar missing mass. Then
-`β ≥ μ_edge²/(4C²)`. So `μ ≥ δ` plus `μ_tail ≤ δ/2` gives
-`β ≥ δ²/(16C²)`: α-ML transfers to boxcar ML with quadratic loss,
-modulo the tail alone.
+At r = N^{1/4}, a fixed positive μ therefore forces only
+β ≥ μ²/(4 C² N^{1/4}) when C > 0.
+This lower bound tends to zero. It does not provide a uniform positive
+normalized boxcar contribution.
 
-**Residual / next flip [open, exact].** Price the tail:
-`#{missing lags in (H, αH]} = o(N^{1/2})` on near-extremal `𝒫`
-(equivalently scaled `μ_tail = o(1)`), or the weaker
-`μ_tail ≤ δ/2` under `μ ≥ δ`. Lag-weight data alone cannot do it
-(`tail_hide_mass`); a larger-scale boxcar budget `d_N^{(s)}`, `s > α`,
-only caps `μ_tail ≤ const·budget` (weight `≥ (s-α)/(s²H)` on the
-tail), so the flip needs strict budget slack at some scale `s > α`,
-a rate in the first-moment/`λ(σ)` data on `σ ∈ (1, α]`, or
-present-density of short differences in `(H, αH]` from profile
-coexistence. Exhibiting a near-extremal family with
-`Θ(N^{1/2})` missing tail lags would kill α-transfer (not ML
-itself) and is the falsifier horn.
+### Exact obstruction using the same box weights
 
-Bridge intersections: math.NT (11B75 Sidon missing differences) ×
-math.CO (distinct edge distances, triangular bound) × math.CA
-(boxcar/kernel lag weights, quadrant budget) × math.OC (adversarial
-constraint loop: edge attempt leaves tail constraint) × math.PR
-(renewal profile present-density) × 68V15 (Lean finite core).
-Code stack NT×CO×CA×OC×PR. Certificate win condition `9ab < 8`
-exact, unchanged; container not dispensed (tail pricing is exactly
-the container-free input still missing).
+For every integer m ≥ 2, take
+
+    N = m⁴, H = m³, L = m², r = m,
+    S = {H−L, ..., H−1},
+    b = Σ(d∈S) boxWeight(H,d),
+    u = Σ(d∈S) boxWeight(2H,d).
+
+These are positive lags inside the short window; 2H ≤ N.
+The theorem uniform_lagWeight_eq_boxWeight identifies the box weights
+with the actual autocorrelations of uniform window kernels, so the
+example uses the existing mathematical objects.
+
+terminal_boxMass, double_boxMass_eq, and power_scale_edge_family
+give exact formulas
+
+    b = L(L+1)/(2H²),       u = L/(4H) + b/4,
+    β = (m²+1)/(2m³),       μ = 1/4 + β/4.
+
+The quantified theorem normalized_edge_no_uniform_transfer states:
+for every ε > 0, there is an m ≥ 2 with β < ε and μ ≥ 1/4.
+This is a universal lag-weight obstruction, not an extrapolation from
+finite search. The family has no tail lags.
+
+For an exact perturbation control take m=8:
+H=512, L=64, r=8, C=1/2, and
+
+    β = 65/1024,
+    μ = 1089/4096,
+    μ² − β = 120961/16777216 > 0.
+
+Thus the formula with the scale factor deleted fails, while the
+corrected formula μ² ≤ r β holds. normalized_edge_falsifier
+checks the positive-lag domain, the weight cap, the exact two masses,
+and the strict failure in Lean.
+
+### Scope and bridge ledger
+
+**Proved:** the unscaled quadratic estimate, its correct scaled form,
+the uniform-kernel identification, the exact finite family, and the
+arbitrarily small normalized box mass with positive normalized
+long-window mass.
+
+**Refuted:** deriving a uniform positive normalized short-window mass
+from positive normalized long-window mass using these lag weights alone.
+The older edge-closure and tail-alone conclusions do not survive scaling.
+
+**Unproved on the target side:** realization or exclusion of these lag
+patterns for actual Sidon sets in the near-ceiling profile class 𝒫.
+This example does not refute profile-restricted transfer or the uniform
+Sidon target. A profile-specific edge non-concentration estimate and
+tail control are both still needed for this route.
+
+The theorem tail_hide_mass remains valid as a separate finite
+obstruction. Its weight 1/(2H) is a constant envelope, not the
+autocorrelation of a uniform probability kernel on a 2H window.
+The exact uniform-kernel obstruction above does not depend on that
+envelope example.
+
+### Acceptance and reproduction
+
+The dedicated workflow checks out the literal PR head, compiles
+KernelComparability.lean with warnings treated as errors, and audits
+every named theorem in that file for the standard axiom allowlist:
+propext, Classical.choice, Quot.sound. It also runs the exact rational
+controls normally and with Python optimization enabled.
+
+    lake exe cache get
+    lake env lean -DwarningAsError=true research/kernel-comparability/KernelComparability.lean
+    python3 research/kernel-comparability/normalization_replay.py
+    python3 -O research/kernel-comparability/normalization_replay.py
+
+The controls include the unscaled positive test, zero scale, empty and
+tail boundaries, power-family instances, and a mutation that deletes
+the normalization factor. They are computational evidence alongside
+the quantified Lean results.
+
+No new Sidon coefficient, unconditional resolution of #30, mathematical
+priority, or Palomar submission is claimed. The next mathematical flip
+is profile-specific control of edge concentration, with the exact same
+normalization. The first-missing-moment analytic bridge and inverse
+completeness remain separate open work.

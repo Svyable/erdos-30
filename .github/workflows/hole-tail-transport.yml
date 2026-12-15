@@ -1,0 +1,56 @@
+name: Hole tail transport
+on:
+  pull_request:
+    paths:
+      - 'research/hole-tail-transport/**'
+      - '.github/workflows/hole-tail-transport.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Strict core proof and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean -DwarningAsError=true research/hole-tail-transport/HoleTailTransport.lean | tee hole-tail.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('research/hole-tail-transport/HoleTailTransport.lean').read_text()
+          if re.search(r'\b(?:sorry|admit|native_decide|axiom)\b', src):
+              raise SystemExit("forbidden proof token")
+          log = Path('hole-tail.log').read_text()
+          names = """child_parent_unique children_nodup childAt_mem_children
+              protected_lag_missing row_transport rows_transport
+              protected_tail_transport translated_positive_charge_unique
+              diagonal_tail_zero charge_mass allCharges_nodup allNet_le_charges
+              charge_mem_transition located_transition_packing row_zero_exact
+              net_zero_exact complete_rows_exists actual_located_transition_packing""".split()
+          for short in names:
+              name = "HoleTailTransport." + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  axs = set()
+              else:
+                  raise SystemExit("missing audit: " + name)
+              if axs - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"{name}: unexpected axioms {axs}")
+              print(name, sorted(axs))
+          PY
+      - name: Exact replay in normal and optimized modes
+        run: |
+          python3 research/hole-tail-transport/replay.py
+          python3 -O research/hole-tail-transport/replay.py
+          python3 research/hole-tail-transport/probe_transition.py
+          python3 -O research/hole-tail-transport/probe_transition.py

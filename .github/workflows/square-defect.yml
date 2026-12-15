@@ -1,0 +1,53 @@
+name: Erdos30 square-defect gate
+on:
+  pull_request:
+    paths:
+      - 'research/square-defect/**'
+      - '.github/workflows/square-defect.yml'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Lean strict proof and axiom audit
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build Erdos30
+          lake env lean -DwarningAsError=true research/square-defect/SquareDefect.lean 2>&1 | tee square-defect.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/square-defect/SquareDefect.lean').read_text()
+          assert not re.search(r'\b(?:sorry|admit|axiom|native_decide)\b', source), "disallowed token"
+          log = Path('square-defect.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          names = (
+              'square_error_factorization',
+              'linear_error_times_root_le_square_error',
+              'linear_error_of_square_error',
+              'square_budget_to_linear',
+              'universal_square_budget_to_h'
+          )
+          for short in names:
+              name = 'Erdos30.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit("Missing #print axioms report: " + name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY

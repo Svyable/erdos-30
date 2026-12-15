@@ -15,31 +15,65 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm exact submitted head
+        env:
+          EXPECTED_PROOF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PROOF_SHA"
+          git rev-parse HEAD
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
           build: false
-      - name: Check kernel comparability file
+      - name: Exact rational controls
+        run: |
+          python3 research/kernel-comparability/normalization_replay.py
+          python3 -O research/kernel-comparability/normalization_replay.py
+      - name: Check kernel comparability and every named theorem
         run: |
           set -o pipefail
           lake exe cache get
           lake env lean -DwarningAsError=true research/kernel-comparability/KernelComparability.lean | tee kernel.log
-          if grep -q "declaration uses 'sorry'" kernel.log; then
-            echo "SORRY found"; exit 1
-          fi
           python3 - <<'PY'
           import re
           from pathlib import Path
+          source = Path('research/kernel-comparability/KernelComparability.lean').read_text()
           log = Path('kernel.log').read_text()
-          for n in ['lagWeight_le_of_density_le','lagWeight_ge_of_density_ge',
-                    'missingMass_le_of_density_le','missingMass_ge_of_density_ge',
-                    'eventually_ge_of_le_mul','not_lower_comparable_all_kernels',
-                    'not_upper_comparable_uniform','boxWeight_le_of_lt_threshold',
-                    'missingMass_alpha_split','uniform_lagWeight_edge',
-                    'not_alpha_edge_comparable','alpha_tail_not_comparable',
-                    'card_mul_card_sub_one_le_two_sum','edge_boxMass_lower',
-                    'edge_mass_sq_le','tail_hide_mass']:
+          # Remove nested block and line comments before checking proof tokens.
+          code = []
+          i = depth = 0
+          while i < len(source):
+              pair = source[i:i+2]
+              if depth:
+                  if pair == '/-':
+                      depth += 1
+                      i += 2
+                  elif pair == '-/':
+                      depth -= 1
+                      i += 2
+                  else:
+                      i += 1
+              elif pair == '/-':
+                  depth = 1
+                  i += 2
+                  code.append(' ')
+              elif pair == '--':
+                  end = source.find('\n', i)
+                  i = len(source) if end < 0 else end
+              else:
+                  code.append(source[i])
+                  i += 1
+          code = ''.join(code)
+          assert depth == 0, 'unclosed comment'
+          assert not re.search(r'\b(sorry|admit|native_decide)\b', code), 'untrusted proof token'
+          assert not re.search(r'(?m)^\s*(?:(?:private|protected)\s+)?axiom\b', code), 'new axiom'
+          names = re.findall(r'(?m)^theorem\s+(\w+)', code)
+          assert len(names) >= 27, 'missing theorem audit coverage'
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for n in names:
               m = re.search(r"'KernelComparability\." + n + r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log)
               assert m, n
-              assert set(x.strip() for x in (m.group(2) or '').split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, n
-          print('axioms OK')
+              found = {x.strip() for x in (m.group(2) or '').split(',') if x.strip()}
+              assert found <= allowed, (n, found)
+          print(f'All {len(names)} named theorems passed the transitive axiom audit')
           PY
