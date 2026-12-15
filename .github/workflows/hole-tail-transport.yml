@@ -32,7 +32,9 @@ jobs:
           names = """child_parent_unique children_nodup childAt_mem_children
               protected_lag_missing row_transport rows_transport
               protected_tail_transport translated_positive_charge_unique
-              diagonal_tail_zero""".split()
+              diagonal_tail_zero charge_mass allCharges_nodup allNet_le_charges
+              charge_mem_transition located_transition_packing row_zero_exact
+              net_zero_exact complete_rows_exists actual_located_transition_packing""".split()
           for short in names:
               name = "HoleTailTransport." + short
               m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
@@ -50,3 +52,5 @@ jobs:
         run: |
           python3 research/hole-tail-transport/replay.py
           python3 -O research/hole-tail-transport/replay.py
+          python3 research/hole-tail-transport/probe_transition.py
+          python3 -O research/hole-tail-transport/probe_transition.py
