@@ -1,0 +1,50 @@
+name: Sidon mixed sum-lag cut
+on:
+  pull_request:
+    paths:
+      - 'research/sidon-mixed-cut/**'
+      - '.github/workflows/sidon-mixed-cut.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check exact head and actual corrected parent
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object research/sidon-mechanism/Mechanism.lean)" = e969614a625e9aeb1be5a28d3a243bf95d363525
+          lake exe cache get
+          lake build Erdos30
+          build_dir=$(mktemp -d)
+          export LEAN_PATH="$build_dir:$(lake env printenv LEAN_PATH)"
+          lean -DwarningAsError=true -o "$build_dir/Mechanism.olean" research/sidon-mechanism/Mechanism.lean
+          lean -DwarningAsError=true research/sidon-mixed-cut/MixedCut.lean 2>&1 | tee mixed.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('mixed.log').read_text()
+          expected={'mixed_charge_bound','middle_sum_inj','sum_not_doubled','anchorMultiplicity_le_sumCap','middle_sum_mem_neighborhood','middleCount_le_mixedBudget','empty_cut_eq_sharp','strict_actual_control','progression_falsifier'}
+          rows=re.findall(r"'SidonMechanism\.MixedCut\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          if len(rows)!=len(expected) or {n for n,_ in rows}!=expected:
+              raise SystemExit('missing named audits')
+          if any(set(filter(None,a.split(', ')))-{'propext','Classical.choice','Quot.sound'} for _,a in rows):
+              raise SystemExit('nonstandard axioms')
+          if re.search(r'\b(?:sorry|admit|native_decide|axiom|unsafe)\b',Path('research/sidon-mixed-cut/MixedCut.lean').read_text()):
+              raise SystemExit('forbidden proof token')
+          PY
+      - name: Independent integer replay
+        run: node research/sidon-mixed-cut/replay.mjs
