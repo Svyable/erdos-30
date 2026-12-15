@@ -1,5 +1,7 @@
 # Erdős #30 — actual-hole one-sided tail transport
 
+**Follow-up:** the aggregate packing and a stronger located-transition budget are now formalized in the same Lean module. See [LOCATED-TRANSITION.md](LOCATED-TRANSITION.md). The original report below records the first landing.
+
 Status: PURE finite geometry (Lean); global summed corollary written and tested;
 no uniform coefficient gap, asymptotic improvement, or resolution claimed.
 The canonical strong integer Sidon predicate includes diagonal pair sums.
