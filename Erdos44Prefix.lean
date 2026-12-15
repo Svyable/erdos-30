@@ -26,12 +26,13 @@ def posDiffs (A : Finset ℕ) : Finset ℕ :=
 
 theorem posDiffs_mem {A : Finset ℕ} {d : ℕ} :
     d ∈ posDiffs A ↔ ∃ a ∈ A, ∃ b ∈ A, a < b ∧ b-a = d := by
-  simp only [posDiffs, Finset.mem_image, Finset.mem_filter, Finset.mem_product]
+  simp only [posDiffs, Finset.mem_image, Finset.mem_filter]
   constructor
-  · rintro ⟨⟨a,b⟩,⟨⟨ha,hb⟩,hab⟩,he⟩
+  · rintro ⟨⟨a,b⟩,⟨hp,hab⟩,he⟩
+    obtain ⟨ha,hb⟩ := Finset.mem_product.mp hp
     exact ⟨a,ha,b,hb,hab,he⟩
   · rintro ⟨a,ha,b,hb,hab,he⟩
-    exact ⟨(a,b),⟨⟨ha,hb⟩,hab⟩,he⟩
+    exact ⟨(a,b),⟨Finset.mem_product.mpr ⟨ha,hb⟩,hab⟩,he⟩
 
 theorem posDiffs_positive {A : Finset ℕ} {d : ℕ} (hd : d ∈ posDiffs A) :
     0 < d := by
@@ -107,11 +108,12 @@ theorem mixed_unique {A B : Finset ℕ}
     · omega
 
 def shift (s : ℕ) (B : Finset ℕ) : Finset ℕ :=
-  B.map ⟨fun b => s+b, fun a b h => by omega⟩
+  B.map ⟨fun b => s+b, fun _ _ h => Nat.add_left_cancel h⟩
 
 theorem shift_mem {s x : ℕ} {B : Finset ℕ} :
     x ∈ shift s B ↔ ∃ b ∈ B, s+b=x := by
-  simp [shift]
+  unfold shift
+  exact Finset.mem_map
 
 theorem shift_card (s : ℕ) (B : Finset ℕ) : (shift s B).card = B.card := by
   simp [shift]
