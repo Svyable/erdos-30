@@ -105,11 +105,23 @@ def lower():
             I=range(-k//2,k//2)
             check(12*sum(x*x for x in I)==k**3+2*k,"ideal square")
             check(240*sum(x**4 for x in I)==3*k**5+20*k**3-8*k,"ideal fourth")
+    for k in range(2, 128):
+        I = range(-(k//2), (k+1)//2)
+        check(12*sum(x*x for x in I) == k**3 + (-k if k%2 else 2*k), "square parity")
+        check(240*sum(x**4 for x in I) == 3*k**5 + (-10*k**3+7*k if k%2 else 20*k**3-8*k), "fourth parity")
+    for v, A in [(7,[0,1,3]), (11,[0,2,5]), (13,[0,1,3,9]), (17,[0,1,4,6])]:
+        check(len({(a-b)%v for a in A for b in A if a!=b})==len(A)*(len(A)-1),"control")
+        for i, a in enumerate(A):
+            start = A[i+1] if i+1<len(A) else A[0]+v
+            B = [b+(v if b<=a else 0)-start for b in A]
+            check(min(B)==0 and max(B)==v-(start-a),"cut diameter")
+            check(len({x+y for x in B for y in B})==len(A)*(len(A)+1)//2,"cut sums")
     check(99**2>64*151,"scalar moment contradiction")
-    check(15*10**16<=10**20 and 31*10**12<=10**16,"prefix constants")
+    scale=3*10**9
+    check(15*10**11<=1500000000000 and 31*scale*8+10*scale<=8*10**11,"prefix constants")
     check(608==3*32+2*256 and 180224==3*16384+2*65536,"test constants")
-    check(400*10**12>12*33*10**12+12*400*608,"second slack")
-    check(12000*180224*240<10**12*(240*151-12000*3-12000*20//2000),"fourth slack")
+    check(400*9999*scale>12*33*10000*scale+12*400*608*10000,"second slack")
+    check(12000*180224*240*10000<scale*((240*151-12000*3)*10000-12000*20),"fourth slack")
     print("lower Singer controls 8; bands",bands,"prefixes",prefixes,"low-count checks",lowtests,
           "ensemble identities",ensembles,"exact constants PASS")
 
