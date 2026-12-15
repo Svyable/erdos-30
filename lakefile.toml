@@ -1,6 +1,6 @@
 name = "Erdos30"
 version = "0.1.0"
-defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer", "IsEquivalentSqrt", "ChoS2", "ChoS2b", "Erdos44EmptyStart", "Erdos44AnchoredPair"]
+defaultTargets = ["Erdos30", "Challenge", "Solution", "SidonFiniteTradeoff", "Singer", "IsEquivalentSqrt", "ChoS2", "ChoS2b", "Erdos44EmptyStart", "Erdos44AnchoredPair", "Erdos44Prefix"]
 
 [leanOptions]
 autoImplicit = false
@@ -57,3 +57,7 @@ roots = ["Erdos44EmptyStart"]
 [[lean_lib]]
 name = "Erdos44AnchoredPair"
 roots = ["Erdos44AnchoredPair"]
+
+[[lean_lib]]
+name = "Erdos44Prefix"
+roots = ["Erdos44Prefix"]
