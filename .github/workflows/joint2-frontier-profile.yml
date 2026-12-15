@@ -1,0 +1,54 @@
+name: Joint2 frontier profile kill
+on:
+  pull_request:
+    paths:
+      - 'research/joint2-frontier-profile/**'
+      - '.github/workflows/joint2-frontier-profile.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check profile-kill file and computation
+        run: |
+          lake exe cache get
+          set -o pipefail
+          lake env lean -DwarningAsError=true research/joint2-frontier-profile/ProfileKill.lean 2>&1 | tee joint2-frontier-profile.log
+          python3 research/joint2-frontier-profile/check.py
+          python3 -O research/joint2-frontier-profile/check.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('research/joint2-frontier-profile/ProfileKill.lean').read_text()
+          if re.search(r'\b(?:sorry|admit|native_decide)\b', source):
+              raise SystemExit('forbidden tactic in source')
+          log = Path('joint2-frontier-profile.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for short in ('sidon_witness',
+                        'sum_frontier_le_sumset_inter_of_separated',
+                        'two_mul_card_sumset_inter_le_repCount_add_card',
+                        'repCount_eq_sum_filter',
+                        'frontier_kill_of_rep_budget',
+                        'frontier_ratio_le_three_quarters',
+                        'flip_requires_rep_failure'):
+              name = 'Joint2FrontierProfile.' + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing axiom report: ' + name)
+              if not actual <= allowed:
+                  raise SystemExit((name, actual))
+              print(name, sorted(actual))
+          PY
