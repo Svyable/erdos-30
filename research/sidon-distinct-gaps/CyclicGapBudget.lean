@@ -62,7 +62,7 @@ private theorem lower_sum_of_positive (D : Finset ℕ)
 
 /-- Sharp complementary-sum budget for a finite set of distinct positive gaps. -/
 theorem distinct_gap_budget (D : Finset ℕ) (M : ℕ)
-    (hpos : ∀ d ∈ D, 1 ≤ d) (hle : ∀ d ∈ D, d ≤ M) :
+    (_hpos : ∀ d ∈ D, 1 ≤ d) (hle : ∀ d ∈ D, d ≤ M) :
     2 * (∑ d ∈ D, d) + D.card * (D.card + 1) ≤
       2 * D.card * (M + 1) := by
   let F : Finset ℕ := D.image (fun d => M + 1 - d)
