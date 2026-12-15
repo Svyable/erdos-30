@@ -598,4 +598,838 @@ theorem actual_located_transition_packing {As B : List Int}
 #print axioms HoleTailTransport.complete_rows_exists
 #print axioms HoleTailTransport.actual_located_transition_packing
 
+
+/-! ## Double-spend obstruction for fixed missing shifts -/
+
+structure ShiftRow where
+  a : Int
+  b : Int
+  c : Int
+  e : Int
+
+structure ShiftValid (A : Int → Prop) (t : Int) (r : ShiftRow) : Prop where
+  ha : A r.a
+  hb : A r.b
+  hc : A r.c
+  he : A r.e
+  gap : t < r.a - r.b
+  ordered : r.c ≤ r.e
+  sum_eq : r.a + r.b + t = r.c + r.e
+
+def MissingShift (A : Int → Prop) (t : Int) : Prop :=
+  ∀ u v, A u → A v → u - v ≠ t
+
+def pairPerm (u v a b : Int) : Prop :=
+  (u = a ∧ v = b) ∨ (u = b ∧ v = a)
+
+theorem pairPerm_marks {A : Int → Prop} {u v a b : Int}
+    (h : pairPerm u v a b) (ha : A a) (hb : A b) : A u ∧ A v := by
+  rcases h with h | h
+  · exact ⟨h.1 ▸ ha, h.2 ▸ hb⟩
+  · exact ⟨h.1 ▸ hb, h.2 ▸ ha⟩
+
+theorem sorted_pairPerm_unique {u v a b c e : Int}
+    (hab : a ≤ b) (hce : c ≤ e)
+    (h1 : pairPerm u v a b) (h2 : pairPerm u v c e) :
+    a = c ∧ b = e := by
+  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega
+
+theorem difference_owner_nonzero {A : Int → Prop} (hs : IsSidonSum A)
+    {u v p q : Int} (hu : A u) (hv : A v) (hp : A p) (hq : A q)
+    (hn : u - v ≠ 0) (he : u - v = p - q) : u = p ∧ v = q := by
+  rcases hs u q p v hu hq hp hv (by omega) with h | h
+  · exact ⟨h.1,h.2.symm⟩
+  · omega
+
+def crossSlots (r : ShiftRow) : List Int :=
+  if r.c = r.e then [r.c-r.b]
+  else if r.b < r.c then [r.c-r.b,r.e-r.b]
+  else [r.e-r.b,r.e-r.a]
+
+def crossView (r : ShiftRow) (u v w z : Int) : Prop :=
+  pairPerm u w r.c r.e ∧ pairPerm v z r.b r.a
+
+theorem slot_view {A : Int → Prop} {t : Int} {r : ShiftRow}
+    (ht : 0 < t) (hr : ShiftValid A t r) {k : Int} (hk : k ∈ crossSlots r) :
+    0 < k ∧ ∃ u v w z, crossView r u v w z ∧ k = u-v ∧ t-k = w-z := by
+  have hgap := hr.gap
+  have horder := hr.ordered
+  have hsum := hr.sum_eq
+  have hc : k = r.c-r.b ∨ k = r.e-r.b ∨ k = r.e-r.a := by
+    unfold crossSlots at hk
+    split at hk
+    · simp at hk
+      exact Or.inl hk
+    · split at hk <;> simp at hk <;> omega
+  refine ⟨?_,?_⟩
+  · unfold crossSlots at hk
+    split at hk
+    · rename_i h
+      simp at hk
+      omega
+    · rename_i h
+      split at hk <;> simp at hk <;> omega
+  · rcases hc with hc | hc | hc
+    · exact ⟨r.c,r.b,r.e,r.a,⟨Or.inl ⟨rfl,rfl⟩,Or.inl ⟨rfl,rfl⟩⟩,hc,by omega⟩
+    · exact ⟨r.e,r.b,r.c,r.a,⟨Or.inr ⟨rfl,rfl⟩,Or.inl ⟨rfl,rfl⟩⟩,hc,by omega⟩
+    · exact ⟨r.e,r.a,r.c,r.b,⟨Or.inr ⟨rfl,rfl⟩,Or.inr ⟨rfl,rfl⟩⟩,hc,by omega⟩
+
+theorem crossSlots_nodup {A : Int → Prop} {t : Int} {r : ShiftRow}
+    (ht : 0 < t) (hr : ShiftValid A t r) : (crossSlots r).Nodup := by
+  have hgap := hr.gap
+  unfold crossSlots
+  split
+  · simp
+  · rename_i h
+    split <;> simp <;> omega
+
+/-- A slot and its complementary slot recover both ordered owners.
+This forces the entire row, even when one of the child sums is diagonal. -/
+theorem shared_cross_slot_same_row {A : Int → Prop} (hs : IsSidonSum A)
+    {t : Int} (ht : 0 < t) (hm : MissingShift A t) {r s : ShiftRow}
+    (hr : ShiftValid A t r) (hsv : ShiftValid A t s)
+    {k : Int} (hkr : k ∈ crossSlots r) (hks : k ∈ crossSlots s) : r = s := by
+  obtain ⟨hk,u,v,w,z,hview,heq,hcomp⟩ := slot_view ht hr hkr
+  obtain ⟨_,u',v',w',z',hview',heq',hcomp'⟩ := slot_view ht hsv hks
+  have hu := pairPerm_marks hview.1 hr.hc hr.he
+  have hv := pairPerm_marks hview.2 hr.hb hr.ha
+  have hu' := pairPerm_marks hview'.1 hsv.hc hsv.he
+  have hv' := pairPerm_marks hview'.2 hsv.hb hsv.ha
+  have hn : t-k ≠ 0 := by
+    intro h
+    exact hm u v hu.1 hv.1 (by omega)
+  obtain ⟨h1,h2⟩ := difference_owner_nonzero hs hu.1 hv.1 hu'.1 hv'.1 (by omega) (by omega)
+  obtain ⟨h3,h4⟩ := difference_owner_nonzero hs hu.2 hv.2 hu'.2 hv'.2 (by omega) (by omega)
+  have hpc : pairPerm u w s.c s.e := by simpa [h1,h3] using hview'.1
+  have hpb : pairPerm v z s.b s.a := by simpa [h2,h4] using hview'.2
+  obtain ⟨hc,he⟩ := sorted_pairPerm_unique hr.ordered hsv.ordered hview.1 hpc
+  obtain ⟨hb,ha⟩ := sorted_pairPerm_unique
+    (by have := hr.gap; omega) (by have := hsv.gap; omega) hview.2 hpb
+  cases r
+  cases s
+  simp_all
+
+def allCrossSlots (rs : List ShiftRow) : List Int := rs.flatMap crossSlots
+
+theorem allCrossSlots_nodup {A : Int → Prop} (hs : IsSidonSum A)
+    {t : Int} (ht : 0 < t) (hm : MissingShift A t) (rs : List ShiftRow)
+    (hn : rs.Nodup) (hv : ∀ r ∈ rs, ShiftValid A t r) :
+    (allCrossSlots rs).Nodup := by
+  induction rs with
+  | nil => simp [allCrossSlots]
+  | cons r rs ih =>
+    have hr := hv r (by simp)
+    have hnt := List.nodup_cons.mp hn
+    have hv' : ∀ s ∈ rs, ShiftValid A t s := fun s h => hv s (by simp [h])
+    change (crossSlots r ++ allCrossSlots rs).Nodup
+    refine List.nodup_append.mpr ⟨crossSlots_nodup ht hr,ih hnt.2 hv',?_⟩
+    intro k hk l hl hkl
+    subst l
+    obtain ⟨s,hsr,hks⟩ := List.mem_flatMap.mp hl
+    have he := shared_cross_slot_same_row hs ht hm hr (hv' s hsr) hk hks
+    exact hnt.1 (he ▸ hsr)
+
+def complementSlots (E : List Int) (t : Int) (W : Nat) : List Int :=
+  ((List.range (W+1)).map (fun n : Nat => (n : Int))).filter
+    (fun k => decide (0 < k) && (diffList E).contains k &&
+      (diffList E).contains (t-k))
+
+theorem complementSlots_nodup (E : List Int) (t : Int) (W : Nat) :
+    (complementSlots E t W).Nodup := by
+  apply List.filter_sublist.nodup
+  exact List.Pairwise.map (fun n : Nat => (n : Int))
+    (fun a b h he => h (by omega : a = b)) List.nodup_range
+
+theorem slot_mem_complement {E : List Int} {t : Int} {W : Nat} {r : ShiftRow}
+    (ht : 0 < t) (hr : ShiftValid (fun a => a ∈ E) t r)
+    (hw : ∀ u ∈ E, ∀ v ∈ E, u-v ≤ (W : Int))
+    {k : Int} (hk : k ∈ crossSlots r) : k ∈ complementSlots E t W := by
+  obtain ⟨hpos,u,v,w,z,hview,heq,hcomp⟩ := slot_view ht hr hk
+  have hu := pairPerm_marks hview.1 hr.hc hr.he
+  have hv := pairPerm_marks hview.2 hr.hb hr.ha
+  have hle := hw u hu.1 v hv.1
+  have hmem : k ∈ diffList E :=
+    List.mem_flatMap.mpr ⟨u,hu.1,List.mem_map.mpr ⟨v,hv.1,heq.symm⟩⟩
+  have hc : t-k ∈ diffList E :=
+    List.mem_flatMap.mpr ⟨w,hu.2,List.mem_map.mpr ⟨z,hv.2,hcomp.symm⟩⟩
+  have hn : k.toNat ∈ List.range (W+1) := List.mem_range.mpr (by omega)
+  have hR : k ∈ (List.range (W+1)).map (fun n : Nat => (n : Int)) :=
+    List.mem_map.mpr ⟨k.toNat,hn,Int.toNat_of_nonneg (by omega)⟩
+  exact List.mem_filter.mpr ⟨hR,by simp [hpos,hmem,hc]⟩
+
+def slotDemand (r : ShiftRow) : Int := if r.c = r.e then 1 else 2
+
+def diagonalBonus (r : ShiftRow) : Int := if r.c = r.e then r.c-r.b else 0
+
+theorem row_slot_count (r : ShiftRow) :
+    mass (fun _ => 1) (crossSlots r) = slotDemand r := by
+  unfold crossSlots slotDemand
+  split
+  · simp [mass]
+  · split <;> simp [mass]
+
+theorem row_slot_weight {A : Int → Prop} {t : Int} (ht : 0 < t)
+    {r : ShiftRow} (hr : ShiftValid A t r) :
+    r.a-r.b+t ≤ mass id (crossSlots r) + diagonalBonus r := by
+  have he := hr.sum_eq
+  have hg := hr.gap
+  unfold crossSlots diagonalBonus
+  split
+  · rename_i h
+    simp [mass,h]
+    omega
+  · rename_i h
+    split <;> simp [mass] <;> omega
+
+theorem cross_count_sum (rs : List ShiftRow) :
+    (rs.map slotDemand).sum = mass (fun _ => 1) (allCrossSlots rs) := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    change slotDemand r + (rs.map slotDemand).sum =
+      mass (fun _ => 1) (crossSlots r ++ allCrossSlots rs)
+    rw [mass_append,row_slot_count,ih]
+
+theorem cross_weight_sum {A : Int → Prop} {t : Int} (ht : 0 < t)
+    (rs : List ShiftRow) (hv : ∀ r ∈ rs, ShiftValid A t r) :
+    (rs.map (fun r => r.a-r.b+t)).sum ≤
+      mass id (allCrossSlots rs) + (rs.map diagonalBonus).sum := by
+  induction rs with
+  | nil => simp [mass,allCrossSlots]
+  | cons r rs ih =>
+    have h1 := row_slot_weight ht (hv r (by simp))
+    have h2 := ih (fun s hs => hv s (by simp [hs]))
+    change r.a-r.b+t + (rs.map (fun r => r.a-r.b+t)).sum ≤
+      mass id (crossSlots r ++ allCrossSlots rs) +
+        (diagonalBonus r + (rs.map diagonalBonus).sum)
+    rw [mass_append]
+    omega
+
+/-- Actual complementary owner inventory pays for two positive slots per
+non-diagonal row and one per diagonal row, without inter-row reuse. -/
+theorem complement_count_packing {A E : List Int} {t : Int} {W : Nat}
+    (hs : IsSidonSum (fun a => a ∈ A)) (ht : 0 < t)
+    (hm : MissingShift (fun a => a ∈ A) t)
+    (hE : ∀ a ∈ E, a ∈ A)
+    (hw : ∀ u ∈ E, ∀ v ∈ E, u-v ≤ (W : Int))
+    (rs : List ShiftRow) (hn : rs.Nodup)
+    (hv : ∀ r ∈ rs, ShiftValid (fun a => a ∈ E) t r) :
+    (rs.map slotDemand).sum ≤ mass (fun _ => 1) (complementSlots E t W) := by
+  have hvA : ∀ r ∈ rs, ShiftValid (fun a => a ∈ A) t r := by
+    intro r hr
+    obtain ⟨ha,hb,hc,he,hg,ho,hsum⟩ := hv r hr
+    exact ⟨hE _ ha,hE _ hb,hE _ hc,hE _ he,hg,ho,hsum⟩
+  have hnd := allCrossSlots_nodup hs ht hm rs hn hvA
+  rw [cross_count_sum]
+  apply mass_subset_le _ hnd (complementSlots_nodup E t W) _ (fun _ => by decide)
+  intro k hk
+  obtain ⟨r,hr,hkr⟩ := List.mem_flatMap.mp hk
+  exact slot_mem_complement ht (hv r hr) hw hkr
+
+theorem complement_weight_packing {A E : List Int} {t : Int} {W : Nat}
+    (hs : IsSidonSum (fun a => a ∈ A)) (ht : 0 < t)
+    (hm : MissingShift (fun a => a ∈ A) t)
+    (hE : ∀ a ∈ E, a ∈ A)
+    (hw : ∀ u ∈ E, ∀ v ∈ E, u-v ≤ (W : Int))
+    (rs : List ShiftRow) (hn : rs.Nodup)
+    (hv : ∀ r ∈ rs, ShiftValid (fun a => a ∈ E) t r) :
+    (rs.map (fun r => r.a-r.b+t)).sum ≤
+      mass id (complementSlots E t W) + (rs.map diagonalBonus).sum := by
+  have hvA : ∀ r ∈ rs, ShiftValid (fun a => a ∈ A) t r := by
+    intro r hr
+    obtain ⟨ha,hb,hc,he,hg,ho,hsum⟩ := hv r hr
+    exact ⟨hE _ ha,hE _ hb,hE _ hc,hE _ he,hg,ho,hsum⟩
+  have hnd := allCrossSlots_nodup hs ht hm rs hn hvA
+  have hsub : ∀ k ∈ allCrossSlots rs, k ∈ complementSlots E t W := by
+    intro k hk
+    obtain ⟨r,hr,hkr⟩ := List.mem_flatMap.mp hk
+    exact slot_mem_complement ht (hv r hr) hw hkr
+  have h1 := cross_weight_sum ht rs hv
+  -- id is not nonnegative on all integers, so use its positive part on
+  -- these two positive-slot lists.
+  have h2 := mass_subset_le (fun k => max k 0) hnd
+    (complementSlots_nodup E t W) hsub (fun k => by omega)
+  have hp1 : ∀ k ∈ allCrossSlots rs, 0 ≤ k := by
+    intro k hk
+    obtain ⟨r,hr,hkr⟩ := List.mem_flatMap.mp hk
+    have hp := (slot_view ht (hv r hr) hkr).1
+    omega
+  have hp2 : ∀ k ∈ complementSlots E t W, 0 ≤ k := by
+    intro k hk
+    have h := (List.mem_filter.mp hk).2
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at h
+    omega
+  have heq : ∀ xs : List Int, (∀ k ∈ xs, 0 ≤ k) →
+      mass (fun k => max k 0) xs = mass id xs := by
+    intro xs hpos
+    induction xs with
+    | nil => rfl
+    | cons a xs ih =>
+      rw [mass_cons,mass_cons,ih (fun k hk => hpos k (by simp [hk]))]
+      have ha := hpos a (by simp)
+      simp [Int.max_def]
+      omega
+  rw [heq _ hp1,heq _ hp2] at h2
+  omega
+
+#print axioms HoleTailTransport.difference_owner_nonzero
+#print axioms HoleTailTransport.slot_view
+#print axioms HoleTailTransport.shared_cross_slot_same_row
+#print axioms HoleTailTransport.allCrossSlots_nodup
+#print axioms HoleTailTransport.slot_mem_complement
+#print axioms HoleTailTransport.row_slot_weight
+#print axioms HoleTailTransport.complement_count_packing
+#print axioms HoleTailTransport.complement_weight_packing
+
+
+/-- Diagonal rows have a unique child center: the old pair is fixed by
+its sum 2c-t and the strict order of its endpoints. -/
+theorem diagonal_child_unique {A : Int → Prop} (hs : IsSidonSum A)
+    {t : Int} (ht : 0 < t) {r s : ShiftRow}
+    (hr : ShiftValid A t r) (hsv : ShiftValid A t s)
+    (h1 : r.c = r.e) (h2 : s.c = s.e) (hc : r.c = s.c) : r = s := by
+  have hrSum := hr.sum_eq
+  have hsSum := hsv.sum_eq
+  have hg1 := hr.gap
+  have hg2 := hsv.gap
+  have he := hs r.a r.b s.a s.b hr.ha hr.hb hsv.ha hsv.hb (by omega)
+  have hab : r.a = s.a ∧ r.b = s.b := by
+    rcases he with h | h
+    · exact h
+    · omega
+  cases r
+  cases s
+  simp_all
+
+def diagonalChildren (rs : List ShiftRow) : List Int :=
+  (rs.filter (fun r => decide (r.c = r.e))).map ShiftRow.c
+
+def possibleDiagonal (E : List Int) (t : Int) : List Int :=
+  E.filter (fun c => E.any (fun a => E.any (fun b =>
+    decide (t < a-b ∧ a+b+t = 2*c))))
+
+theorem diagonalChildren_nodup {A : Int → Prop} (hs : IsSidonSum A)
+    {t : Int} (ht : 0 < t) (rs : List ShiftRow) (hn : rs.Nodup)
+    (hv : ∀ r ∈ rs, ShiftValid A t r) : (diagonalChildren rs).Nodup := by
+  induction rs with
+  | nil => simp [diagonalChildren]
+  | cons r rs ih =>
+    have hnt := List.nodup_cons.mp hn
+    have hr := hv r (by simp)
+    have hv' : ∀ s ∈ rs, ShiftValid A t s := fun s h => hv s (by simp [h])
+    have hi := ih hnt.2 hv'
+    by_cases h : r.c = r.e
+    · have heq : diagonalChildren (r::rs) = r.c :: diagonalChildren rs := by
+        simp [diagonalChildren,h]
+      rw [heq]
+      refine List.nodup_cons.mpr ⟨?_,hi⟩
+      intro hm
+      obtain ⟨s,hsr,hc⟩ := List.mem_map.mp hm
+      obtain ⟨hmem,hdiag⟩ := List.mem_filter.mp hsr
+      have hre := diagonal_child_unique hs ht hr (hv' s hmem)
+        h (of_decide_eq_true hdiag) hc.symm
+      exact hnt.1 (hre ▸ hmem)
+    · have heq : diagonalChildren (r::rs) = diagonalChildren rs := by
+        simp [diagonalChildren,h]
+      rw [heq]
+      exact hi
+
+theorem diagonal_mem_possible {E : List Int} {t : Int} {rs : List ShiftRow}
+    (hv : ∀ r ∈ rs, ShiftValid (fun a => a ∈ E) t r)
+    {c : Int} (hc : c ∈ diagonalChildren rs) : c ∈ possibleDiagonal E t := by
+  obtain ⟨r,hr,hc'⟩ := List.mem_map.mp hc
+  obtain ⟨hr',hdiag⟩ := List.mem_filter.mp hr
+  have h := hv r hr'
+  have hd : r.c = r.e := of_decide_eq_true hdiag
+  have hs := h.sum_eq
+  refine List.mem_filter.mpr ⟨hc' ▸ h.hc,?_⟩
+  exact List.any_eq_true.mpr ⟨r.a,h.ha,List.any_eq_true.mpr
+    ⟨r.b,h.hb,by exact decide_eq_true_eq.mpr ⟨h.gap,by omega⟩⟩⟩
+
+theorem row_count_diagonal_identity (rs : List ShiftRow) :
+    2*(rs.length : Int) =
+      (rs.map slotDemand).sum + mass (fun _ => 1) (diagonalChildren rs) := by
+  induction rs with
+  | nil => decide
+  | cons r rs ih =>
+    by_cases h : r.c = r.e
+    · have heq : diagonalChildren (r::rs) = r.c :: diagonalChildren rs := by
+        simp [diagonalChildren,h]
+      rw [heq,mass_cons]
+      simp [slotDemand,h] at *
+      omega
+    · have heq : diagonalChildren (r::rs) = diagonalChildren rs := by
+        simp [diagonalChildren,h]
+      rw [heq]
+      simp [slotDemand,h] at *
+      omega
+
+/-- The diagonal correction is computed from the endpoint set, not from
+the (unknown) actual protected row count. -/
+theorem complement_capacity {A E : List Int} {t : Int} {W : Nat}
+    (hs : IsSidonSum (fun a => a ∈ A)) (ht : 0 < t)
+    (hm : MissingShift (fun a => a ∈ A) t)
+    (hE : ∀ a ∈ E, a ∈ A) (hEn : E.Nodup)
+    (hw : ∀ u ∈ E, ∀ v ∈ E, u-v ≤ (W : Int))
+    (rs : List ShiftRow) (hn : rs.Nodup)
+    (hv : ∀ r ∈ rs, ShiftValid (fun a => a ∈ E) t r) :
+    2*(rs.length : Int) ≤ mass (fun _ => 1) (complementSlots E t W) +
+      mass (fun _ => 1) (possibleDiagonal E t) := by
+  have hvA : ∀ r ∈ rs, ShiftValid (fun a => a ∈ A) t r := by
+    intro r hr
+    obtain ⟨ha,hb,hc,he,hg,ho,hsum⟩ := hv r hr
+    exact ⟨hE _ ha,hE _ hb,hE _ hc,hE _ he,hg,ho,hsum⟩
+  have h1 := complement_count_packing hs ht hm hE hw rs hn hv
+  have h2 := mass_subset_le (fun _ => 1) (diagonalChildren_nodup hs ht rs hn hvA)
+    (show (possibleDiagonal E t).Nodup from List.filter_sublist.nodup hEn)
+    (fun c hc => diagonal_mem_possible hv hc) (fun _ => by decide)
+  have h3 := row_count_diagonal_identity rs
+  omega
+
+def endpointList (A : List Int) (M : Int) (W : Nat) : List Int :=
+  A.filter (fun a => decide (M-2*(W : Int) ≤ a))
+
+theorem endpointList_mem {A : List Int} {M a : Int} {W : Nat} :
+    a ∈ endpointList A M W ↔ a ∈ A ∧ M-2*(W : Int) ≤ a := by
+  simp [endpointList]
+
+/-- Every positive protected charge from the previous construction has
+all four witnesses inside the actual terminal interval of width 2W. -/
+theorem protected_charge_lifts {As B : List Int} {t L M : Int} {W : Nat}
+    (ht : 0 < t) (htW : t ≤ (W : Int)) (hL : 0 ≤ L)
+    (hB : ∀ b ∈ B, b ∈ As) (hmax : ∀ a ∈ As, a ≤ M)
+    (hedge : ∀ b ∈ B, M-(W : Int) ≤ b+t)
+    (rows : Int → List Row)
+    (hv : ∀ b ∈ B, ∀ r ∈ rows b, ValidRow (fun a => a ∈ As) (b+t) r)
+    {d : Int} (hd : d ∈ allCharges B t L rows) :
+    ∃ r : ShiftRow, ShiftValid (fun a => a ∈ endpointList As M W) t r ∧
+      r.a-r.b-t = d := by
+  obtain ⟨b,hb,hbd⟩ := List.mem_flatMap.mp hd
+  obtain ⟨a,ha,hal,hda⟩ := charge_witness hbd
+  obtain ⟨r,hr,hpa⟩ := List.mem_map.mp (List.mem_filter.mp ha).1
+  have hvr := hv b hb r hr
+  have haa := protected_mem_mark (hv b hb) ha
+  have hbb := hB b hb
+  have hbound := hedge b hb
+  have hcl := hvr.2.1
+  have her := hvr.2.2.1
+  have hsum := hvr.2.2.2
+  have hmaxc := hmax r.left hcl
+  have hmaxe := hmax r.right her
+  have haE : a ∈ endpointList As M W := endpointList_mem.mpr ⟨haa,by omega⟩
+  have hbE : b ∈ endpointList As M W := endpointList_mem.mpr ⟨hbb,by omega⟩
+  have hcE : r.left ∈ endpointList As M W := endpointList_mem.mpr ⟨hcl,by omega⟩
+  have heE : r.right ∈ endpointList As M W := endpointList_mem.mpr ⟨her,by omega⟩
+  by_cases horder : r.left ≤ r.right
+  · refine ⟨⟨a,b,r.left,r.right⟩,⟨haE,hbE,hcE,heE,?_,horder,?_⟩,?_⟩
+    · change t < a-b
+      omega
+    · change a+b+t = r.left+r.right
+      omega
+    · change a-b-t = d
+      omega
+  · refine ⟨⟨a,b,r.right,r.left⟩,⟨haE,hbE,heE,hcE,?_,?_,?_⟩,?_⟩
+    · change t < a-b
+      omega
+    · change r.right ≤ r.left
+      omega
+    · change a+b+t = r.right+r.left
+      omega
+    · change a-b-t = d
+      omega
+
+theorem lift_charge_list (t : Int) (Q : ShiftRow → Prop) (ds : List Int)
+    (h : ∀ d ∈ ds, ∃ r, Q r ∧ r.a-r.b-t = d) :
+    ∃ rs : List ShiftRow, rs.map (fun r => r.a-r.b-t) = ds ∧
+      ∀ r ∈ rs, Q r := by
+  induction ds with
+  | nil => exact ⟨[],rfl,by simp⟩
+  | cons d ds ih =>
+    obtain ⟨r,hr,he⟩ := h d (by simp)
+    obtain ⟨rs,hmap,hv⟩ := ih (fun e he => h e (by simp [he]))
+    refine ⟨r::rs,by simp [he,hmap],?_⟩
+    intro s hs
+    rcases List.mem_cons.mp hs with hh | hh
+    · exact hh.symm ▸ hr
+    · exact hv s hh
+
+/-- Actual protected charges of PR #75 must satisfy a second capacity:
+the positive complementary difference inventory of the terminal marks.
+No assumed lower supply or list of witnesses occurs in the statement. -/
+theorem protected_charge_complement_capacity {As B : List Int}
+    (hs : IsSidonSum (fun a => a ∈ As)) (hAs : As.Nodup)
+    {t L M : Int} {W : Nat} (ht : 0 < t) (htW : t ≤ (W : Int)) (hL : 0 ≤ L)
+    (hm : t ∉ diffList As) (hBn : B.Nodup) (hB : ∀ b ∈ B, b ∈ As)
+    (hmax : ∀ a ∈ As, a ≤ M) (hedge : ∀ b ∈ B, M-(W : Int) ≤ b+t) :
+    2*((allCharges B t L (fun b => actualRows As hAs (b+t))).length : Int) ≤
+      mass (fun _ => 1) (complementSlots (endpointList As M W) t (2*W)) +
+      mass (fun _ => 1) (possibleDiagonal (endpointList As M W) t) := by
+  let rows := fun b => actualRows As hAs (b+t)
+  let E := endpointList As M W
+  have hv : ∀ b ∈ B, ∀ r ∈ rows b, ValidRow (fun a => a ∈ As) (b+t) r :=
+    fun b _ => (actualRows_spec As hAs (b+t)).2.1
+  have hp : ∀ b ∈ B, (parents (rows b)).Nodup :=
+    fun b _ => (actualRows_spec As hAs (b+t)).1
+  have hn := allCharges_nodup hs ht hL B rows hBn hB hv hp
+  obtain ⟨rs,hmap,hvalid⟩ := lift_charge_list t
+    (ShiftValid (fun a => a ∈ E) t) (allCharges B t L rows)
+    (fun d hd => protected_charge_lifts ht htW hL hB hmax hedge rows hv hd)
+  have hndmap : (rs.map (fun r => r.a-r.b-t)).Nodup := by
+    rw [hmap]
+    exact hn
+  have hnd : rs.Nodup := by
+    apply List.Pairwise.imp _ (List.pairwise_map.mp hndmap)
+    intro u v hne he
+    exact hne (congrArg (fun r : ShiftRow => r.a-r.b-t) he)
+  have hm' : MissingShift (fun a => a ∈ As) t := by
+    intro u v hu hv' he
+    exact hm (List.mem_flatMap.mpr ⟨u,hu,List.mem_map.mpr ⟨v,hv',he⟩⟩)
+  have hE : ∀ a ∈ E, a ∈ As := fun a ha => (endpointList_mem.mp ha).1
+  have hEn : E.Nodup := List.filter_sublist.nodup hAs
+  have hw : ∀ u ∈ E, ∀ v ∈ E, u-v ≤ ((2*W : Nat) : Int) := by
+    intro u hu v hv'
+    have h1 := hmax u (hE u hu)
+    have h2 := (endpointList_mem.mp hv').2
+    omega
+  have hcap := complement_capacity hs ht hm' hE hEn hw rs hnd hvalid
+  have hlength := congrArg List.length hmap
+  rw [List.length_map] at hlength
+  change 2*((allCharges B t L rows).length : Int) ≤
+    mass (fun _ => 1) (complementSlots E t (2*W)) +
+    mass (fun _ => 1) (possibleDiagonal E t)
+  rw [← hlength]
+  exact hcap
+
+#print axioms HoleTailTransport.diagonal_child_unique
+#print axioms HoleTailTransport.complement_capacity
+#print axioms HoleTailTransport.protected_charge_lifts
+#print axioms HoleTailTransport.protected_charge_complement_capacity
+
+
+/-! ## Endpoint supply is anti-monotone under interior extensions -/
+
+def ProtectedAt (A : Int → Prop) (x a : Int) : Prop :=
+  parentAt A x a ∧ ¬ childAt A x a
+
+def terminalPred (A : Int → Prop) (M W : Int) : Int → Prop :=
+  fun a => A a ∧ M-2*W ≤ a
+
+theorem parent_localization {A : Int → Prop} {M W x a : Int}
+    (hmax : ∀ z, A z → z ≤ M) (_hW : 0 ≤ W)
+    (hx : M-W ≤ x) (ha : x < a) :
+    parentAt A x a ↔ parentAt (terminalPred A M W) x a := by
+  constructor
+  · rintro ⟨haa,c,e,hc,he,hsum⟩
+    have h1 := hmax c hc
+    have h2 := hmax e he
+    exact ⟨⟨haa,by omega⟩,c,e,⟨hc,by omega⟩,⟨he,by omega⟩,hsum⟩
+  · rintro ⟨haa,c,e,hc,he,hsum⟩
+    exact ⟨haa.1,c,e,hc.1,he.1,hsum⟩
+
+theorem protected_localization {A : Int → Prop} {M W x a : Int}
+    (hmax : ∀ z, A z → z ≤ M) (hW : 0 ≤ W)
+    (hx : M-W ≤ x) (ha : x < a) :
+    ProtectedAt A x a ↔
+      parentAt (terminalPred A M W) x a ∧ MissingShift A (a-x) := by
+  constructor
+  · rintro ⟨hp,hchild⟩
+    refine ⟨(parent_localization hmax hW hx ha).mp hp,?_⟩
+    intro u v hu hv he
+    exact hchild ⟨hp.1,u,v,hu,hv,by omega⟩
+  · rintro ⟨hp,hm⟩
+    refine ⟨(parent_localization hmax hW hx ha).mpr hp,?_⟩
+    rintro ⟨_,u,v,hu,hv,he⟩
+    exact hm u v hu hv (by omega)
+
+/-- Once the terminal interval is fixed, adding marks strictly below it
+can only remove positive protected parents; the sum witnesses are local. -/
+theorem protected_antitone_same_terminal {A A' : Int → Prop} {M W x a : Int}
+    (hsub : ∀ z, A z → A' z)
+    (hmax : ∀ z, A z → z ≤ M) (hmax' : ∀ z, A' z → z ≤ M)
+    (hterm : ∀ z, M-2*W ≤ z → (A' z ↔ A z))
+    (hW : 0 ≤ W) (hx : M-W ≤ x) (ha : x < a)
+    (hp : ProtectedAt A' x a) : ProtectedAt A x a := by
+  obtain ⟨hp',hm⟩ := (protected_localization hmax' hW hx ha).mp hp
+  apply (protected_localization hmax hW hx ha).mpr
+  refine ⟨?_,?_⟩
+  · obtain ⟨haa,c,e,hc,he,hce⟩ := hp'
+    exact ⟨⟨(hterm a haa.2).mp haa.1,haa.2⟩,c,e,
+      ⟨(hterm c hc.2).mp hc.1,hc.2⟩,⟨(hterm e he.2).mp he.1,he.2⟩,hce⟩
+  · intro u v hu hv
+    exact hm u v (hsub _ hu) (hsub _ hv)
+
+def UniquePositiveOwners (A : Int → Prop) : Prop :=
+  ∀ a b c e, A a → A b → A c → A e →
+    b < a → a-b = c-e → a = c ∧ b = e
+
+theorem sidon_iff_positive_owners (A : Int → Prop) :
+    IsSidonSum A ↔ UniquePositiveOwners A := by
+  constructor
+  · intro hs a b c e ha hb hc he hab hgap
+    exact difference_owner_nonzero hs ha hb hc he (by omega) hgap
+  · intro hs a b c e ha hb hc he hsum
+    by_cases h1 : a = c
+    · exact Or.inl ⟨h1,by omega⟩
+    · by_cases h2 : c < a
+      · obtain ⟨h3,h4⟩ := hs a c e b ha hc he hb h2 (by omega)
+        exact Or.inr ⟨h3,h4.symm⟩
+      · obtain ⟨h3,h4⟩ := hs c a b e hc ha hb he (by omega) (by omega)
+        exact Or.inr ⟨h4,h3.symm⟩
+
+def addRemotePair (A : Int → Prop) (p d : Int) : Int → Prop :=
+  fun a => A a ∨ a = p ∨ a = p+d
+
+theorem remote_positive_pair_cases {A : Int → Prop} {lo p d u v : Int}
+    (hlow : ∀ z, A z → lo ≤ z) (hd : 0 < d) (hsep : p+d < lo)
+    (hu : addRemotePair A p d u) (hv : addRemotePair A p d v) (h : v < u) :
+    (A u ∧ A v) ∨ (u = p+d ∧ v = p) ∨
+      (A u ∧ (v = p ∨ v = p+d)) := by
+  rcases hu with hu | hu | hu <;> rcases hv with hv | hv | hv
+  · exact Or.inl ⟨hu,hv⟩
+  · exact Or.inr (Or.inr ⟨hu,Or.inl hv⟩)
+  · exact Or.inr (Or.inr ⟨hu,Or.inr hv⟩)
+  · have := hlow v hv
+    omega
+  · omega
+  · omega
+  · have := hlow v hv
+    omega
+  · exact Or.inr (Or.inl ⟨hu,hv⟩)
+  · omega
+
+theorem remote_pair_sidon {A : Int → Prop} {lo hi p d : Int}
+    (hs : IsSidonSum A) (hlo : ∀ z, A z → lo ≤ z)
+    (hhi : ∀ z, A z → z ≤ hi) (hd : 0 < d) (hm : MissingShift A d)
+    (hsep : p+d < lo)
+    (hspan : hi-lo < lo-(p+d)) (hlarge : d < lo-(p+d)) :
+    IsSidonSum (addRemotePair A p d) := by
+  apply (sidon_iff_positive_owners _).mpr
+  intro a b c e ha hb hc he hpos hdiff
+  have hpos' : e < c := by omega
+  rcases remote_positive_pair_cases hlo hd hsep ha hb hpos with h1 | h1 | h1 <;>
+    rcases remote_positive_pair_cases hlo hd hsep hc he hpos' with h2 | h2 | h2
+  · exact difference_owner_nonzero hs h1.1 h1.2 h2.1 h2.2 (by omega) hdiff
+  · exact False.elim (hm a b h1.1 h1.2 (by omega))
+  · have ha' := hhi a h1.1
+    have hb' := hlo b h1.2
+    have hc' := hlo c h2.1
+    rcases h2.2 with h | h <;> omega
+  · exact False.elim (hm c e h2.1 h2.2 (by omega))
+  · omega
+  · have hc' := hlo c h2.1
+    rcases h2.2 with h | h <;> omega
+  · have ha' := hlo a h1.1
+    have hc' := hhi c h2.1
+    have he' := hlo e h2.2
+    rcases h1.2 with h | h <;> omega
+  · have ha' := hlo a h1.1
+    rcases h1.2 with h | h <;> omega
+  · rcases h1.2 with h1' | h1' <;> rcases h2.2 with h2' | h2'
+    · omega
+    · exact False.elim (hm c a h2.1 h1.1 (by omega))
+    · exact False.elim (hm a c h1.1 h2.1 (by omega))
+    · omega
+
+theorem remote_pair_preserves_missing {A : Int → Prop} {lo p d t : Int}
+    (hlo : ∀ z, A z → lo ≤ z) (hd : 0 < d) (ht : 0 < t)
+    (hdt : d ≠ t) (hm : MissingShift A t)
+    (hsep : p+d < lo) (hfar : t < lo-(p+d)) :
+    MissingShift (addRemotePair A p d) t := by
+  intro u v hu hv he
+  have hpos : v < u := by omega
+  rcases remote_positive_pair_cases hlo hd hsep hu hv hpos with h | h | h
+  · exact hm u v h.1 h.2 he
+  · exact hdt (by omega)
+  · have hlow := hlo u h.1
+    rcases h.2 with h' | h' <;> omega
+
+def Occupied (A : Int → Prop) (d : Int) : Prop :=
+  ∃ u v, A u ∧ A v ∧ u-v = d
+
+/-- Any finite list of positive requested lags other than t can be
+realized in a bounded Sidon extension, preserving the missing shift t
+and every mark above a prescribed cut. There is NO uniform diameter
+control; the construction can go arbitrarily far to the left. -/
+theorem fill_lags_below_cut (A : Int → Prop) (lo hi cut t : Int)
+    (hs : IsSidonSum A) (hlo : ∀ z, A z → lo ≤ z)
+    (hhi : ∀ z, A z → z ≤ hi) (ht : 0 < t) (hm : MissingShift A t)
+    (ds : List Int) (hd : ∀ d ∈ ds, 0 < d ∧ d ≠ t) :
+    ∃ A' : Int → Prop, ∃ lo' : Int,
+      IsSidonSum A' ∧ MissingShift A' t ∧
+      (∀ z, A' z → lo' ≤ z ∧ z ≤ hi) ∧
+      (∀ z, A z → A' z) ∧
+      (∀ z, cut ≤ z → (A' z ↔ A z)) ∧
+      (∀ d ∈ ds, Occupied A' d) := by
+  classical
+  induction ds generalizing A lo with
+  | nil =>
+    exact ⟨A,lo,hs,hm,fun z hz => ⟨hlo z hz,hhi z hz⟩,
+      fun _ h => h,fun _ _ => Iff.rfl,by simp⟩
+  | cons d ds ih =>
+    have hd' := hd d (by simp)
+    have hds : ∀ q ∈ ds, 0 < q ∧ q ≠ t := fun q h => hd q (by simp [h])
+    by_cases hocc : Occupied A d
+    · obtain ⟨A',lo',hs',hm',hb',hsub,hcut,hfill⟩ :=
+        ih A lo hs hlo hhi hm hds
+      refine ⟨A',lo',hs',hm',hb',hsub,hcut,?_⟩
+      intro q hq
+      rcases List.mem_cons.mp hq with hq | hq
+      · subst q
+        obtain ⟨u,v,hu,hv,he⟩ := hocc
+        exact ⟨u,v,hsub u hu,hsub v hv,he⟩
+      · exact hfill q hq
+    · have hmiss : MissingShift A d := by
+        intro u v hu hv he
+        exact hocc ⟨u,v,hu,hv,he⟩
+      let p := min cut (min lo hi) - (max (hi-lo) (max d t)) - d - 1
+      have hsep : p+d < lo := by dsimp [p]; omega
+      have hspan : hi-lo < lo-(p+d) := by dsimp [p]; omega
+      have hlarge : d < lo-(p+d) := by dsimp [p]; omega
+      have hfar : t < lo-(p+d) := by dsimp [p]; omega
+      have hbelow : p+d < cut := by dsimp [p]; omega
+      have hbelowHi : p+d < hi := by dsimp [p]; omega
+      let A₁ := addRemotePair A p d
+      have hs₁ := remote_pair_sidon hs hlo hhi hd'.1 hmiss hsep hspan hlarge
+      have hm₁ := remote_pair_preserves_missing hlo hd'.1 ht hd'.2 hm hsep hfar
+      have hlo₁ : ∀ z, A₁ z → p ≤ z := by
+        intro z hz
+        rcases hz with hz | hz | hz
+        · have := hlo z hz
+          omega
+        · omega
+        · omega
+      have hhi₁ : ∀ z, A₁ z → z ≤ hi := by
+        intro z hz
+        rcases hz with hz | hz | hz
+        · exact hhi z hz
+        · omega
+        · omega
+      obtain ⟨A',lo',hs',hm',hb',hsub,hcut,hfill⟩ :=
+        ih A₁ p hs₁ hlo₁ hhi₁ hm₁ hds
+      refine ⟨A',lo',hs',hm',hb',fun z hz => hsub z (Or.inl hz),?_,?_⟩
+      · intro z hz
+        rw [hcut z hz]
+        constructor
+        · intro hz'
+          rcases hz' with hz' | hz' | hz'
+          · exact hz'
+          · omega
+          · omega
+        · exact Or.inl
+      · intro q hq
+        rcases List.mem_cons.mp hq with hq | hq
+        · subst q
+          exact ⟨p+d,p,hsub _ (Or.inr (Or.inr rfl)),
+            hsub _ (Or.inr (Or.inl rfl)),by omega⟩
+        · exact hfill q hq
+
+/-- Fill all short lags except t. This removes every positive protected
+parent lag except t, with the terminal interval unchanged. This is an
+obstruction to endpoint-only supply, not to a fixed-diameter profile. -/
+theorem suppress_short_protection (A : Int → Prop) (lo hi cut t : Int) (W : Nat)
+    (hs : IsSidonSum A) (hlo : ∀ z, A z → lo ≤ z)
+    (hhi : ∀ z, A z → z ≤ hi) (ht : 0 < t) (hm : MissingShift A t) :
+    ∃ A' : Int → Prop, ∃ lo' : Int,
+      IsSidonSum A' ∧ MissingShift A' t ∧
+      (∀ z, A' z → lo' ≤ z ∧ z ≤ hi) ∧
+      (∀ z, A z → A' z) ∧
+      (∀ z, cut ≤ z → (A' z ↔ A z)) ∧
+      (∀ x a, ProtectedAt A' x a → 0 < a-x → a-x ≤ (W : Int) → a-x = t) := by
+  let ds := ((List.range (W+1)).map (fun n : Nat => (n : Int))).filter
+    (fun d => decide (0 < d ∧ d ≠ t))
+  have hd : ∀ d ∈ ds, 0 < d ∧ d ≠ t := by
+    intro d h
+    exact of_decide_eq_true (List.mem_filter.mp h).2
+  obtain ⟨A',lo',hs',hm',hb',hsub,hcut,hfill⟩ :=
+    fill_lags_below_cut A lo hi cut t hs hlo hhi ht hm ds hd
+  refine ⟨A',lo',hs',hm',hb',hsub,hcut,?_⟩
+  intro x a hp hpos hle
+  by_cases he : a-x = t
+  · exact he
+  exfalso
+  have hmem : a-x ∈ ds := by
+    apply List.mem_filter.mpr
+    refine ⟨List.mem_map.mpr ⟨(a-x).toNat,List.mem_range.mpr (by omega),
+      Int.toNat_of_nonneg (by omega)⟩,?_⟩
+    exact decide_eq_true_eq.mpr ⟨hpos,he⟩
+  obtain ⟨u,v,hu,hv,hgap⟩ := hfill _ hmem
+  exact hp.2 ⟨hp.1.1,u,v,hu,hv,by omega⟩
+
+#print axioms HoleTailTransport.parent_localization
+#print axioms HoleTailTransport.protected_antitone_same_terminal
+#print axioms HoleTailTransport.remote_pair_sidon
+#print axioms HoleTailTransport.remote_pair_preserves_missing
+#print axioms HoleTailTransport.fill_lags_below_cut
+#print axioms HoleTailTransport.suppress_short_protection
+
+
+/-- A fixed positive missing translation has at most one surviving
+short positive protected charge after the remote extension. -/
+theorem surviving_protected_pair_unique {A : Int → Prop} {t W : Int}
+    (hs : IsSidonSum A) (_ht : 0 < t)
+    (hsuppress : ∀ x a, ProtectedAt A x a → 0 < a-x → a-x ≤ W → a-x = t)
+    {a b c e : Int} (hb : A b) (he : A e)
+    (ha : ProtectedAt A (b+t) a) (hc : ProtectedAt A (e+t) c)
+    (hpos : 0 < a-(b+t)) (hpos' : 0 < c-(e+t))
+    (hle : a-(b+t) ≤ W) (hle' : c-(e+t) ≤ W) :
+    a = c ∧ b = e := by
+  have h1 := hsuppress (b+t) a ha hpos hle
+  have h2 := hsuppress (e+t) c hc hpos' hle'
+  exact difference_owner_nonzero hs ha.1.1 hb hc.1.1 he (by omega) (by omega)
+
+/-- If the terminal set has no pair of gap 2t, even the sole surviving
+lag t cannot contribute in the right-edge window. This constructs an
+exact zero-supply extension without preserving diameter or density. -/
+theorem endpoint_zero_supply_extension (A : Int → Prop) (lo M t : Int) (W : Nat)
+    (hs : IsSidonSum A) (hlo : ∀ z, A z → lo ≤ z)
+    (hmax : ∀ z, A z → z ≤ M) (ht : 0 < t) (_htW : t ≤ (W : Int))
+    (hm : MissingShift A t)
+    (hno2 : MissingShift (terminalPred A M (W : Int)) (2*t)) :
+    ∃ A' : Int → Prop, ∃ lo' : Int,
+      IsSidonSum A' ∧ MissingShift A' t ∧
+      (∀ z, A' z → lo' ≤ z ∧ z ≤ M) ∧
+      (∀ z, A z → A' z) ∧
+      (∀ z, M-2*(W : Int) ≤ z → (A' z ↔ A z)) ∧
+      (∀ a b, A' b → M-(W : Int) ≤ b+t → 0 < a-(b+t) →
+        ¬ ProtectedAt A' (b+t) a) := by
+  obtain ⟨A',lo',hs',hm',hbound,hsub,hcut,hsuppress⟩ :=
+    suppress_short_protection A lo M (M-2*(W : Int)) t W hs hlo hmax ht hm
+  refine ⟨A',lo',hs',hm',hbound,hsub,hcut,?_⟩
+  intro a b hb hedge hpos hp
+  have haa : A' a := hp.1.1
+  have haM := (hbound a haa).2
+  have hlag := hsuppress (b+t) a hp hpos (by omega)
+  have haE : M-2*(W : Int) ≤ a := by omega
+  have hbE : M-2*(W : Int) ≤ b := by omega
+  exact hno2 a b ⟨(hcut a haE).mp haa,haE⟩
+    ⟨(hcut b hbE).mp hb,hbE⟩ (by omega)
+
+#print axioms HoleTailTransport.surviving_protected_pair_unique
+#print axioms HoleTailTransport.endpoint_zero_supply_extension
+
+
+/-- A genuine small Sidon control, not a hypothetical profile. -/
+theorem complement_control_sidon :
+    IsSidonSum (fun z : Int => z ∈ ([0,1,7,9] : List Int)) := by
+  apply (sidon_iff_positive_owners _).mpr
+  intro a b c e ha hb hc he hpos hdiff
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha hb hc he
+  omega
+
+/-- The new capacity strictly cuts the actual located candidate count. -/
+theorem complement_control_strict :
+    (transitionLags [0,1,7,9] [0,1] 3 6).length = 3 ∧
+    (complementSlots [0,1,7,9] 3 12).length = 3 ∧
+    (possibleDiagonal [0,1,7,9] 3).length = 0 ∧
+    ShiftValid (fun z : Int => z ∈ ([0,1,7,9] : List Int)) 3 ⟨7,0,1,9⟩ := by
+  refine ⟨by decide, by decide, by decide, ?_⟩
+  exact ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+
+#print axioms HoleTailTransport.protected_localization
+#print axioms HoleTailTransport.diagonalChildren_nodup
+#print axioms HoleTailTransport.row_count_diagonal_identity
+#print axioms HoleTailTransport.sidon_iff_positive_owners
+#print axioms HoleTailTransport.complement_control_sidon
+#print axioms HoleTailTransport.complement_control_strict
+
 end HoleTailTransport
