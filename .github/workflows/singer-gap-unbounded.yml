@@ -1,0 +1,67 @@
+name: Singer gap amplification finite bridge
+
+on:
+  pull_request:
+    paths:
+      - 'research/singer-gap-unbounded/**'
+      - '.github/workflows/singer-gap-unbounded.yml'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check exact source, Lean goals, and standard axioms
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "HEAD=$(git rev-parse HEAD)"
+          lake exe cache get
+          lake build Erdos30
+          lake env lean -DwarningAsError=true research/singer-gap-unbounded/GapAmplification.lean 2>&1 | tee singer-gap-audit.log
+          lake env lean -DwarningAsError=true research/singer-gap-unbounded/FiniteBonferroni.lean 2>&1 | tee finite-bonferroni-audit.log
+          python3 research/singer-gap-unbounded/check_dilates.py
+          python3 -O research/singer-gap-unbounded/check_dilates.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for path in ('GapAmplification.lean', 'FiniteBonferroni.lean'):
+              source = Path('research/singer-gap-unbounded', path).read_text()
+              code = source.split('-/', 1)[1]
+              for forbidden in ('sorry', 'admit', 'native_decide', 'axiom'):
+                  assert not re.search(r'\b'+forbidden+r'\b', code), (path, forbidden)
+          log = Path('singer-gap-audit.log').read_text() + '\n' + Path('finite-bonferroni-audit.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          names = ('singerCutEndpoint_cast', 'singerCut_margin_factorization',
+                   'singerCut_excess_scale', 'singerCut_excess_at_least',
+                   'singerCuts_unbounded_excess', 'odd_choose_partial_nonpos',
+                   'finite_bonferroni_vacancy')
+          for suffix in names:
+              name = 'Erdos30.' + suffix
+              pattern = re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]"
+              m = re.search(pattern, log)
+              if m:
+                  actual = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise AssertionError('Missing axiom report: ' + name)
+              assert actual <= allowed, (name, actual)
+              print(name, sorted(actual))
+          PY
