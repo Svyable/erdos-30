@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 30, isEquivalent_sqrt variant: h(N) ~ √N"
+  description: >-
+    Lean 4 formalization of the isEquivalent_sqrt variant of Erdős Problem 30 as stated in google-deepmind/formal-conjectures (erdos_30.variants.isEquivalent_sqrt): h(N) ~ √N, where h(N) is the maximum size of a Sidon set in {1, …, N}. Upper bound via Lindström's h(N) ≤ √N + N^{1/4} + 1; lower bound via the Bose–Chowla Sidon construction combined with prime gaps o(x) from a vendored medium-strength prime number theorem. Classical results (Singer 1938; Bose–Chowla 1962/63; Lindström 1969), formalized — not new mathematics. This entry is the isEquivalent_sqrt variant only; the other Erdős 30 variants in the same repository are separate entries.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B75"]
+
+sources:
+  - title: "A theorem in finite projective geometry and some applications to number theory"
+    authors: ["James Singer"]
+    id: "Si38"
+    type: "article"
+    location: "Trans. Amer. Math. Soc. 43 (1938), 377–385"
+    relationship: "formalizes"
+    author_endorsement: "n/a"
+  - title: "An inequality for B₂-sequences"
+    authors: ["Bernt Lindström"]
+    id: "Li69"
+    type: "article"
+    location: "J. Combinatorial Theory 6 (1969), 211–212"
+    relationship: "formalizes"
+    author_endorsement: "n/a"
+
+related_formalizations:
+  - id: "PALOMAR-2026-11-29-000061"
+    relationship: "other"
+    note: "Registers Lindström's bound h(N) ≤ √N + N^(1/4) + 1 (among other results); that statement is not re-registered here."
+  - id: "PALOMAR-2026-12-03-000049"
+    relationship: "other"
+    note: "nyapicom's Balogh–Füredi–Roy (0.998) and O'Bryant (0.99703) upper bounds for Erdős Problem 30; different variants from this entry."
+
+status:
+  scope: "Formalized: Erdos30.erdos_30.variants.isEquivalent_sqrt only, as stated in Challenge.lean in this directory."
+  sorry_count: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
