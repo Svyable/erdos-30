@@ -43,6 +43,9 @@ jobs:
           lake env lean Erdos44Prefix.lean | tee -a axioms.txt
           lake env lean IsEquivalentSqrt.lean | tee -a axioms.txt
           lake env lean ChoS2b.lean | tee -a axioms.txt
+          lake env lean -DwarningAsError=true research/SidonThreePointCompletion.lean | tee -a axioms.txt
+          grep -q 'SidonCompletion.tripleLocal_iff' axioms.txt
+          grep -q 'SidonCompletion.exactSeparation' axioms.txt
           if grep -q "declaration uses 'sorry'" axioms.txt; then
             echo "SORRY found in audited path"; exit 1
           fi
