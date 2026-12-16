@@ -1,0 +1,60 @@
+name: Sidon cyclic distinct-gap finite bridge
+on:
+  pull_request:
+    paths:
+      - 'research/sidon-distinct-gaps/**'
+      - '.github/workflows/sidon-distinct-gaps.yml'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Exact construction and edge-case regression
+        run: |
+          set -euo pipefail
+          python3 research/sidon-distinct-gaps/replay.py
+          python3 -O research/sidon-distinct-gaps/replay.py
+      - name: Build mathlib cache and three finite bridge modules
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/sidon-distinct-gaps/CyclicGapBudget.lean | tee gap-budget.log
+          lake env lean -DwarningAsError=true research/sidon-distinct-gaps/SidonOrientedEdges.lean | tee oriented-edges.log
+          lake env lean -DwarningAsError=true research/sidon-distinct-gaps/GapToSurplus.lean | tee gap-to-surplus.log
+      - name: Check proof escapes and standard transitive axioms
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          prefix = Path('research/sidon-distinct-gaps')
+          checks = {
+            'CyclicGapBudget.lean': ('gap-budget.log', ('distinct_gap_budget', 'max_gap_two_mul_ge')),
+            'SidonOrientedEdges.lean': ('oriented-edges.log', ('oriented_difference_unique', 'oriented_edge_injective')),
+            'GapToSurplus.lean': ('gap-to-surplus.log', ('singer_gap_surplus_real', 'singer_gap_forces_excess')),
+          }
+          for source, (log_name, decls) in checks.items():
+              code = (prefix / source).read_text()
+              # Avoid scanning explanatory prose/comments for lexical matches.
+              stripped = re.sub(r'/\-.*?\-/', '', code, flags=re.S)
+              assert not re.search(r'\b(sorry|admit|native_decide|axiom)\b', stripped), source
+              log = Path(log_name).read_text()
+              for short in decls:
+                  name = 'CyclicGapBudget.' + short
+                  m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+                  if m:
+                      axioms = {a.strip() for a in m.group(1).split(',') if a.strip()}
+                  else:
+                      assert "'" + name + "' does not depend on any axioms" in log, name
+                      axioms = set()
+                  assert axioms <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, axioms)
+                  print(name, sorted(axioms))
+          PY
