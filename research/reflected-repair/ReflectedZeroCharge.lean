@@ -441,10 +441,10 @@ theorem universal_upper_sharp (k : ℕ) (hk : 0<k) :
     ∃ A I : Finset ℤ, I⊆A ∧ I.card=k ∧ Sidon (↑A : Set ℤ) ∧
       (∀ i ∈ (↑A : Set ℤ), Sidon (insert (-i) (↑A : Set ℤ))) ∧
       (∀ i ∈ (↑A : Set ℤ), -i ∉ (↑A : Set ℤ)) ∧
-      (∀ D : Finset ℤ, Sidon (repaired 0 (↑I : Set ℤ) (↑(A\D) : Set ℤ)) →
+      (∀ D : Finset ℤ, Sidon (repaired 0 (↑I : Set ℤ) (↑(A \ D) : Set ℤ)) →
         k-1+k.choose 2≤D.card) ∧
       ∃ D : Finset ℤ, D⊆A ∧ D.card=k-1+k.choose 2 ∧
-        Sidon (repaired 0 (↑I : Set ℤ) (↑(A\D) : Set ℤ)) := by
+        Sidon (repaired 0 (↑I : Set ℤ) (↑(A \ D) : Set ℤ)) := by
   classical
   let PType := {P : Finset (Fin k) // P.card=2}
   let pair : PType → Finset (Fin k) := Subtype.val
@@ -462,11 +462,13 @@ theorem universal_upper_sharp (k : ℕ) (hk : 0<k) :
     exact Finset.mem_image.mpr ⟨.inl i,Finset.mem_univ _,rfl⟩
   have hc : I.card=k := by
     rw [I,Finset.card_image_of_injective _ hv,Finset.card_univ,Fintype.card_fin]
-  have hne : I.Nonempty := Finset.card_pos.mp (hc ▸ hk)
+  have hne : I.Nonempty := Finset.card_pos.mp (hc.symm ▸ hk)
   have hAset : (↑A : Set ℤ)=Set.range f := by
     ext x
     simp [A]
-  have hA : Sidon (↑A : Set ℤ) := hAset ▸ privateEncode_sidon pair hp hinj
+  have hA : Sidon (↑A : Set ℤ) := by
+    rw [hAset]
+    exact privateEncode_sidon pair hp hinj
   have hsafe : ∀ i ∈ (↑A : Set ℤ), Sidon (insert (-i) (↑A : Set ℤ)) := by
     intro x hx
     rw [hAset] at hx ⊢
