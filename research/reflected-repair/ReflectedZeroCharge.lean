@@ -46,8 +46,9 @@ theorem weight_zero_small_relation {α ι : Type*} [Fintype α] [Fintype ι]
     have hbaseZero (i : α) : base i=0 := by
       have hle := Finset.single_le_sum (f := fun i => |base i|)
         (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
-      have h := abs_nonneg (base i)
-      omega
+      change |base i| ≤ ∑ j, |base j| at hle
+      rw [hbzero] at hle
+      exact abs_eq_zero.mp (le_antisymm hle (abs_nonneg _))
     have hrest (R : ι) (hRP : R≠P) (hRQ : R≠Q) : minus R=0 := by
       have hsub : ({P,Q,R} : Finset ι) ⊆ Finset.univ := Finset.subset_univ _
       have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub
@@ -56,9 +57,13 @@ theorem weight_zero_small_relation {α ι : Type*} [Fintype α] [Fintype ι]
       have hs : (∑ i ∈ ({P,Q,R} : Finset ι), |minus i|) =
           |minus P|+|minus Q|+|minus R| := by
         simp [hQP.symm,hRP.symm,hRQ.symm,add_assoc]
-      rw [hs,htotal] at hle
-      have h := abs_nonneg (minus R)
-      omega
+      have hle' : |minus P| + |minus Q| + |minus R| ≤ 2 := by
+        calc
+          _ = ∑ j ∈ ({P,Q,R} : Finset ι), |minus j| := hs.symm
+          _ ≤ ∑ j, |minus j| := hle
+          _ = 2 := htotal
+      have hz : |minus R| ≤ 0 := by linarith
+      exact abs_eq_zero.mp (le_antisymm hz (abs_nonneg _))
     have hPQset : pair P≠pair Q := fun he => hQP (hinj he).symm
     have hnot : ¬ pair P ⊆ pair Q := by
       intro hs
