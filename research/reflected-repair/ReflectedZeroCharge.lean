@@ -461,7 +461,8 @@ theorem universal_upper_sharp (k : ℕ) (hk : 0<k) :
     obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
     exact Finset.mem_image.mpr ⟨.inl i,Finset.mem_univ _,rfl⟩
   have hc : I.card=k := by
-    rw [I,Finset.card_image_of_injective _ hv,Finset.card_univ,Fintype.card_fin]
+    change (Finset.univ.image v).card=k
+    rw [Finset.card_image_of_injective _ hv,Finset.card_univ,Fintype.card_fin]
   have hne : I.Nonempty := Finset.card_pos.mp (hc.symm ▸ hk)
   have hAset : (↑A : Set ℤ)=Set.range f := by
     ext x
@@ -499,7 +500,8 @@ theorem universal_upper_sharp (k : ℕ) (hk : 0<k) :
     {f (.inr (.inl (pick K hK))),f (.inr (.inr (pick K hK)))} else ∅
   have haux (K : Finset ℤ) (hK : K∈I.powersetCard 2) :
       aux K={f (.inr (.inl (pick K hK))),f (.inr (.inr (pick K hK)))} := by
-    simp [aux,hK]
+    dsimp only [aux]
+    rw [dite_eq_left hK]
   have hpair : ∀ K∈I.powersetCard 2, (aux K).card=2 ∧ aux K⊆A ∧
       Disjoint I (aux K) ∧ (∑ z∈aux K,z)=2*0-(∑ z∈K,z) := by
     intro K hK
