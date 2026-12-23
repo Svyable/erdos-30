@@ -396,3 +396,35 @@ theorem privateEncode_single_safe {α ι : Type*} [Fintype α] [Fintype ι]
 end ReflectedRepair
 
 #print axioms ReflectedRepair.privateEncode_single_safe
+
+namespace ReflectedRepair
+
+/-- The private pair realizes exactly the negative of its two vertex marks. -/
+theorem privateEncode_pair_sum {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α) (P : ι)
+    (i j : α) (hij : i≠j) (he : pair P={i,j}) :
+    privateEncode pair (.inr (.inl P)) + privateEncode pair (.inr (.inr P)) =
+      -(privateEncode pair (.inl i)+privateEncode pair (.inl j)) := by
+  classical
+  have hc (x : α ⊕ ι) :
+      markCoord pair (.inr (.inl P)) x+markCoord pair (.inr (.inr P)) x+
+        markCoord pair (.inl i) x+markCoord pair (.inl j) x=0 := by
+    rcases x with x | Q
+    · by_cases hi : i=x <;> by_cases hj : j=x
+      · exact False.elim (hij (hi.trans hj.symm))
+      · simp [markCoord,he,hi,hj,eq_comm]
+      · simp [markCoord,he,hi,hj,eq_comm]
+      · simp [markCoord,he,hi,hj,eq_comm]
+    · by_cases hPQ : P=Q <;> simp [markCoord,hPQ]
+  have hz : privateEncode pair (.inr (.inl P)) + privateEncode pair (.inr (.inr P)) +
+      privateEncode pair (.inl i)+privateEncode pair (.inl j)=0 := by
+    unfold privateEncode radix
+    rw [←Finset.sum_add_distrib,←Finset.sum_add_distrib,←Finset.sum_add_distrib]
+    apply Finset.sum_eq_zero
+    intro x _
+    rw [←add_mul,←add_mul,←add_mul,hc,zero_mul]
+  linarith
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.privateEncode_pair_sum
