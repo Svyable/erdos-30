@@ -241,7 +241,7 @@ theorem privateGraph_exact_tariff {α ι : Type*} [Fintype α] [Fintype ι] [Non
       apply (privateGraph_repair_iff pair hp hinj J).mpr
       constructor
       · intro a b ha hb
-        exact (hP a).mp ha |>.trans ((hP b).mp hb).symm
+        exact ((hP a).mp ha).trans ((hP b).mp hb).symm
       · intro P
         obtain ⟨i,hi,hiC⟩ := hC P
         exact ⟨i,hi,fun h => (hV i).mp h hiC⟩
