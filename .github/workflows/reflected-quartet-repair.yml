@@ -34,10 +34,14 @@ jobs:
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRepair.olean "$target" | tee audit.log
           lake env leanchecker -v ReflectedRepair
+          target2=research/reflected-repair/ReflectedRepairGeneral.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRepairGeneral.olean "$target2" | tee -a audit.log
+          lake env leanchecker -v ReflectedRepairGeneral
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'repair_iff','quartet_exact_budget'}
+          expected={'repair_iff','quartet_exact_budget','universal_upper'}
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
@@ -48,3 +52,4 @@ jobs:
           PY
           python3 research/reflected-repair/check.py
           python3 -O research/reflected-repair/check.py
+          python3 research/reflected-repair/check_general.py
