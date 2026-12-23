@@ -24,7 +24,7 @@ theorem radix_zero {n : ℕ} (v : Fin n → ℤ)
     have h₀ : v 0=0 := by omega
     rw [h₀,zero_add] at hz
     have htail : radix (fun i : Fin n => v i.succ) = 0 := by
-      unfold radix
+      change (∑ i : Fin n, v i.succ * 5^i.val) = 0
       omega
     have hi := ih (fun i : Fin n => v i.succ) (fun i => hb i.succ) htail
     intro i
@@ -54,10 +54,10 @@ theorem radix_four_relation {n : ℕ} (a b c d : Fin n → ℤ)
   let v : Fin n → ℤ := fun i => sa*a i+sb*b i+sc*c i+sd*d i
   have hbound : ∀ i, |v i|<5 := by
     intro i
-    have h1 : |sa*a i|≤1 := by rw [abs_mul]; exact (show |sa|*|a i| ≤ 1*1 from mul_le_mul hsa (ha i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
-    have h2 : |sb*b i|≤1 := by rw [abs_mul]; exact (show |sb|*|b i| ≤ 1*1 from mul_le_mul hsb (hb i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
-    have h3 : |sc*c i|≤1 := by rw [abs_mul]; exact (show |sc|*|c i| ≤ 1*1 from mul_le_mul hsc (hc i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
-    have h4 : |sd*d i|≤1 := by rw [abs_mul]; exact (show |sd|*|d i| ≤ 1*1 from mul_le_mul hsd (hd i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
+    have h1 : |sa*a i|≤1 := by rw [abs_mul]; exact (show |sa| * |a i| ≤ 1*1 from mul_le_mul hsa (ha i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
+    have h2 : |sb*b i|≤1 := by rw [abs_mul]; exact (show |sb| * |b i| ≤ 1*1 from mul_le_mul hsb (hb i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
+    have h3 : |sc*c i|≤1 := by rw [abs_mul]; exact (show |sc| * |c i| ≤ 1*1 from mul_le_mul hsc (hc i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
+    have h4 : |sd*d i|≤1 := by rw [abs_mul]; exact (show |sd| * |d i| ≤ 1*1 from mul_le_mul hsd (hd i) (abs_nonneg _) (by norm_num)).trans (by norm_num)
     have h1' := abs_le.mp h1
     have h2' := abs_le.mp h2
     have h3' := abs_le.mp h3
@@ -90,6 +90,7 @@ theorem relation_charge {α ι : Type*} [Fintype α] [Fintype ι]
       ext i
       simp
     rw [hfilter, Finset.sum_const, nsmul_eq_mul, hpair]
+    norm_num
   have hplus : (∑ P,plus P) = ∑ P,minus P :=
     Finset.sum_congr rfl (fun P _ => haux P)
   rw [he,hplus]
