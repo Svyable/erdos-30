@@ -342,7 +342,7 @@ theorem privateEncode_no_double {α ι : Type*} [Fintype α] [Fintype ι]
     simp only [fourWeight,pointWeight,one_mul]
     split_ifs <;> norm_num
   have hw := markCoord_weight_four_le_one pair hp _ hv hn (by rw [fourWeight_sum]; norm_num) a
-  simp only [fourWeight,pointWeight,one_mul,if_pos rfl] at hw
+  simp only [fourWeight,pointWeight,one_mul] at hw
   split_ifs at hw <;> omega
 
 end ReflectedRepair
