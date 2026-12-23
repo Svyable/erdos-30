@@ -77,3 +77,6 @@ jobs:
           python3 research/reflected-repair/check.py
           python3 -O research/reflected-repair/check.py
           python3 research/reflected-repair/check_general.py
+
+          python3 research/reflected-repair/check_compression.py
+          python3 -O research/reflected-repair/check_compression.py
