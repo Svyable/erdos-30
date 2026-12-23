@@ -46,7 +46,6 @@ theorem markCoord_weight_four_classify {α ι : Type*} [Fintype α] [Fintype ι]
   rw [hb]
   rw [Finset.sum_eq_single P]
   · rw [hP1]
-    split_ifs <;> rfl
   · intro Q _ hQP
     rw [hm Q,ite_eq_right hQP]
     split_ifs <;> rfl
