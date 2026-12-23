@@ -57,7 +57,7 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation','weight_zero_small_relation','markCoord_abs_le_one','markCoord_relation','markCoord_charge','markCoord_zero_weight','fourWeight_sum','fourWeight_abs_sum_le','privateEncode_four_relation','markCoord_weight_four_le_one','privateEncode_charge_ne_two','privateEncode_injective','privateEncode_sidon','privateEncode_neg_disjoint','privateEncode_no_double'}
+          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation','weight_zero_small_relation','markCoord_abs_le_one','markCoord_relation','markCoord_charge','markCoord_zero_weight','fourWeight_sum','fourWeight_abs_sum_le','privateEncode_four_relation','markCoord_weight_four_le_one','privateEncode_charge_ne_two','privateEncode_injective','privateEncode_sidon','privateEncode_neg_disjoint','privateEncode_no_double','privateEncode_single_safe'}
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
