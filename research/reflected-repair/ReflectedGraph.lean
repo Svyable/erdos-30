@@ -145,3 +145,122 @@ theorem privateGraph_repair_iff {α ι : Type*} [Fintype α] [Fintype ι]
 end ReflectedRepair
 
 #print axioms ReflectedRepair.privateGraph_repair_iff
+
+open Finset
+namespace ReflectedRepair
+
+/-- Count deleted labels by the two disjoint types of old marks. -/
+theorem privateGraph_deleted_count {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (J : Finset (PrivateMark α ι)) :
+    (univ \ J).card =
+      ((univ : Finset α).filter (fun i => Sum.inl i∉J)).card+
+      ((univ : Finset (ι⊕ι)).filter (fun p => Sum.inr p∉J)).card := by
+  classical
+  let V := (univ : Finset α).filter (fun i => Sum.inl i∉J)
+  let P := (univ : Finset (ι⊕ι)).filter (fun x => Sum.inr x∉J)
+  have hV : Function.Injective (Sum.inl : α → PrivateMark α ι) := fun _ _ h => Sum.inl.inj h
+  have hP : Function.Injective (Sum.inr : ι⊕ι → PrivateMark α ι) := fun _ _ h => Sum.inr.inj h
+  have hd : Disjoint (V.image Sum.inl) (P.image Sum.inr) := by
+    apply Finset.disjoint_left.mpr
+    intro x hx hy
+    obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨b,_,h⟩ := Finset.mem_image.mp hy
+    cases h
+  have he : V.image Sum.inl ∪ P.image Sum.inr=univ \ J := by
+    ext x
+    rcases x with a | b <;> simp [V,P]
+  rw [←he,Finset.card_union_of_disjoint hd,Finset.card_image_of_injective _ hV,
+    Finset.card_image_of_injective _ hP]
+
+/-- Deleting private marks leaves exactly the complement of the
+retained private-label set. -/
+theorem privateGraph_private_deleted_count {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (J : Finset (PrivateMark α ι)) :
+    ((univ : Finset (ι⊕ι)).filter (fun p => Sum.inr p∉J)).card+
+      ((univ : Finset (ι⊕ι)).filter (fun p => Sum.inr p∈J)).card=2*Fintype.card ι := by
+  classical
+  let T := (univ : Finset (ι⊕ι)).filter (fun p => Sum.inr p∈J)
+  have hu : (univ : Finset (ι⊕ι)) \ T =
+      (univ : Finset (ι⊕ι)).filter (fun p => Sum.inr p∉J) := by
+    ext p
+    simp [T]
+  have hc := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ T)
+  rw [hu,Finset.card_univ,Fintype.card_sum] at hc
+  change _ + T.card = _
+  omega
+
+/-- Exact graph deletion tariff: twice the number of edges minus one,
+plus the minimum vertex-cover cardinality. The cardinal in the conclusion
+counts actual integer old marks, after applying the injective encoding. -/
+theorem privateGraph_exact_tariff {α ι : Type*} [Fintype α] [Fintype ι] [Nonempty ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (hinj : Function.Injective pair)
+    (C : Finset α) (hC : ∀ P, ∃ i∈pair P, i∈C)
+    (hmin : ∀ V : Finset α, (∀ P, ∃ i∈pair P, i∈V) → C.card≤V.card) :
+    let f := privateEncode pair
+    let I := Set.range (fun x : ι⊕ι => f (.inr x))
+    (∀ J : Finset (PrivateMark α ι),
+      Sidon (repaired 0 I (f '' (↑J : Set (PrivateMark α ι)))) →
+        2*Fintype.card ι-1+C.card≤((univ \ J).image f).card) ∧
+    ∃ J : Finset (PrivateMark α ι),
+      Sidon (repaired 0 I (f '' (↑J : Set (PrivateMark α ι)))) ∧
+      ((univ \ J).image f).card=2*Fintype.card ι-1+C.card := by
+  classical
+  dsimp only
+  let f := privateEncode pair
+  have hf : Function.Injective f := privateEncode_injective pair hp hinj
+  constructor
+  · intro J hJ
+    obtain ⟨hcap,hcover⟩ := (privateGraph_repair_iff pair hp hinj J).mp hJ
+    let V := (univ : Finset α).filter (fun i => Sum.inl i∉J)
+    let T := (univ : Finset (ι⊕ι)).filter (fun p => Sum.inr p∈J)
+    have hV : ∀ P, ∃ i∈pair P, i∈V := by
+      intro P
+      obtain ⟨i,hi,hn⟩ := hcover P
+      exact ⟨i,hi,by simp [V,hn]⟩
+    have hT : T.card≤1 := by
+      apply Finset.card_le_one.mpr
+      intro a ha b hb
+      exact hcap a b (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2
+    have h1 := privateGraph_deleted_count J
+    have h2 := privateGraph_private_deleted_count J
+    have h3 := hmin V hV
+    change (univ \ J).card=V.card+_ at h1
+    change _ + T.card = _ at h2
+    -- The two counts are complementary and the integer encoding is injective.
+    rw [Finset.card_image_of_injective _ hf]
+    change _≤(univ \ J).card
+    omega
+  · let p : ι := Classical.choice inferInstance
+    let J : Finset (PrivateMark α ι) :=
+      ((univ \ C).image Sum.inl) ∪ {Sum.inr (Sum.inl p)}
+    have hV (i : α) : Sum.inl i∈J ↔ i∉C := by simp [J]
+    have hP (q : ι⊕ι) : Sum.inr q∈J ↔ q=Sum.inl p := by simp [J]
+    have hsafe : Sidon (repaired 0 (Set.range (fun x : ι⊕ι => f (.inr x)))
+        (f '' (↑J : Set (PrivateMark α ι)))) := by
+      apply (privateGraph_repair_iff pair hp hinj J).mpr
+      constructor
+      · intro a b ha hb
+        exact (hP a).mp ha |>.trans ((hP b).mp hb).symm
+      · intro P
+        obtain ⟨i,hi,hiC⟩ := hC P
+        exact ⟨i,hi,fun h => (hV i).mp h hiC⟩
+    refine ⟨J,hsafe,?_⟩
+    rw [Finset.card_image_of_injective _ hf]
+    have h1 := privateGraph_deleted_count J
+    have h2 := privateGraph_private_deleted_count J
+    have hv : ((univ : Finset α).filter (fun i => Sum.inl i∉J))=C := by
+      ext i
+      simp [hV]
+    have ht : ((univ : Finset (ι⊕ι)).filter (fun q => Sum.inr q∈J))={Sum.inl p} := by
+      ext q
+      simp [hP]
+    rw [hv] at h1
+    rw [ht,Finset.card_singleton] at h2
+    omega
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.privateGraph_deleted_count
+#print axioms ReflectedRepair.privateGraph_private_deleted_count
+#print axioms ReflectedRepair.privateGraph_exact_tariff
