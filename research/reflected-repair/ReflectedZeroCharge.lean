@@ -167,3 +167,101 @@ end ReflectedRepair
 #print axioms ReflectedRepair.markCoord_relation
 #print axioms ReflectedRepair.markCoord_charge
 #print axioms ReflectedRepair.markCoord_zero_weight
+
+namespace ReflectedRepair
+noncomputable def privateEncode {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α) (x : PrivateMark α ι) : ℤ :=
+  radix (fun j => markCoord pair x ((Fintype.equivFin (α ⊕ ι)).symm j))
+
+def pointWeight {κ : Type*} [DecidableEq κ] (x z : κ) : ℤ :=
+  if z=x then 1 else 0
+def fourWeight {κ : Type*} [DecidableEq κ] (a b c d : κ)
+    (sa sb sc sd : ℤ) (z : κ) : ℤ :=
+  sa*pointWeight a z+sb*pointWeight b z+sc*pointWeight c z+sd*pointWeight d z
+
+theorem fourWeight_sum {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (a b c d : κ) (sa sb sc sd : ℤ) :
+    (∑ z,fourWeight a b c d sa sb sc sd z)=sa+sb+sc+sd := by
+  simp [fourWeight,pointWeight,Finset.sum_add_distrib,mul_ite,Finset.sum_ite_eq']
+
+theorem fourWeight_abs_sum_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (a b c d : κ) (sa sb sc sd : ℤ) :
+    (∑ z,|fourWeight a b c d sa sb sc sd z|)≤|sa|+|sb|+|sc|+|sd| := by
+  have hp (x : κ) (s : ℤ) : (∑ z, |s * pointWeight x z|)=|s| := by
+    simp [pointWeight,mul_ite,apply_ite abs,Finset.sum_ite_eq']
+  calc
+    _ ≤ ∑ z, (|sa*pointWeight a z|+|sb*pointWeight b z|+
+        |sc*pointWeight c z|+|sd*pointWeight d z|) := by
+      apply Finset.sum_le_sum
+      intro z _
+      unfold fourWeight
+      have h1 := abs_add_le (sa*pointWeight a z) (sb*pointWeight b z)
+      have h2 := abs_add_le (sa*pointWeight a z+sb*pointWeight b z) (sc*pointWeight c z)
+      have h3 := abs_add_le (sa*pointWeight a z+sb*pointWeight b z+sc*pointWeight c z)
+        (sd*pointWeight d z)
+      linarith
+    _ = _ := by simp [Finset.sum_add_distrib,hp]
+
+theorem privateEncode_four_relation {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (a b c d : PrivateMark α ι) (sa sb sc sd : ℤ)
+    (ha : |sa|≤1) (hb : |sb|≤1) (hc : |sc|≤1) (hd : |sd|≤1)
+    (he : sa*privateEncode pair a+sb*privateEncode pair b+
+      sc*privateEncode pair c+sd*privateEncode pair d=0) :
+    ∀ j, (∑ z, fourWeight a b c d sa sb sc sd z * markCoord pair z j)=0 := by
+  classical
+  have H := radix_four_relation
+    (fun j => markCoord pair a ((Fintype.equivFin (α⊕ι)).symm j))
+    (fun j => markCoord pair b ((Fintype.equivFin (α⊕ι)).symm j))
+    (fun j => markCoord pair c ((Fintype.equivFin (α⊕ι)).symm j))
+    (fun j => markCoord pair d ((Fintype.equivFin (α⊕ι)).symm j))
+    (fun j => markCoord_abs_le_one pair a _) (fun j => markCoord_abs_le_one pair b _)
+    (fun j => markCoord_abs_le_one pair c _) (fun j => markCoord_abs_le_one pair d _)
+    sa sb sc sd ha hb hc hd he
+  intro j
+  have h := H (Fintype.equivFin (α⊕ι) j)
+  simp at h
+  simpa [fourWeight,pointWeight,add_mul,Finset.sum_add_distrib,mul_ite,ite_mul,
+    Finset.sum_ite_eq',mul_assoc] using h
+
+end ReflectedRepair
+
+namespace ReflectedRepair
+
+/-- A nonnegative relation with total weight four must use each mark
+at most once. In particular it cannot be the collision of a doubled
+reflection with an old pair. -/
+theorem markCoord_weight_four_le_one {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (w : PrivateMark α ι → ℤ)
+    (hv : ∀ j, (∑ x,w x * markCoord pair x j)=0)
+    (hn : ∀ x, 0≤w x) (ht : (∑ x,w x)=4) :
+    ∀ x,w x≤1 := by
+  obtain ⟨ha,hb⟩ := markCoord_relation pair w hv
+  have hch := markCoord_charge pair hp w hv
+  rw [ht] at hch
+  have hs : (∑ P,w (.inr (.inr P)))=1 := by omega
+  have hm (P : ι) : w (.inr (.inr P))≤1 := by
+    calc
+      _ ≤ ∑ Q,w (.inr (.inr Q)) :=
+        Finset.single_le_sum (fun Q _ => hn (.inr (.inr Q))) (Finset.mem_univ P)
+      _ = 1 := hs
+  rintro (i | (P | P))
+  · rw [hb]
+    calc
+      _ ≤ ∑ Q,w (.inr (.inr Q)) := by
+        apply Finset.sum_le_sum
+        intro Q _
+        split_ifs
+        · exact le_rfl
+        · exact hn _
+      _ = 1 := hs
+  · rw [ha]; exact hm P
+  · exact hm P
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.fourWeight_sum
+#print axioms ReflectedRepair.fourWeight_abs_sum_le
+#print axioms ReflectedRepair.privateEncode_four_relation
+#print axioms ReflectedRepair.markCoord_weight_four_le_one
