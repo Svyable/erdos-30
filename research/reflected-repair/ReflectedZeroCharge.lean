@@ -352,3 +352,47 @@ end ReflectedRepair
 #print axioms ReflectedRepair.privateEncode_sidon
 #print axioms ReflectedRepair.privateEncode_neg_disjoint
 #print axioms ReflectedRepair.privateEncode_no_double
+
+namespace ReflectedRepair
+
+/-- Each individual reflection is safe in the actual integer construction,
+including reflections of private auxiliary marks. -/
+theorem privateEncode_single_safe {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (hinj : Function.Injective pair)
+    (i : PrivateMark α ι) :
+    Sidon (insert (-privateEncode pair i) (Set.range (privateEncode pair))) := by
+  have hA := privateEncode_sidon pair hp hinj
+  have hOne (p q r : PrivateMark α ι) :
+      -privateEncode pair i+privateEncode pair p ≠
+        privateEncode pair q+privateEncode pair r := by
+    intro h
+    exact privateEncode_charge_ne_two pair hp i q r p 1 1 1 (-1)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+  have hd := privateEncode_neg_disjoint pair hp i
+  have h₂ := privateEncode_no_double pair hp i
+  intro a b c d ha hb hc heq h
+  rcases Set.mem_insert_iff.mp ha with rfl | ⟨a',rfl⟩ <;>
+    rcases Set.mem_insert_iff.mp hb with rfl | ⟨b',rfl⟩ <;>
+    rcases Set.mem_insert_iff.mp hc with rfl | ⟨c',rfl⟩ <;>
+    rcases Set.mem_insert_iff.mp heq with rfl | ⟨d',rfl⟩
+  · exact Or.inl ⟨rfl,rfl⟩
+  · exact False.elim (hd d' (by linarith))
+  · exact False.elim (hd c' (by linarith))
+  · exact False.elim (h₂ c' d' h)
+  · exact False.elim (hd b' (by linarith))
+  · exact Or.inl ⟨rfl,by linarith⟩
+  · exact Or.inr ⟨rfl,by linarith⟩
+  · exact False.elim (hOne b' c' d' h)
+  · exact False.elim (hd a' (by linarith))
+  · exact Or.inr ⟨by linarith,rfl⟩
+  · exact Or.inl ⟨by linarith,rfl⟩
+  · exact False.elim (hOne a' c' d' (by linarith))
+  · exact False.elim (h₂ a' b' h.symm)
+  · exact False.elim (hOne d' a' b' h.symm)
+  · exact False.elim (hOne c' a' b' (by linarith))
+  · exact hA ⟨a',rfl⟩ ⟨b',rfl⟩ ⟨c',rfl⟩ ⟨d',rfl⟩ h
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.privateEncode_single_safe
