@@ -54,7 +54,8 @@ theorem independent_pair_lower (t : ℤ) {A I D : Finset ℤ}
     if h : K ∈ P then Classical.choose (hit K h) else 0
   have hpick : ∀ K ∈ P, pick K ∈ aux K ∧ pick K ∈ D := by
     intro K hK
-    rw [pick,dite_eq_left hK]
+    dsimp only [pick]
+    rw [dite_eq_left hK]
     exact Classical.choose_spec (hit K hK)
   let V := P.image pick
   have hVD : V ⊆ D := by
