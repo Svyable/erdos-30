@@ -341,3 +341,75 @@ end ReflectedRepair
 #print axioms ReflectedRepair.signed_sidon_iff
 #print axioms ReflectedRepair.repairLabels_image
 #print axioms ReflectedRepair.privateGraph_compressed
+
+
+namespace ReflectedRepair
+
+/-- A direct decision reduction from Vertex Cover, in polynomially
+bounded integer coordinates. No minimum cover needs to be supplied.
+Nonempty edge type excludes only the trivial edgeless graph. -/
+theorem privateGraph_compressed_decision {α ι : Type*} [Fintype α] [Fintype ι]
+    [Nonempty ι] [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2) (hinj : Function.Injective pair) :
+    ∃ f : PrivateMark α ι → ℤ,
+      (∀ a, |f a|≤(Fintype.card (α⊕ι):ℤ)*
+        (((2*Fintype.card (PrivateMark α ι))^4+1:ℕ):ℤ)) ∧
+      Function.Injective f ∧ Sidon (Set.range f) ∧
+      (∀ a,-f a∉Set.range f) ∧ (∀ a,Sidon (insert (-f a) (Set.range f))) ∧
+      ∀ t : ℕ,
+      (∃ J : Finset (PrivateMark α ι),
+        Sidon (repaired 0 (Set.range (fun p : ι⊕ι => f (.inr p)))
+          (f '' (↑J : Set (PrivateMark α ι)))) ∧
+        ((univ \ J).image f).card≤2*Fintype.card ι-1+t) ↔
+      (∃ C : Finset α, (∀ P,∃ i∈pair P,i∈C) ∧ C.card≤t) := by
+  classical
+  obtain ⟨f,hb,hf,hA,hd,hs,hR⟩ := privateGraph_compressed pair hp hinj
+  refine ⟨f,hb,hf,hA,hd,hs,?_⟩
+  intro t
+  constructor
+  · rintro ⟨J,hJ,hdel⟩
+    obtain ⟨hcap,hcover⟩ := (hR J).mp hJ
+    let C : Finset α := (univ : Finset α).filter (fun i=>Sum.inl i∉J)
+    let T : Finset (ι⊕ι) := (univ : Finset (ι⊕ι)).filter (fun p=>Sum.inr p∈J)
+    have hc : ∀ P,∃ i∈pair P,i∈C := by
+      intro P
+      obtain ⟨i,hi,hn⟩ := hcover P
+      exact ⟨i,hi,by simp [C,hn]⟩
+    have hT : T.card≤1 := by
+      apply Finset.card_le_one.mpr
+      intro a ha b hb
+      exact hcap a b (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2
+    have h1 := privateGraph_deleted_count J
+    have h2 := privateGraph_private_deleted_count J
+    change (univ \ J).card=C.card+_ at h1
+    change _+T.card=_ at h2
+    rw [Finset.card_image_of_injective _ hf] at hdel
+    exact ⟨C,hc,by omega⟩
+  · rintro ⟨C,hC,hsize⟩
+    let p : ι := Classical.choice inferInstance
+    let J : Finset (PrivateMark α ι) :=
+      ((univ \ C).image Sum.inl) ∪ {Sum.inr (Sum.inl p)}
+    have hV (i : α) : Sum.inl i∈J ↔ i∉C := by simp [J]
+    have hP (q : ι⊕ι) : Sum.inr q∈J ↔ q=Sum.inl p := by simp [J]
+    have hsafe := (hR J).mpr ⟨
+      fun a b ha hb => ((hP a).mp ha).trans ((hP b).mp hb).symm,
+      fun P => by
+        obtain ⟨i,hi,hiC⟩ := hC P
+        exact ⟨i,hi,fun h => (hV i).mp h hiC⟩⟩
+    refine ⟨J,hsafe,?_⟩
+    rw [Finset.card_image_of_injective _ hf]
+    have h1 := privateGraph_deleted_count J
+    have h2 := privateGraph_private_deleted_count J
+    have hv : ((univ : Finset α).filter (fun i=>Sum.inl i∉J))=C := by
+      ext i
+      simp [hV]
+    have ht : ((univ : Finset (ι⊕ι)).filter (fun q=>Sum.inr q∈J))={Sum.inl p} := by
+      ext q
+      simp [hP]
+    rw [hv] at h1
+    rw [ht,Finset.card_singleton] at h2
+    omega
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.privateGraph_compressed_decision
