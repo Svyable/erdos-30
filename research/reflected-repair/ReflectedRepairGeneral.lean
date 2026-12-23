@@ -28,7 +28,7 @@ theorem victim_hits {t default p q : ℤ} {A K : Finset ℤ}
     victim t default A K = p ∨ victim t default A K = q := by
   classical
   have h : Collision t A K := ⟨p,hp,q,hq,he⟩
-  rw [victim,dif_pos h]
+  rw [victim,dite_eq_left h]
   obtain ⟨ha,b,hb,hab⟩ := Classical.choose_spec h
   have hmatch := hA ha hb hp hq (hab.symm.trans he)
   rcases hmatch with ⟨h₁,_⟩ | ⟨h₁,_⟩
