@@ -106,7 +106,7 @@ theorem markCoord_abs_le_one {α ι : Type*} [DecidableEq α] [DecidableEq ι]
     (pair : ι → Finset α) (x : PrivateMark α ι) (j : α ⊕ ι) :
     |markCoord pair x j|≤1 := by
   rcases x with i | (P | P) <;> rcases j with j | Q <;>
-    simp only [markCoord] <;> split_ifs <;> norm_num
+    simp only [markCoord] <;> (try split_ifs) <;> norm_num
 
 /-- The concrete free-lattice coordinate matrix enforces precisely the
 private-pair and vertex incidence equations. -/
@@ -120,8 +120,7 @@ theorem markCoord_relation {α ι : Type*} [Fintype α] [Fintype ι]
   constructor
   · intro P
     have h := hv (.inr P)
-    simp [Fintype.sum_sum_type, markCoord, mul_ite, Finset.sum_ite_eq',
-      Finset.sum_neg_distrib] at h
+    simp [Fintype.sum_sum_type, markCoord, mul_ite, Finset.sum_ite_eq'] at h
     omega
   · intro i
     have h := hv (.inl i)
