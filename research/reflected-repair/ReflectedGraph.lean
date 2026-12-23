@@ -36,7 +36,7 @@ theorem markCoord_weight_four_classify {α ι : Type*} [Fintype α] [Fintype ι]
       simp [hP1]
     · have hle : w (.inr (.inr P))+w (.inr (.inr Q))≤∑ R,w (.inr (.inr R)) :=
         Finset.add_le_sum (fun R _ => hn (.inr (.inr R))) (Finset.mem_univ P)
-          (Finset.mem_univ Q) hQP.symm
+          (Finset.mem_univ Q) (fun h=>hQP h.symm)
       have hnon := hn (.inr (.inr Q))
       rw [hP1,hsum] at hle
       rw [ite_eq_right hQP]
