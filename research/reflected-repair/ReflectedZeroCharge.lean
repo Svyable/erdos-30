@@ -1,4 +1,5 @@
 import ReflectedRadix
+import ReflectedRepair
 
 open scoped BigOperators
 namespace ReflectedRepair
@@ -265,3 +266,89 @@ end ReflectedRepair
 #print axioms ReflectedRepair.fourWeight_abs_sum_le
 #print axioms ReflectedRepair.privateEncode_four_relation
 #print axioms ReflectedRepair.markCoord_weight_four_le_one
+
+namespace ReflectedRepair
+
+/-- Opposite charge two is impossible in the concrete integer witness. -/
+theorem privateEncode_charge_ne_two {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (a b c d : PrivateMark α ι) (sa sb sc sd : ℤ)
+    (ha : |sa|≤1) (hb : |sb|≤1) (hc : |sc|≤1) (hd : |sd|≤1)
+    (ht : sa+sb+sc+sd=2) :
+    sa*privateEncode pair a+sb*privateEncode pair b+
+      sc*privateEncode pair c+sd*privateEncode pair d≠0 := by
+  intro he
+  have hv := privateEncode_four_relation pair a b c d sa sb sc sd ha hb hc hd he
+  have h := markCoord_charge pair hp _ hv
+  rw [fourWeight_sum,ht] at h
+  omega
+
+theorem privateEncode_injective {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (hinj : Function.Injective pair) :
+    Function.Injective (privateEncode pair) := by
+  intro a b he
+  have hv := privateEncode_four_relation pair a b a a 1 (-1) 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by simp [he])
+  have hs : (∑ z,|fourWeight a b a a 1 (-1) 0 0 z|)≤4 :=
+    (fourWeight_abs_sum_le a b a a 1 (-1) 0 0).trans (by norm_num)
+  have hw := markCoord_zero_weight pair hp hinj _ hv (by rw [fourWeight_sum]; norm_num) hs
+  by_contra hne
+  have h := hw a
+  simp [fourWeight,pointWeight,hne] at h
+
+/-- Every old-old pair collision is trivial, even for repeated labels. -/
+theorem privateEncode_sidon {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (hinj : Function.Injective pair) :
+    Sidon (Set.range (privateEncode pair)) := by
+  rintro _ _ _ _ ⟨a,rfl⟩ ⟨b,rfl⟩ ⟨c,rfl⟩ ⟨d,rfl⟩ he
+  have hv := privateEncode_four_relation pair a b c d 1 1 (-1) (-1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+  have hs : (∑ z,|fourWeight a b c d 1 1 (-1) (-1) z|)≤4 :=
+    (fourWeight_abs_sum_le a b c d 1 1 (-1) (-1)).trans (by norm_num)
+  have hw := markCoord_zero_weight pair hp hinj _ hv (by rw [fourWeight_sum]; norm_num) hs
+  by_cases hac : a=c
+  · subst c
+    exact Or.inl ⟨rfl,by linarith⟩
+  by_cases had : a=d
+  · subst d
+    exact Or.inr ⟨rfl,by linarith⟩
+  have ha := hw a
+  simp [fourWeight,pointWeight,hac,had] at ha
+  split_ifs at ha <;> omega
+
+/-- No old mark equals the negative of another old mark. -/
+theorem privateEncode_neg_disjoint {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (a b : PrivateMark α ι) :
+    -privateEncode pair a ≠ privateEncode pair b := by
+  intro he
+  exact privateEncode_charge_ne_two pair hp a b a a 1 1 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+
+/-- A collision of two copies of the same reflected mark with an old
+pair would give a nonnegative weight-four relation with a repeated mark. -/
+theorem privateEncode_no_double {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (a b c : PrivateMark α ι) :
+    -privateEncode pair a + -privateEncode pair a ≠
+      privateEncode pair b+privateEncode pair c := by
+  intro he
+  have hv := privateEncode_four_relation pair a a b c 1 1 1 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+  have hn : ∀ x, 0≤fourWeight a a b c 1 1 1 1 x := by
+    intro x
+    simp only [fourWeight,pointWeight,one_mul]
+    split_ifs <;> norm_num
+  have hw := markCoord_weight_four_le_one pair hp _ hv hn (by rw [fourWeight_sum]; norm_num) a
+  simp only [fourWeight,pointWeight,one_mul,if_pos rfl] at hw
+  split_ifs at hw <;> omega
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.privateEncode_charge_ne_two
+#print axioms ReflectedRepair.privateEncode_injective
+#print axioms ReflectedRepair.privateEncode_sidon
+#print axioms ReflectedRepair.privateEncode_neg_disjoint
+#print axioms ReflectedRepair.privateEncode_no_double
