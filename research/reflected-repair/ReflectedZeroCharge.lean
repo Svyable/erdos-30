@@ -200,7 +200,7 @@ theorem fourWeight_abs_sum_le {κ : Type*} [Fintype κ] [DecidableEq κ]
       have h3 := abs_add_le (sa*pointWeight a z+sb*pointWeight b z+sc*pointWeight c z)
         (sd*pointWeight d z)
       linarith
-    _ = _ := by simp [Finset.sum_add_distrib,hp]
+    _ = _ := by simp only [Finset.sum_add_distrib,hp]
 
 theorem privateEncode_four_relation {α ι : Type*} [Fintype α] [Fintype ι]
     [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
