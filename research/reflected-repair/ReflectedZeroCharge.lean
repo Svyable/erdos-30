@@ -1,5 +1,6 @@
 import ReflectedRadix
 import ReflectedRepair
+import ReflectedIndependentPairs
 
 open scoped BigOperators
 namespace ReflectedRepair
@@ -428,3 +429,123 @@ theorem privateEncode_pair_sum {α ι : Type*} [Fintype α] [Fintype ι]
 end ReflectedRepair
 
 #print axioms ReflectedRepair.privateEncode_pair_sum
+
+open Finset
+namespace ReflectedRepair
+
+set_option maxHeartbeats 2000000 in
+/-- The universal deletion bound is sharp for every positive number of
+individually safe insertions, on genuine finite sets of integer marks.
+No finite search or representation hypothesis is needed. -/
+theorem universal_upper_sharp (k : ℕ) (hk : 0<k) :
+    ∃ A I : Finset ℤ, I⊆A ∧ I.card=k ∧ Sidon (↑A : Set ℤ) ∧
+      (∀ i ∈ (↑A : Set ℤ), Sidon (insert (-i) (↑A : Set ℤ))) ∧
+      (∀ i ∈ (↑A : Set ℤ), -i ∉ (↑A : Set ℤ)) ∧
+      (∀ D : Finset ℤ, Sidon (repaired 0 (↑I : Set ℤ) (↑(A\D) : Set ℤ)) →
+        k-1+k.choose 2≤D.card) ∧
+      ∃ D : Finset ℤ, D⊆A ∧ D.card=k-1+k.choose 2 ∧
+        Sidon (repaired 0 (↑I : Set ℤ) (↑(A\D) : Set ℤ)) := by
+  classical
+  let PType := {P : Finset (Fin k) // P.card=2}
+  let pair : PType → Finset (Fin k) := Subtype.val
+  have hp (P : PType) : (pair P).card=2 := P.property
+  have hinj : Function.Injective pair := fun _ _ h => Subtype.ext h
+  let f := privateEncode pair
+  have hf : Function.Injective f := privateEncode_injective pair hp hinj
+  let v (i : Fin k) := f (.inl i)
+  have hv : Function.Injective v := fun i j h => Sum.inl.inj (hf h)
+  let A : Finset ℤ := univ.image f
+  let I : Finset ℤ := univ.image v
+  have hI : I⊆A := by
+    intro x hx
+    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨.inl i,Finset.mem_univ _,rfl⟩
+  have hc : I.card=k := by
+    rw [I,Finset.card_image_of_injective _ hv,Finset.card_univ,Fintype.card_fin]
+  have hne : I.Nonempty := Finset.card_pos.mp (hc ▸ hk)
+  have hAset : (↑A : Set ℤ)=Set.range f := by
+    ext x
+    simp [A]
+  have hA : Sidon (↑A : Set ℤ) := hAset ▸ privateEncode_sidon pair hp hinj
+  have hsafe : ∀ i ∈ (↑A : Set ℤ), Sidon (insert (-i) (↑A : Set ℤ)) := by
+    intro x hx
+    rw [hAset] at hx ⊢
+    obtain ⟨i,rfl⟩ := hx
+    exact privateEncode_single_safe pair hp hinj i
+  have hdisj : ∀ i ∈ (↑A : Set ℤ), -i ∉ (↑A : Set ℤ) := by
+    intro x hx hn
+    rw [hAset] at hx hn
+    obtain ⟨i,rfl⟩ := hx
+    obtain ⟨j,hj⟩ := hn
+    exact privateEncode_neg_disjoint pair hp i j hj.symm
+  have hEx : ∀ K ∈ I.powersetCard 2, ∃ P : PType, (pair P).image v=K := by
+    intro K hK
+    obtain ⟨x,y,hxy,he⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp hK).2
+    have hx : x∈I := (Finset.mem_powersetCard.mp hK).1 (by rw [he]; simp)
+    have hy : y∈I := (Finset.mem_powersetCard.mp hK).1 (by rw [he]; simp)
+    obtain ⟨i,_,hi⟩ := Finset.mem_image.mp hx
+    obtain ⟨j,_,hj⟩ := Finset.mem_image.mp hy
+    have hij : i≠j := fun h => hxy (hi.symm.trans ((congrArg v h).trans hj))
+    refine ⟨⟨{i,j},Finset.card_pair hij⟩,?_⟩
+    change ({i,j} : Finset (Fin k)).image v=K
+    simp [he,hi,hj]
+  let pick (K : Finset ℤ) (hK : K∈I.powersetCard 2) : PType :=
+    Classical.choose (hEx K hK)
+  have hpick (K : Finset ℤ) (hK : K∈I.powersetCard 2) :
+      (pair (pick K hK)).image v=K := Classical.choose_spec (hEx K hK)
+  let aux (K : Finset ℤ) : Finset ℤ := if hK : K∈I.powersetCard 2 then
+    {f (.inr (.inl (pick K hK))),f (.inr (.inr (pick K hK)))} else ∅
+  have haux (K : Finset ℤ) (hK : K∈I.powersetCard 2) :
+      aux K={f (.inr (.inl (pick K hK))),f (.inr (.inr (pick K hK)))} := by
+    simp [aux,hK]
+  have hpair : ∀ K∈I.powersetCard 2, (aux K).card=2 ∧ aux K⊆A ∧
+      Disjoint I (aux K) ∧ (∑ z∈aux K,z)=2*0-(∑ z∈K,z) := by
+    intro K hK
+    let P := pick K hK
+    have hP : (pair P).image v=K := hpick K hK
+    have hauxP : aux K={f (.inr (.inl P)), f (.inr (.inr P))} := haux K hK
+    have hdiff : f (.inr (.inl P))≠f (.inr (.inr P)) := by
+      intro h
+      cases hf h
+    rw [hauxP]
+    refine ⟨Finset.card_pair hdiff,?_,?_,?_⟩
+    · intro x hx
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl <;> exact Finset.mem_image.mpr ⟨_,Finset.mem_univ _,rfl⟩
+    · apply Finset.disjoint_left.mpr
+      intro x hx hy
+      obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with h | h <;> cases hf h
+    · obtain ⟨i,j,hij,he⟩ := Finset.card_eq_two.mp (hp P)
+      have hK' : K={v i,v j} := by rw [←hP,he]; simp
+      rw [Finset.sum_pair hdiff,hK',Finset.sum_pair (fun h => hij (hv h))]
+      have h := privateEncode_pair_sum pair P i j hij he
+      change f (.inr (.inl P))+f (.inr (.inr P))=2*0-(f (.inl i)+f (.inl j))
+      linarith
+  have hsep : ∀ K∈I.powersetCard 2, ∀ L∈I.powersetCard 2, K≠L →
+      Disjoint (aux K) (aux L) := by
+    intro K hK L hL hne
+    rw [haux K hK,haux L hL]
+    apply Finset.disjoint_left.mpr
+    intro x hx hy
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hx hy
+    have hn : pick K hK≠pick L hL := fun h => hne
+      ((hpick K hK).symm.trans ((congrArg (fun P => (pair P).image v) h).trans (hpick L hL)))
+    rcases hx with rfl | rfl <;> rcases hy with he | he
+    · exact hn (Sum.inl.inj (Sum.inr.inj (hf he)))
+    · cases hf he
+    · cases hf he
+    · exact hn (Sum.inr.inj (Sum.inr.inj (hf he)))
+  have hsafe0 : ∀ i∈(↑A:Set ℤ), Sidon (insert (0-i) (↑A:Set ℤ)) := by simpa using hsafe
+  have hdisj0 : ∀ i∈(↑A:Set ℤ), 0-i ∉ (↑A:Set ℤ) := by simpa using hdisj
+  refine ⟨A,I,hI,hc,hA,hsafe,hdisj,?_,?_⟩
+  · intro D hD
+    have h := independent_pair_lower 0 hI hA hsafe0 hdisj0 aux hpair hsep hD
+    rwa [hc] at h
+  · obtain ⟨D,hD,hs,hrep⟩ := independent_pair_exact 0 hI hne hA hsafe0 hdisj0 aux hpair hsep
+    exact ⟨D,hD,hc ▸ hs,hrep⟩
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.universal_upper_sharp
