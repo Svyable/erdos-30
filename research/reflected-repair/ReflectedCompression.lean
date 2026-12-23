@@ -144,7 +144,7 @@ theorem project_abs_le {n : ℕ} (w v : Fin n → ℤ) (B : ℤ)
     _ ≤ ∑ _ : Fin n,B := by
       apply Finset.sum_le_sum
       intro i _
-      rw [abs_mul,abs_of_nonneg (by have := (hw i).1; omega)]
+      rw [abs_mul,abs_of_nonneg (show 0≤w i by have := (hw i).1; omega)]
       have hh := mul_le_mul_of_nonneg_right (hv i) (show 0≤w i by have := (hw i).1; omega)
       simpa using hh.trans (by simpa using (hw i).2)
     _ = _ := by simp
@@ -243,14 +243,14 @@ theorem signed_sidon_iff {κ : Type*} (f g : κ → ℤ)
     (S : Set (Bool×κ)) : Sidon (signedMark f '' S) ↔ Sidon (signedMark g '' S) := by
   constructor
   · intro hs _ _ _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ he
-    have hm := hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩
-      ((h (a,b,c,d)).mpr he)
+    have hm : PairMatch (signedMark f a) (signedMark f b) (signedMark f c) (signedMark f d) :=
+      hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ ((h (a,b,c,d)).mpr he)
     rcases hm with ⟨h1,h2⟩ | ⟨h1,h2⟩
     · exact Or.inl ⟨(signed_eq_iff f g h a c).mp h1,(signed_eq_iff f g h b d).mp h2⟩
     · exact Or.inr ⟨(signed_eq_iff f g h a d).mp h1,(signed_eq_iff f g h b c).mp h2⟩
   · intro hs _ _ _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ he
-    have hm := hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩
-      ((h (a,b,c,d)).mp he)
+    have hm : PairMatch (signedMark g a) (signedMark g b) (signedMark g c) (signedMark g d) :=
+      hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ ((h (a,b,c,d)).mp he)
     rcases hm with ⟨h1,h2⟩ | ⟨h1,h2⟩
     · exact Or.inl ⟨(signed_eq_iff f g h a c).mpr h1,(signed_eq_iff f g h b d).mpr h2⟩
     · exact Or.inr ⟨(signed_eq_iff f g h a d).mpr h1,(signed_eq_iff f g h b c).mpr h2⟩
@@ -309,17 +309,22 @@ theorem privateGraph_compressed {α ι : Type*} [Fintype α] [Fintype ι]
     rw [←repairLabels_image,←repairLabels_image]
     exact signed_sidon_iff f g hfg (repairLabels I J)
   refine ⟨f,hb,hf,?_,?_,?_,?_⟩
-  · have hs := (htransfer ∅ Set.univ).mpr (by simpa [repaired,reflect] using
-      privateEncode_sidon pair hp hinj)
-    simpa [repaired,reflect] using hs
+  · have hs := htransfer ∅ Set.univ
+    have hsets (q : PrivateMark α ι → ℤ) : repaired 0 (q '' ∅) (q '' Set.univ) = Set.range q := by
+      simp [repaired,reflect]
+    rw [hsets f,hsets g] at hs
+    exact hs.mpr (privateEncode_sidon pair hp hinj)
   · intro a ⟨b,he⟩
     have he' : signedMark f (false,a)=signedMark f (true,b) := by simpa [signedMark] using he.symm
     have hh := (signed_eq_iff f g hfg (false,a) (true,b)).mp he'
     exact privateEncode_neg_disjoint pair hp a b (by simpa [signedMark,g] using hh)
   · intro a
-    have hs := (htransfer {a} Set.univ).mpr (by
-      simpa [repaired,reflect,Set.union_comm,Set.singleton_union] using privateEncode_single_safe pair hp hinj a)
-    simpa [repaired,reflect,Set.union_comm,Set.singleton_union] using hs
+    have hs := htransfer {a} Set.univ
+    have hsets (q : PrivateMark α ι → ℤ) : repaired 0 (q '' {a}) (q '' Set.univ) = insert (-q a) (Set.range q) := by
+      ext x
+      simp [repaired,reflect,or_comm]
+    rw [hsets f,hsets g] at hs
+    exact hs.mpr (privateEncode_single_safe pair hp hinj a)
   · intro J
     have h' := htransfer (Set.range (Sum.inr : ι⊕ι → PrivateMark α ι)) (↑J : Set (PrivateMark α ι))
     have he (q : PrivateMark α ι → ℤ) :
