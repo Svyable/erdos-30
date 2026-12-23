@@ -38,10 +38,14 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRepairGeneral.olean "$target2" | tee -a audit.log
           lake env leanchecker -v ReflectedRepairGeneral
+          target3=research/reflected-repair/ReflectedQuartetGeometry.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedQuartetGeometry.olean "$target3" | tee -a audit.log
+          lake env leanchecker -v ReflectedQuartetGeometry
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'repair_iff','quartet_exact_budget','universal_upper'}
+          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget'}
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
