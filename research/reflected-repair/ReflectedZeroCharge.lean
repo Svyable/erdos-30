@@ -86,3 +86,85 @@ theorem weight_zero_small_relation {α ι : Type*} [Fintype α] [Fintype ι]
 end ReflectedRepair
 
 #print axioms ReflectedRepair.weight_zero_small_relation
+
+namespace ReflectedRepair
+
+/-- Old labels: a vertex mark, a private positive mark, or its private
+negative mate. The coordinates consist of vertices and private pairs. -/
+abbrev PrivateMark (α ι : Type*) := α ⊕ (ι ⊕ ι)
+
+def markCoord {α ι : Type*} [DecidableEq α] [DecidableEq ι]
+    (pair : ι → Finset α) : PrivateMark α ι → α ⊕ ι → ℤ
+  | .inl i, .inl j => if i=j then 1 else 0
+  | .inl _, .inr _ => 0
+  | .inr (.inl _), .inl _ => 0
+  | .inr (.inl P), .inr Q => if P=Q then 1 else 0
+  | .inr (.inr P), .inl j => if j∈pair P then -1 else 0
+  | .inr (.inr P), .inr Q => if P=Q then -1 else 0
+
+theorem markCoord_abs_le_one {α ι : Type*} [DecidableEq α] [DecidableEq ι]
+    (pair : ι → Finset α) (x : PrivateMark α ι) (j : α ⊕ ι) :
+    |markCoord pair x j|≤1 := by
+  rcases x with i | (P | P) <;> rcases j with j | Q <;>
+    simp only [markCoord] <;> split_ifs <;> norm_num
+
+/-- The concrete free-lattice coordinate matrix enforces precisely the
+private-pair and vertex incidence equations. -/
+theorem markCoord_relation {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (w : PrivateMark α ι → ℤ)
+    (hv : ∀ j, (∑ x, w x * markCoord pair x j)=0) :
+    (∀ P, w (.inr (.inl P))=w (.inr (.inr P))) ∧
+    (∀ i, w (.inl i)=∑ P, if i∈pair P then w (.inr (.inr P)) else 0) := by
+  classical
+  constructor
+  · intro P
+    have h := hv (.inr P)
+    simp [Fintype.sum_sum_type, markCoord, mul_ite, Finset.sum_ite_eq',
+      Finset.sum_neg_distrib] at h
+    omega
+  · intro i
+    have h := hv (.inl i)
+    simp [Fintype.sum_sum_type, markCoord, mul_ite, Finset.sum_ite_eq'] at h
+    have he : (∑ P, if i∈pair P then -w (.inr (.inr P)) else 0) =
+        -(∑ P, if i∈pair P then w (.inr (.inr P)) else 0) := by
+      rw [←Finset.sum_neg_distrib]
+      apply Finset.sum_congr rfl
+      intro P _
+      split_ifs <;> simp
+    rw [he] at h
+    omega
+
+theorem markCoord_charge {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (w : PrivateMark α ι → ℤ)
+    (hv : ∀ j, (∑ x, w x * markCoord pair x j)=0) :
+    (∑ x,w x)=4*(∑ P,w (.inr (.inr P))) := by
+  obtain ⟨ha,hb⟩ := markCoord_relation pair w hv
+  have h := relation_charge pair hp (fun i => w (.inl i))
+    (fun P => w (.inr (.inl P))) (fun P => w (.inr (.inr P))) ha hb
+  rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
+  linarith
+
+theorem markCoord_zero_weight {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P, (pair P).card=2) (hinj : Function.Injective pair)
+    (w : PrivateMark α ι → ℤ) (hv : ∀ j, (∑ x, w x * markCoord pair x j)=0)
+    (ht : (∑ x,w x)=0) (hsmall : (∑ x,|w x|)≤4) :
+    ∀ x,w x=0 := by
+  obtain ⟨ha,hb⟩ := markCoord_relation pair w hv
+  rw [Fintype.sum_sum_type,Fintype.sum_sum_type] at ht hsmall
+  have h := weight_zero_small_relation pair hp hinj (fun i => w (.inl i))
+    (fun P => w (.inr (.inl P))) (fun P => w (.inr (.inr P))) ha hb
+    (by linarith) (by linarith)
+  rintro (i | (P | P))
+  · exact h.1 i
+  · exact h.2.1 P
+  · exact h.2.2 P
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.markCoord_abs_le_one
+#print axioms ReflectedRepair.markCoord_relation
+#print axioms ReflectedRepair.markCoord_charge
+#print axioms ReflectedRepair.markCoord_zero_weight
