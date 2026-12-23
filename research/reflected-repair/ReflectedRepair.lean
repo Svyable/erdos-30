@@ -90,21 +90,21 @@ theorem repair_iff (t : ℤ) {A I J : Set ℤ}
       rcases hc with hc | ⟨ci,hc,rfl⟩ <;>
       rcases hd with hd | ⟨di,hd,rfl⟩
     · exact hA (hJ ha) (hJ hb) (hJ hc) (hJ hd) he
-    · exact ((one (hI hd) (hJ hc) (hJ ha) (hJ hb) (by omega)).symm').swapRight
-    · exact (one (hI hc) (hJ hd) (hJ ha) (hJ hb) (by omega)).symm'
+    · exact ((one (hI hd) (hJ hc) (hJ ha) (hJ hb) (by dsimp only at he ⊢; omega)).symm').swapRight
+    · exact (one (hI hc) (hJ hd) (hJ ha) (hJ hb) (by dsimp only at he ⊢; omega)).symm'
     · exact False.elim (hcross ci hc di hd a ha b hb he.symm)
-    · exact (one (hI hb) (hJ ha) (hJ hc) (hJ hd) (by omega)).swapLeft
-    · exact ((mixed hb ha hd hc (by omega)).swapLeft).swapRight
-    · exact (mixed hb ha hc hd (by omega)).swapLeft
+    · exact (one (hI hb) (hJ ha) (hJ hc) (hJ hd) (by dsimp only at he ⊢; omega)).swapLeft
+    · exact ((mixed hb ha hd hc (by dsimp only at he ⊢; omega)).swapLeft).swapRight
+    · exact (mixed hb ha hc hd (by dsimp only at he ⊢; omega)).swapLeft
     · exact three (hJ ha) (hI hb) (hI hc) (hI hd) he
     · exact one (hI ha) (hJ hb) (hJ hc) (hJ hd) he
-    · exact (mixed ha hb hd hc (by omega)).swapRight
+    · exact (mixed ha hb hd hc (by dsimp only at he ⊢; omega)).swapRight
     · exact mixed ha hb hc hd he
-    · exact (three (hJ hb) (hI ha) (hI hc) (hI hd) (by omega)).swapLeft
+    · exact (three (hJ hb) (hI ha) (hI hc) (hI hd) (by dsimp only at he ⊢; omega)).swapLeft
     · exact False.elim (hcross ai ha bi hb c hc d hd he)
-    · exact (three (hJ hc) (hI hd) (hI ha) (hI hb) (by omega)).symm'
-    · exact ((three (hJ hd) (hI hc) (hI ha) (hI hb) (by omega)).symm').swapRight
-    · exact (hA (hI ha) (hI hb) (hI hc) (hI hd) (by omega)).mirror t
+    · exact (three (hJ hc) (hI hd) (hI ha) (hI hb) (by dsimp only at he ⊢; omega)).symm'
+    · exact ((three (hJ hd) (hI hc) (hI ha) (hI hb) (by dsimp only at he ⊢; omega)).symm').swapRight
+    · exact (hA (hI ha) (hI hb) (hI hc) (hI hd) (by dsimp only at he ⊢; omega)).mirror t
 
 /-- The two necessary collision constraints in a quartet, recorded as
 a finite exact model. No geometric or analytic premise enters this count. -/
