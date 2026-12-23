@@ -50,10 +50,14 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target5"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRadix.olean "$target5" | tee -a audit.log
           lake env leanchecker -v ReflectedRadix
+          target6=research/reflected-repair/ReflectedZeroCharge.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target6"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedZeroCharge.olean "$target6" | tee -a audit.log
+          lake env leanchecker -v ReflectedZeroCharge
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation'}
+          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation','weight_zero_small_relation'}
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
