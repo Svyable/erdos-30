@@ -1,0 +1,71 @@
+name: Reflected quartet repair
+on:
+  push:
+    paths:
+      - 'research/reflected-repair/**'
+      - '.github/workflows/reflected-quartet-repair.yml'
+  pull_request:
+    paths:
+      - 'research/reflected-repair/**'
+      - '.github/workflows/reflected-quartet-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          lint: false
+          test: false
+      - name: Strict proof, independent kernel and integer controls
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          target=research/reflected-repair/ReflectedRepair.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target"; then exit 1; fi
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRepair.olean "$target" | tee audit.log
+          lake env leanchecker -v ReflectedRepair
+          target2=research/reflected-repair/ReflectedRepairGeneral.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRepairGeneral.olean "$target2" | tee -a audit.log
+          lake env leanchecker -v ReflectedRepairGeneral
+          target3=research/reflected-repair/ReflectedQuartetGeometry.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedQuartetGeometry.olean "$target3" | tee -a audit.log
+          lake env leanchecker -v ReflectedQuartetGeometry
+          target4=research/reflected-repair/ReflectedIndependentPairs.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target4"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedIndependentPairs.olean "$target4" | tee -a audit.log
+          lake env leanchecker -v ReflectedIndependentPairs
+          target5=research/reflected-repair/ReflectedRadix.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target5"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRadix.olean "$target5" | tee -a audit.log
+          lake env leanchecker -v ReflectedRadix
+          target6=research/reflected-repair/ReflectedZeroCharge.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target6"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedZeroCharge.olean "$target6" | tee -a audit.log
+          lake env leanchecker -v ReflectedZeroCharge
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation','weight_zero_small_relation','markCoord_abs_le_one','markCoord_relation','markCoord_charge','markCoord_zero_weight','fourWeight_sum','fourWeight_abs_sum_le','privateEncode_four_relation','markCoord_weight_four_le_one','privateEncode_charge_ne_two','privateEncode_injective','privateEncode_sidon','privateEncode_neg_disjoint','privateEncode_no_double','privateEncode_single_safe','privateEncode_pair_sum','universal_upper_sharp'}
+          for n in expected:
+              name = 'ReflectedRepair.'+n
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
+          PY
+          python3 research/reflected-repair/check.py
+          python3 -O research/reflected-repair/check.py
+          python3 research/reflected-repair/check_general.py
