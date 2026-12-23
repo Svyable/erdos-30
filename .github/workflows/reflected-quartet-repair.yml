@@ -1,0 +1,50 @@
+name: Reflected quartet repair
+on:
+  push:
+    paths:
+      - 'research/reflected-repair/**'
+      - '.github/workflows/reflected-quartet-repair.yml'
+  pull_request:
+    paths:
+      - 'research/reflected-repair/**'
+      - '.github/workflows/reflected-quartet-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          lint: false
+          test: false
+      - name: Strict proof, independent kernel and integer controls
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          target=research/reflected-repair/ReflectedRepair.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target"; then exit 1; fi
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRepair.olean "$target" | tee audit.log
+          lake env leanchecker -v ReflectedRepair
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          expected={'repair_iff','quartet_exact_budget'}
+          for n in expected:
+              name = 'ReflectedRepair.'+n
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
+          PY
+          python3 research/reflected-repair/check.py
+          python3 -O research/reflected-repair/check.py
