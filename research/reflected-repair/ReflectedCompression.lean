@@ -156,3 +156,188 @@ end ReflectedRepair
 #print axioms ReflectedRepair.project_collision
 #print axioms ReflectedRepair.bounded_collision_projection
 #print axioms ReflectedRepair.project_abs_le
+
+
+namespace ReflectedRepair
+
+/-- A compressed projection is a signed Freiman isomorphism of the
+original balanced radix marks (all signed quadruple relations). -/
+theorem compressed_signed_marks {κ : Type*} [Fintype κ] {n : ℕ}
+    (v : κ → Fin n → ℤ) (hv : ∀ a i, |v a i|≤1) :
+    ∃ f : κ → ℤ,
+      (∀ a,|f a|≤(n:ℤ)*(((2*Fintype.card κ)^4+1:ℕ):ℤ)) ∧
+      ∀ p : SignedQuad κ,
+        signedMark f p.1+signedMark f p.2.1 =
+          signedMark f p.2.2.1+signedMark f p.2.2.2 ↔
+        signedMark (fun a => radix (v a)) p.1+
+          signedMark (fun a => radix (v a)) p.2.1 =
+          signedMark (fun a => radix (v a)) p.2.2.1+
+          signedMark (fun a => radix (v a)) p.2.2.2 := by
+  classical
+  obtain ⟨w,hw,havoid⟩ := bounded_collision_projection v
+  refine ⟨fun a => project w (v a),fun a => project_abs_le w (v a) _ hw (hv a),?_⟩
+  intro p
+  let w₀ : Fin n → ℤ := fun i => 5^i.val
+  have hsmall (q : Bool×κ) (i : Fin n) : |signedMark (fun a=>v a i) q|≤1 := by
+    obtain ⟨b,a⟩ := q
+    cases b <;> simpa [signedMark] using hv a i
+  have hc (i : Fin n) : |collisionForm v p i|<5 := by
+    have h1 := abs_le.mp (hsmall p.1 i)
+    have h2 := abs_le.mp (hsmall p.2.1 i)
+    have h3 := abs_le.mp (hsmall p.2.2.1 i)
+    have h4 := abs_le.mp (hsmall p.2.2.2 i)
+    unfold collisionForm
+    exact abs_lt.mpr ⟨by omega,by omega⟩
+  have hrad : project w₀ (collisionForm v p)=0 ↔ collisionForm v p=0 := by
+    constructor
+    · intro h
+      exact funext (radix_zero _ hc h)
+    · intro h
+      rw [h]
+      simp [project]
+  have h1 := project_collision v w p
+  have h2 := project_collision v w₀ p
+  change project w₀ (collisionForm v p) =
+    signedMark (fun a=>radix (v a)) p.1+
+    signedMark (fun a=>radix (v a)) p.2.1-
+    signedMark (fun a=>radix (v a)) p.2.2.1-
+    signedMark (fun a=>radix (v a)) p.2.2.2 at h2
+  constructor
+  · intro h
+    have hzero : project w (collisionForm v p)=0 := by omega
+    have hzero' := hrad.mpr ((havoid p).mp hzero)
+    omega
+  · intro h
+    have hzero : project w₀ (collisionForm v p)=0 := by omega
+    have hzero' := (havoid p).mpr (hrad.mp hzero)
+    omega
+
+/-- Signed pair equality is already contained in the four-term
+equivalence, by padding with one common summand. -/
+theorem signed_eq_iff {κ : Type*} (f g : κ → ℤ)
+    (h : ∀ p : SignedQuad κ,
+      signedMark f p.1+signedMark f p.2.1 =
+        signedMark f p.2.2.1+signedMark f p.2.2.2 ↔
+      signedMark g p.1+signedMark g p.2.1 =
+        signedMark g p.2.2.1+signedMark g p.2.2.2)
+    (a b : Bool×κ) : signedMark f a=signedMark f b ↔ signedMark g a=signedMark g b := by
+  have hh := h (a,a,b,a)
+  constructor
+  · intro he
+    have hr := hh.mp (by dsimp only; omega)
+    dsimp only at hr
+    omega
+  · intro he
+    have hr := hh.mpr (by dsimp only; omega)
+    dsimp only at hr
+    omega
+
+/-- Every subset of signed labels has exactly the same Sidon property
+under an encoding preserving the four-term relations. -/
+theorem signed_sidon_iff {κ : Type*} (f g : κ → ℤ)
+    (h : ∀ p : SignedQuad κ,
+      signedMark f p.1+signedMark f p.2.1 =
+        signedMark f p.2.2.1+signedMark f p.2.2.2 ↔
+      signedMark g p.1+signedMark g p.2.1 =
+        signedMark g p.2.2.1+signedMark g p.2.2.2)
+    (S : Set (Bool×κ)) : Sidon (signedMark f '' S) ↔ Sidon (signedMark g '' S) := by
+  constructor
+  · intro hs _ _ _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ he
+    have hm := hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩
+      ((h (a,b,c,d)).mpr he)
+    rcases hm with ⟨h1,h2⟩ | ⟨h1,h2⟩
+    · exact Or.inl ⟨(signed_eq_iff f g h a c).mp h1,(signed_eq_iff f g h b d).mp h2⟩
+    · exact Or.inr ⟨(signed_eq_iff f g h a d).mp h1,(signed_eq_iff f g h b c).mp h2⟩
+  · intro hs _ _ _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ he
+    have hm := hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩
+      ((h (a,b,c,d)).mp he)
+    rcases hm with ⟨h1,h2⟩ | ⟨h1,h2⟩
+    · exact Or.inl ⟨(signed_eq_iff f g h a c).mpr h1,(signed_eq_iff f g h b d).mpr h2⟩
+    · exact Or.inr ⟨(signed_eq_iff f g h a d).mpr h1,(signed_eq_iff f g h b c).mpr h2⟩
+
+/-- The signed label set of a reflected repair, independent of the
+particular integer encoding. -/
+def repairLabels {κ : Type*} (I J : Set κ) : Set (Bool×κ) :=
+  (fun a => (true,a)) '' J ∪ (fun a => (false,a)) '' I
+
+theorem repairLabels_image {κ : Type*} (f : κ → ℤ) (I J : Set κ) :
+    signedMark f '' repairLabels I J = repaired 0 (f '' I) (f '' J) := by
+  ext x
+  constructor
+  · rintro ⟨p,hp,rfl⟩
+    rcases hp with ⟨a,ha,rfl⟩ | ⟨a,ha,rfl⟩
+    · exact Or.inl ⟨a,ha,by simp [signedMark]⟩
+    · exact Or.inr ⟨f a,⟨a,ha,rfl⟩,by simp [signedMark]⟩
+  · rintro (⟨a,ha,rfl⟩ | ⟨y,⟨a,ha,hy⟩,rfl⟩)
+    · exact ⟨(true,a),Or.inl ⟨a,ha,rfl⟩,by simp [signedMark]⟩
+    · subst y
+      exact ⟨(false,a),Or.inr ⟨a,ha,rfl⟩,by simp [signedMark]⟩
+
+/-- Polynomial-size integer graph realization, with exactly the same
+repair constraints for every choice of retained labels. -/
+theorem privateGraph_compressed {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2) (hinj : Function.Injective pair) :
+    ∃ f : PrivateMark α ι → ℤ,
+      (∀ a, |f a|≤(Fintype.card (α⊕ι):ℤ)*
+        (((2*Fintype.card (PrivateMark α ι))^4+1:ℕ):ℤ)) ∧
+      Function.Injective f ∧ Sidon (Set.range f) ∧
+      (∀ a, -f a∉Set.range f) ∧
+      (∀ a, Sidon (insert (-f a) (Set.range f))) ∧
+      ∀ J : Finset (PrivateMark α ι),
+        Sidon (repaired 0 (Set.range (fun p : ι⊕ι => f (.inr p)))
+          (f '' (↑J : Set (PrivateMark α ι)))) ↔
+        (∀ a b : ι⊕ι, Sum.inr a∈J → Sum.inr b∈J → a=b) ∧
+        (∀ P,∃ i∈pair P,Sum.inl i∉J) := by
+  classical
+  let v (a : PrivateMark α ι) (i : Fin (Fintype.card (α⊕ι))) :=
+    markCoord pair a ((Fintype.equivFin (α⊕ι)).symm i)
+  obtain ⟨f,hb,h⟩ := compressed_signed_marks v (fun a i => markCoord_abs_le_one pair a _)
+  let g := privateEncode pair
+  have hg : Function.Injective g := privateEncode_injective pair hp hinj
+  have hfg : ∀ p : SignedQuad (PrivateMark α ι),
+      signedMark f p.1+signedMark f p.2.1 =
+        signedMark f p.2.2.1+signedMark f p.2.2.2 ↔
+      signedMark g p.1+signedMark g p.2.1 =
+        signedMark g p.2.2.1+signedMark g p.2.2.2 := h
+  have hf : Function.Injective f := by
+    intro a b he
+    apply hg
+    exact (signed_eq_iff f g hfg (true,a) (true,b)).mp (by simpa [signedMark] using he)
+  have htransfer (I J : Set (PrivateMark α ι)) :
+      Sidon (repaired 0 (f '' I) (f '' J)) ↔ Sidon (repaired 0 (g '' I) (g '' J)) := by
+    rw [←repairLabels_image,←repairLabels_image]
+    exact signed_sidon_iff f g hfg (repairLabels I J)
+  refine ⟨f,hb,hf,?_,?_,?_,?_⟩
+  · have hs := (htransfer ∅ Set.univ).mpr (by simpa [repaired,reflect] using
+      privateEncode_sidon pair hp hinj)
+    simpa [repaired,reflect] using hs
+  · intro a ⟨b,he⟩
+    have he' : signedMark f (false,a)=signedMark f (true,b) := by simpa [signedMark] using he.symm
+    have hh := (signed_eq_iff f g hfg (false,a) (true,b)).mp he'
+    exact privateEncode_neg_disjoint pair hp a b (by simpa [signedMark,g] using hh)
+  · intro a
+    have hs := (htransfer {a} Set.univ).mpr (by
+      simpa [repaired,reflect,Set.union_comm,Set.singleton_union] using privateEncode_single_safe pair hp hinj a)
+    simpa [repaired,reflect,Set.union_comm,Set.singleton_union] using hs
+  · intro J
+    have h' := htransfer (Set.range (Sum.inr : ι⊕ι → PrivateMark α ι)) (↑J : Set (PrivateMark α ι))
+    have he (q : PrivateMark α ι → ℤ) :
+        q '' Set.range (Sum.inr : ι⊕ι → PrivateMark α ι) =
+          Set.range (fun x : ι⊕ι => q (.inr x)) := by
+      ext x
+      constructor
+      · rintro ⟨p,⟨a,rfl⟩,rfl⟩
+        exact ⟨a,rfl⟩
+      · rintro ⟨a,rfl⟩
+        exact ⟨.inr a,⟨a,rfl⟩,rfl⟩
+    rw [he f,he g] at h'
+    exact h'.trans (privateGraph_repair_iff pair hp hinj J)
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.compressed_signed_marks
+#print axioms ReflectedRepair.signed_eq_iff
+#print axioms ReflectedRepair.signed_sidon_iff
+#print axioms ReflectedRepair.repairLabels_image
+#print axioms ReflectedRepair.privateGraph_compressed
