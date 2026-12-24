@@ -212,3 +212,67 @@ end ReflectedRepair
 #print axioms ReflectedRepair.restrictedTriple_degree
 #print axioms ReflectedRepair.restrictedTriple_vertex_card
 #print axioms ReflectedRepair.restrictedTriple_degree_lower
+
+
+namespace ReflectedRepair
+
+/-- A cyclic three-layer successor. -/
+def layerNext (i : Fin 3) : Fin 3 := i+1
+
+theorem layerNext_ne (i : Fin 3) : layerNext i≠i := by fin_cases i <;> decide
+theorem layerNext_twice_ne (i : Fin 3) : layerNext (layerNext i)≠i := by fin_cases i <;> decide
+theorem layerNext_orientation (i j : Fin 3) (h : i≠j) :
+    j=layerNext i ∨ i=layerNext j := by fin_cases i <;> fin_cases j <;> decide at h ⊢
+
+/-- Ordinary blocks are shared by the Bose and Skolem constructions. -/
+def ordinaryBlock {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
+    (a b : Q) (j : Fin 3) : Finset (Q×Fin 3) :=
+  {(a,j),(b,j),(op a b,layerNext j)}
+
+theorem ordinaryBlock_card {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
+    (a b : Q) (hab : a≠b) (j : Fin 3) :
+    (ordinaryBlock op a b j).card=3 := by
+  have hnext:=layerNext_ne j
+  simp [ordinaryBlock,hab,hnext,Ne.symm hnext,Finset.card_insert_of_notMem]
+
+theorem ordinaryBlock_swap {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
+    (hcomm : ∀ a b,op a b=op b a) (a b : Q) (j : Fin 3) :
+    ordinaryBlock op a b j=ordinaryBlock op b a j := by
+  unfold ordinaryBlock
+  rw [hcomm a b]
+  ext x
+  simp [or_comm,or_left_comm]
+
+/-- A pair in one layer determines the two base points of the ordinary
+block. This holds for an arbitrary operation, with no quasigroup premise. -/
+theorem ordinary_same_pair {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
+    {a b x y : Q} {j i : Fin 3} (hxy : x≠y)
+    (hx : (x,i)∈ordinaryBlock op a b j)
+    (hy : (y,i)∈ordinaryBlock op a b j) :
+    j=i ∧ ((x=a ∧ y=b) ∨ (x=b ∧ y=a)) := by
+  have hn := layerNext_ne j
+  simp only [ordinaryBlock,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at hx hy
+  rcases hx with hx|hx|hx <;> rcases hy with hy|hy|hy <;> aesop
+
+/-- A pair in consecutive layers fixes the ordinary block's base
+layer and the quasigroup equation for its other base point. -/
+theorem ordinary_next_pair {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
+    {a b x y : Q} {j i : Fin 3}
+    (hx : (x,i)∈ordinaryBlock op a b j)
+    (hy : (y,layerNext i)∈ordinaryBlock op a b j) :
+    j=i ∧ ((x=a ∧ y=op a b) ∨ (x=b ∧ y=op a b)) := by
+  have hnj := layerNext_ne j
+  have hni := layerNext_ne i
+  have ht := layerNext_twice_ne j
+  simp only [ordinaryBlock,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at hx hy
+  rcases hx with hx|hx|hx <;> rcases hy with hy|hy|hy <;> aesop
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.layerNext_ne
+#print axioms ReflectedRepair.layerNext_twice_ne
+#print axioms ReflectedRepair.layerNext_orientation
+#print axioms ReflectedRepair.ordinaryBlock_card
+#print axioms ReflectedRepair.ordinaryBlock_swap
+#print axioms ReflectedRepair.ordinary_same_pair
+#print axioms ReflectedRepair.ordinary_next_pair
