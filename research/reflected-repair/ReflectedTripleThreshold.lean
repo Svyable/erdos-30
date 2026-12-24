@@ -232,3 +232,140 @@ end ReflectedRepair
 #print axioms ReflectedRepair.crossNeighbor_triple
 #print axioms ReflectedRepair.crossNeighbor_low_degree
 #print axioms ReflectedRepair.repair_keep_one_le_five
+
+
+namespace ReflectedRepair
+
+def sidonFin (S : Finset ℤ) : Prop :=
+  ∀ a∈S,∀ b∈S,∀ c∈S,∀ d∈S,a+b=c+d → PairMatch a b c d
+
+instance (S : Finset ℤ) : Decidable (sidonFin S) := by
+  unfold sidonFin PairMatch
+  infer_instance
+
+theorem sidonFin_iff (S : Finset ℤ) : sidonFin S ↔ Sidon (↑S : Set ℤ) := Iff.rfl
+
+def conflictFin (t : ℤ) (I : Finset ℤ) (p q : ℤ) : Prop :=
+  p≠q ∧ ((p∈I ∧ q∈I) ∨ ∃ i∈I,∃ k∈I,(t-i)+(t-k)=p+q)
+
+instance (t : ℤ) (I : Finset ℤ) (p q : ℤ) : Decidable (conflictFin t I p q) := by
+  unfold conflictFin
+  infer_instance
+
+theorem conflictFin_iff (t : ℤ) (I : Finset ℤ) (p q : ℤ) :
+    conflictFin t I p q ↔ repairConflict t (↑I : Set ℤ) p q := Iff.rfl
+
+def sixSelected : Finset ℤ := {32,49,11,45,50,43}
+def sixOutside : Finset ℤ := {-92,-127,-137,-104}
+def sixOld : Finset ℤ := sixSelected ∪ sixOutside
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem sixOld_sidon : Sidon (↑sixOld : Set ℤ) :=
+  (sidonFin_iff _).mp (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem sixOld_single_safe :
+    ∀ i∈(↑sixOld : Set ℤ),Sidon (insert (0-i) (↑sixOld : Set ℤ)) := by
+  have h : ∀ i∈sixOld,sidonFin (insert (0-i) sixOld) := by decide +kernel
+  intro i hi
+  simpa only [Finset.coe_insert] using (sidonFin_iff _).mp (h i hi)
+
+theorem sixOld_disjoint :
+    ∀ i∈(↑sixOld : Set ℤ),0-i∉(↑sixOld : Set ℤ) := by
+  have h : ∀ i∈sixOld,0-i∉sixOld := by decide +kernel
+  exact h
+
+theorem sixSelected_two_neighbors :
+    ∀ s∈sixSelected,∃ b∈sixOutside,∃ c∈sixOutside,
+      b≠c ∧ conflictFin 0 sixSelected s b ∧ conflictFin 0 sixSelected s c := by
+  decide +kernel
+
+/-- Exact sharpness on this genuine globally safe ten-mark Sidon instance.
+The maximal retained size is four; any retained selected old mark lowers
+it to at most three. -/
+theorem six_survivor_upper (J : Finset ℤ) (hJ : J⊆sixOld)
+    (hrep : Sidon (repaired 0 (↑sixSelected : Set ℤ) (↑J : Set ℤ))) :
+    J.card≤4 ∧ ((J∩sixSelected).Nonempty → J.card≤3) := by
+  classical
+  have hI : sixSelected⊆sixOld := Finset.subset_union_left
+  have hfree := (repair_iff_conflict_free 0 (A:=↑sixOld) (I:=↑sixSelected) (J:=↑J)
+    sixOld_sidon (by simpa only [Finset.coe_subset] using hI)
+    (by simpa only [Finset.coe_subset] using hJ) sixOld_single_safe sixOld_disjoint).mp hrep
+  let X := J∩sixSelected
+  let Y := J∩sixOutside
+  have hd : Disjoint sixSelected sixOutside := by decide +kernel
+  have hXY : Disjoint X Y := by
+    apply Finset.disjoint_left.mpr
+    intro x hx hy
+    exact Finset.disjoint_left.mp hd (Finset.mem_inter.mp hx).2 (Finset.mem_inter.mp hy).2
+  have hU : X∪Y=J := by
+    ext x
+    simp only [X,Y,Finset.mem_union,Finset.mem_inter]
+    constructor
+    · rintro (⟨h,_⟩|⟨h,_⟩) <;> exact h
+    · intro hx
+      have h := Finset.mem_union.mp (hJ hx)
+      exact h.elim (fun h=>Or.inl ⟨hx,h⟩) (fun h=>Or.inr ⟨hx,h⟩)
+  have hsum := Finset.card_union_of_disjoint hXY
+  rw [hU] at hsum
+  have hX : X.card≤1 := by
+    apply Finset.card_le_one.mpr
+    intro p hp q hq
+    by_contra hne
+    exact hfree p (Finset.mem_inter.mp hp).1 q (Finset.mem_inter.mp hq).1
+      ⟨hne,Or.inl ⟨(Finset.mem_inter.mp hp).2,(Finset.mem_inter.mp hq).2⟩⟩
+  have hOc : sixOutside.card=4 := by decide
+  have hY : Y.card≤4 := (Finset.card_le_card (Finset.inter_subset_right)).trans (by rw [hOc])
+  have hs : X.Nonempty → J.card≤3 := by
+    intro h
+    obtain ⟨s,hs⟩ := h
+    obtain ⟨b,hb,c,hc,hbc,h1,h2⟩ := sixSelected_two_neighbors s (Finset.mem_inter.mp hs).2
+    have hbJ : b∉J := fun h=>hfree s (Finset.mem_inter.mp hs).1 b h ((conflictFin_iff _ _ _ _).mp h1)
+    have hcJ : c∉J := fun h=>hfree s (Finset.mem_inter.mp hs).1 c h ((conflictFin_iff _ _ _ _).mp h2)
+    have hsub : Y⊆sixOutside\{b,c} := by
+      intro x hx
+      exact Finset.mem_sdiff.mpr ⟨(Finset.mem_inter.mp hx).2,by
+        simp only [Finset.mem_insert,Finset.mem_singleton,not_or]
+        exact ⟨fun e=>hbJ (e ▸ (Finset.mem_inter.mp hx).1),fun e=>hcJ (e ▸ (Finset.mem_inter.mp hx).1)⟩⟩
+    have hp : ({b,c}:Finset ℤ)⊆sixOutside := by simp [hb,hc]
+    have hle := Finset.card_le_card hsub
+    rw [Finset.card_sdiff_of_subset hp,hOc,Finset.card_pair hbc] at hle
+    omega
+  constructor
+  · by_cases h : X.Nonempty
+    · exact (hs h).trans (by decide)
+    · have h0 : X.card=0 := Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp h)
+      omega
+  · exact hs
+
+def sixRetained : Finset ℤ := {32,-137,-104}
+
+theorem repairedFin_eq (t : ℤ) (I J : Finset ℤ) :
+    (↑(J∪I.image (fun x=>t-x)) : Set ℤ)=repaired t (↑I : Set ℤ) (↑J : Set ℤ) := by
+  simp [repaired,reflect]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem six_survivor_attainment :
+    sixOutside⊆sixOld ∧ sixOutside.card=4 ∧
+      Sidon (repaired 0 (↑sixSelected : Set ℤ) (↑sixOutside : Set ℤ)) ∧
+    sixRetained⊆sixOld ∧ sixRetained.card=3 ∧ (sixRetained∩sixSelected).Nonempty ∧
+      Sidon (repaired 0 (↑sixSelected : Set ℤ) (↑sixRetained : Set ℤ)) := by
+  have h0 : sidonFin (sixOutside∪sixSelected.image (fun x=>0-x)) := by decide +kernel
+  have h1 : sidonFin (sixRetained∪sixSelected.image (fun x=>0-x)) := by decide +kernel
+  refine ⟨by decide,by decide,?_,by decide,by decide,by decide,?_⟩
+  · rw [←repairedFin_eq]
+    exact (sidonFin_iff _).mp h0
+  · rw [←repairedFin_eq]
+    exact (sidonFin_iff _).mp h1
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.sixOld_sidon
+#print axioms ReflectedRepair.sixOld_single_safe
+#print axioms ReflectedRepair.sixOld_disjoint
+#print axioms ReflectedRepair.sixSelected_two_neighbors
+#print axioms ReflectedRepair.six_survivor_upper
+#print axioms ReflectedRepair.six_survivor_attainment
