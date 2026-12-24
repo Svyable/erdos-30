@@ -14,7 +14,7 @@ theorem bounded_bucket_fixed_last {n : ℕ} (F : Finset (Fin (n+1) → ℤ))
   classical
   induction n with
   | zero =>
-    refine ⟨fun _=>1,fun _=>⟨le_rfl,by omega⟩,rfl,?_⟩
+    refine ⟨fun _=>1,fun _=>⟨le_rfl,show (1:ℤ)≤(B:ℤ) by omega⟩,rfl,?_⟩
     intro a ha hz
     apply hF a ha
     funext i
