@@ -242,13 +242,23 @@ theorem signed_sidon_iff {κ : Type*} (f g : κ → ℤ)
         signedMark g p.2.2.1+signedMark g p.2.2.2)
     (S : Set (Bool×κ)) : Sidon (signedMark f '' S) ↔ Sidon (signedMark g '' S) := by
   constructor
-  · intro hs _ _ _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ he
+  · intro hs x y z w hx hy hz hw he
+    obtain ⟨a,ha,hae⟩ := hx
+    obtain ⟨b,hb,hbe⟩ := hy
+    obtain ⟨c,hc,hce⟩ := hz
+    obtain ⟨d,hd,hde⟩ := hw
+    rw [←hae,←hbe,←hce,←hde] at he ⊢
     have hm : PairMatch (signedMark f a) (signedMark f b) (signedMark f c) (signedMark f d) :=
       hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ ((h (a,b,c,d)).mpr he)
     rcases hm with ⟨h1,h2⟩ | ⟨h1,h2⟩
     · exact Or.inl ⟨(signed_eq_iff f g h a c).mp h1,(signed_eq_iff f g h b d).mp h2⟩
     · exact Or.inr ⟨(signed_eq_iff f g h a d).mp h1,(signed_eq_iff f g h b c).mp h2⟩
-  · intro hs _ _ _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ he
+  · intro hs x y z w hx hy hz hw he
+    obtain ⟨a,ha,hae⟩ := hx
+    obtain ⟨b,hb,hbe⟩ := hy
+    obtain ⟨c,hc,hce⟩ := hz
+    obtain ⟨d,hd,hde⟩ := hw
+    rw [←hae,←hbe,←hce,←hde] at he ⊢
     have hm : PairMatch (signedMark g a) (signedMark g b) (signedMark g c) (signedMark g d) :=
       hs ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩ ⟨c,hc,rfl⟩ ⟨d,hd,rfl⟩ ((h (a,b,c,d)).mp he)
     rcases hm with ⟨h1,h2⟩ | ⟨h1,h2⟩
@@ -322,7 +332,7 @@ theorem privateGraph_compressed {α ι : Type*} [Fintype α] [Fintype ι]
     have hs := htransfer {a} Set.univ
     have hsets (q : PrivateMark α ι → ℤ) : repaired 0 (q '' {a}) (q '' Set.univ) = insert (-q a) (Set.range q) := by
       ext x
-      simp [repaired,reflect,or_comm]
+      simp [repaired,reflect]
     rw [hsets f,hsets g] at hs
     exact hs.mpr (privateEncode_single_safe pair hp hinj a)
   · intro J
