@@ -222,3 +222,113 @@ end ReflectedRepair
 #print axioms ReflectedRepair.linearTriple_no_mixed_sign
 #print axioms ReflectedRepair.linearTriple_nonneg_short
 #print axioms ReflectedRepair.linearTriple_short_relation
+
+
+namespace ReflectedRepair
+
+/-- The selected marks are independent lattice units, and each outside
+mark is the negative sum of the three units in its triple. -/
+def tripleCoord {α ι : Type*} [DecidableEq α] (triple : ι→Finset α)
+    (a : α⊕ι) (i : α) : ℤ :=
+  match a with
+  | .inl j => if j=i then 1 else 0
+  | .inr P => if i∈triple P then -1 else 0
+
+theorem tripleCoord_abs_le_one {α ι : Type*} [DecidableEq α]
+    (triple : ι→Finset α) (a : α⊕ι) (i : α) :
+    |tripleCoord triple a i|≤1 := by
+  rcases a with a|a <;> simp only [tripleCoord] <;> split_ifs <;> norm_num
+
+noncomputable def tripleEncode {α ι : Type*} [Fintype α] [DecidableEq α]
+    (triple : ι→Finset α) (a : α⊕ι) : ℤ :=
+  radix (fun j=>tripleCoord triple a ((Fintype.equivFin α).symm j))
+
+theorem tripleEncode_four_relation {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (a b c d : α⊕ι) (sa sb sc sd : ℤ)
+    (ha : |sa|≤1) (hb : |sb|≤1) (hc : |sc|≤1) (hd : |sd|≤1)
+    (he : sa*tripleEncode triple a+sb*tripleEncode triple b+
+      sc*tripleEncode triple c+sd*tripleEncode triple d=0) :
+    ∀ i,(∑ z,fourWeight a b c d sa sb sc sd z * tripleCoord triple z i)=0 := by
+  classical
+  have H := radix_four_relation
+    (fun j=>tripleCoord triple a ((Fintype.equivFin α).symm j))
+    (fun j=>tripleCoord triple b ((Fintype.equivFin α).symm j))
+    (fun j=>tripleCoord triple c ((Fintype.equivFin α).symm j))
+    (fun j=>tripleCoord triple d ((Fintype.equivFin α).symm j))
+    (fun j=>tripleCoord_abs_le_one triple a _) (fun j=>tripleCoord_abs_le_one triple b _)
+    (fun j=>tripleCoord_abs_le_one triple c _) (fun j=>tripleCoord_abs_le_one triple d _)
+    sa sb sc sd ha hb hc hd he
+  intro i
+  have h := H (Fintype.equivFin α i)
+  simp at h
+  simpa [fourWeight,pointWeight,add_mul,Finset.sum_add_distrib,mul_ite,ite_mul,
+    Finset.sum_ite_eq',mul_assoc] using h
+
+theorem tripleCoord_relation {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (w : α⊕ι→ℤ) (h : ∀ i,(∑ z,w z*tripleCoord triple z i)=0) :
+    ∀ i,w (.inl i)=∑ P,if i∈triple P then w (.inr P) else 0 := by
+  classical
+  intro i
+  have hi:=h i
+  rw [Fintype.sum_sum_type] at hi
+  have h1 : (∑ j : α,w (.inl j)*tripleCoord triple (.inl j) i)=w (.inl i) := by
+    simp [tripleCoord,mul_ite]
+  have h2 : (∑ P : ι,w (.inr P)*tripleCoord triple (.inr P) i)=
+      -(∑ P,if i∈triple P then w (.inr P) else 0) := by
+    rw [←Finset.sum_neg_distrib]
+    apply Finset.sum_congr rfl
+    intro P _
+    by_cases hp : i∈triple P <;> simp [tripleCoord,hp]
+  rw [h1,h2] at hi
+  omega
+
+/-- All signed relations of integral L1 weight at most four in the
+actual lattice are either zero or one complete triple plus its outside
+mark, all with the same sign. -/
+theorem tripleCoord_short_classify {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (w : α⊕ι→ℤ) (h : ∀ i,(∑ z,w z*tripleCoord triple z i)=0)
+    (hL : (∑ z,|w z|)≤4) :
+    (∀ z,w z=0) ∨
+      ∃ (P : ι) (σ : ℤ),(σ=1 ∨ σ= -1) ∧
+        (∀ Q,w (.inr Q)=if Q=P then σ else 0) ∧
+        (∀ i,w (.inl i)=if i∈triple P then σ else 0) := by
+  rw [Fintype.sum_sum_type] at hL
+  rcases linearTriple_short_relation triple ht hlin (fun i=>w (.inl i))
+    (fun P=>w (.inr P)) (tripleCoord_relation triple w h) hL with hz|hx
+  · exact Or.inl (fun z=>Sum.elim hz.1 hz.2 z)
+  · exact Or.inr hx
+
+theorem tripleCoord_short_charge {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (w : α⊕ι→ℤ) (h : ∀ i,(∑ z,w z*tripleCoord triple z i)=0)
+    (hL : (∑ z,|w z|)≤4) :
+    (∑ z,w z)=0 ∨ (∑ z,w z)=4 ∨ (∑ z,w z)= -4 := by
+  classical
+  rcases tripleCoord_short_classify triple ht hlin w h hL with hz|⟨P,σ,hσ,hP,hU⟩
+  · left
+    simp [hz]
+  · rw [Fintype.sum_sum_type]
+    have h1 : (∑ i : α,w (.inl i))=3*σ := by
+      simp only [hU]
+      rw [←Finset.sum_filter]
+      have hf : univ.filter (fun i=>i∈triple P)=triple P := by ext i; simp
+      rw [hf,Finset.sum_const,nsmul_eq_mul,ht]
+      norm_num
+    have h2 : (∑ Q : ι,w (.inr Q))=σ := by simp [hP]
+    rw [h1,h2]
+    rcases hσ with rfl|rfl <;> norm_num
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.tripleCoord_abs_le_one
+#print axioms ReflectedRepair.tripleEncode_four_relation
+#print axioms ReflectedRepair.tripleCoord_relation
+#print axioms ReflectedRepair.tripleCoord_short_classify
+#print axioms ReflectedRepair.tripleCoord_short_charge
