@@ -77,7 +77,8 @@ theorem privateGraph_degree_free_projection {α ι : Type*} [Fintype α] [Fintyp
   obtain ⟨wv,hwv,hv⟩ := bounded_unit_projection (Fintype.card α)
   have hVb : 8*(2*(Fintype.card α+1))^3+1≤B := by
     dsimp [B]
-    gcongr <;> norm_num
+    gcongr
+    norm_num
   have hwVB (i : Fin (Fintype.card α)) : 1≤wv i ∧ wv i≤(B:ℤ) :=
     ⟨(hwv i).1,(hwv i).2.trans (by exact_mod_cast hVb)⟩
   let v := affineGraphRow pair wv
@@ -88,7 +89,7 @@ theorem privateGraph_degree_free_projection {α ι : Type*} [Fintype α] [Fintyp
     have h' := affineGraph_active_four pair wv i
     change (activeLetters v i.castSucc).card≤4 at h'
     have hc : (firstBucket F i.castSucc).card≤16*(2*M)^3 := by
-      exact h.trans (by dsimp [M]; gcongr <;> omega)
+      exact h.trans (by dsimp [M]; gcongr; omega)
     apply lt_of_le_of_lt hc
     dsimp [B]
     apply Nat.lt_succ_of_le
