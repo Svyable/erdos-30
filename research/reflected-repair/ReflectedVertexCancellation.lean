@@ -153,8 +153,11 @@ theorem unitLetter_signed {n : ℕ} (a : Option (Bool × Fin n)) (i : Fin n) :
     unitLetter a i = signedMark (fun x=>unitBase x i) (unitSigned a) := by
   rcases a with _ | ⟨b,j⟩
   · simp [unitLetter,unitSigned,unitBase,signedMark]
-  · cases b <;> simp [unitLetter,unitSigned,unitBase,signedMark,eq_comm] <;>
-      (split_ifs; norm_num)
+  · by_cases h : i=j
+    · subst j
+      cases b <;> simp [unitLetter,unitSigned,unitBase,signedMark]
+    · have h' : j≠i := Ne.symm h
+      cases b <;> simp [unitLetter,unitSigned,unitBase,signedMark,h,h']
 
 theorem unitBase_active {n : ℕ} (i : Fin n) :
     (activeLetters (@unitBase n) i).card≤2 := by
