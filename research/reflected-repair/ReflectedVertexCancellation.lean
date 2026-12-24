@@ -154,7 +154,7 @@ theorem unitLetter_signed {n : ℕ} (a : Option (Bool × Fin n)) (i : Fin n) :
   rcases a with _ | ⟨b,j⟩
   · simp [unitLetter,unitSigned,unitBase,signedMark]
   · cases b <;> simp [unitLetter,unitSigned,unitBase,signedMark,eq_comm] <;>
-      split_ifs <;> norm_num
+      (split_ifs; norm_num)
 
 theorem unitBase_active {n : ℕ} (i : Fin n) :
     (activeLetters (@unitBase n) i).card≤2 := by
@@ -162,7 +162,8 @@ theorem unitBase_active {n : ℕ} (i : Fin n) :
       (univ : Finset Bool) ×ˢ ({some i} : Finset (Option (Fin n))) := by
     ext a
     obtain ⟨b,x⟩ := a
-    cases b <;> simp [activeLetters,unitBase,signedMark,ite_ne_right_iff]
+    simp only [activeLetters,Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_product,Finset.mem_singleton]
+    cases b <;> by_cases h : x=some i <;> simp [unitBase,signedMark,h]
   rw [he,Finset.card_product,Finset.card_univ,Finset.card_singleton]
   decide
 
@@ -175,6 +176,10 @@ theorem l1_collision_form {n : ℕ} (a : Fin n → ℤ)
   funext i
   have h := hq i
   simp only [Fin.sum_univ_succ,Fin.sum_univ_zero,add_zero,unitLetter_signed] at h
+  change signedMark (fun x=>unitBase x i) (unitSigned (q 0)) +
+    (signedMark (fun x=>unitBase x i) (unitSigned (q 1)) +
+    (signedMark (fun x=>unitBase x i) (unitSigned (q 2)) +
+     signedMark (fun x=>unitBase x i) (unitSigned (q 3))))=a i at h
   unfold collisionForm
   simp only [signedMark_flip,sub_neg_eq_add]
   linarith
