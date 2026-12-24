@@ -505,3 +505,155 @@ end ReflectedRepair
 #print axioms ReflectedRepair.tripleEncode_neg_disjoint
 #print axioms ReflectedRepair.tripleEncode_no_double
 #print axioms ReflectedRepair.tripleEncode_single_safe
+
+
+namespace ReflectedRepair
+
+theorem tripleEncode_zero_four_classify {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (a b c d : α⊕ι)
+    (he : tripleEncode triple a+tripleEncode triple b+
+      tripleEncode triple c+tripleEncode triple d=0) :
+    ∃ P : ι,
+      (∀ Q,fourWeight a b c d 1 1 1 1 (.inr Q)=if Q=P then 1 else 0) ∧
+      (∀ i,fourWeight a b c d 1 1 1 1 (.inl i)=if i∈triple P then 1 else 0) := by
+  classical
+  let w := fourWeight a b c d 1 1 1 1
+  have hv := tripleEncode_four_relation triple a b c d 1 1 1 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by simpa using he)
+  have hL : (∑ z,|w z|)≤4 :=
+    (fourWeight_abs_sum_le a b c d 1 1 1 1).trans (by norm_num)
+  have hn (x) : 0≤w x := by
+    simp only [w,fourWeight,pointWeight,one_mul]
+    split_ifs <;> norm_num
+  rcases tripleCoord_short_classify triple ht hlin w hv hL with hz|⟨P,σ,hσ,hP,hU⟩
+  · have H := hz a
+    simp only [w,fourWeight,pointWeight,one_mul,if_pos rfl] at H
+    split_ifs at H <;> omega
+  · have h := hn (Sum.inr P)
+    rw [hP,if_pos rfl] at h
+    have heσ : σ=1 := by omega
+    exact ⟨P,by simpa [w,heσ] using hP,by simpa [w,heσ] using hU⟩
+
+theorem tripleEncode_quartet_sum {α ι : Type*} [Fintype α] [DecidableEq α]
+    (triple : ι→Finset α) (P : ι) (a b c : α)
+    (hab : a≠b) (hac : a≠c) (hbc : b≠c) (ht : triple P={a,b,c}) :
+    tripleEncode triple (.inl a)+tripleEncode triple (.inl b)+
+      tripleEncode triple (.inl c)+tripleEncode triple (.inr P)=0 := by
+  classical
+  have hcoord (x : α) :
+      tripleCoord triple (.inl a) x+tripleCoord triple (.inl b) x+
+        tripleCoord triple (.inl c) x+tripleCoord triple (.inr P) x=0 := by
+    simp only [tripleCoord,ht,Finset.mem_insert,Finset.mem_singleton]
+    by_cases ha : x=a
+    · subst x
+      simp [hab,hac,eq_comm]
+    · by_cases hb : x=b
+      · subst x
+        simp [hab,hbc,eq_comm]
+      · by_cases hc : x=c
+        · subst x
+          simp [hac,hbc,eq_comm]
+        · simp [ha,hb,hc,eq_comm]
+  unfold tripleEncode radix
+  rw [←Finset.sum_add_distrib,←Finset.sum_add_distrib,←Finset.sum_add_distrib]
+  apply Finset.sum_eq_zero
+  intro x _
+  rw [←add_mul,←add_mul,←add_mul,hcoord,zero_mul]
+
+/-- The actual integer encoding realizes every linear triple family as
+a safe reflected repair instance; a retained vertex excludes each
+incident outside label. -/
+theorem tripleGraph_repair_iff {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (J : Finset (α⊕ι)) :
+    Sidon (repaired 0
+      (Set.range (fun i : α=>tripleEncode triple (.inl i)))
+      ((tripleEncode triple) '' (↑J : Set (α⊕ι)))) ↔
+    (∀ i j : α,Sum.inl i∈J→Sum.inl j∈J→i=j) ∧
+    (∀ P i,i∈triple P→Sum.inl i∈J→Sum.inr P∉J) := by
+  classical
+  let f := tripleEncode triple
+  have hf : Function.Injective f := tripleEncode_injective triple ht hlin
+  have hA : Sidon (Set.range f) := tripleEncode_sidon triple ht hlin
+  have hI : Set.range (fun i : α=>f (.inl i))⊆Set.range f := by
+    rintro x ⟨i,rfl⟩
+    exact ⟨.inl i,rfl⟩
+  have hJ : f '' (↑J : Set (α⊕ι))⊆Set.range f := by
+    rintro x ⟨p,_,rfl⟩
+    exact ⟨p,rfl⟩
+  have hs : ∀ i∈Set.range f,Sidon (insert (0-i) (Set.range f)) := by
+    rintro x ⟨p,rfl⟩
+    simpa [f] using tripleEncode_single_safe triple ht hlin p
+  have hd : ∀ i∈Set.range f,0-i∉Set.range f := by
+    rintro x ⟨p,rfl⟩ ⟨q,hq⟩
+    exact tripleEncode_neg_disjoint triple ht hlin p q (by simpa [f] using hq.symm)
+  change Sidon (repaired 0 (Set.range (fun i : α=>f (.inl i))) (f '' (↑J : Set (α⊕ι)))) ↔ _
+  rw [repair_iff 0 hA hI hJ hs hd]
+  constructor
+  · rintro ⟨hcap,hcross⟩
+    constructor
+    · intro i j hi hj
+      have h := hcap (f (.inl i)) ⟨i,rfl⟩ ⟨.inl i,hi,rfl⟩
+        (f (.inl j)) ⟨j,rfl⟩ ⟨.inl j,hj,rfl⟩
+      exact Sum.inl.inj (hf h)
+    · intro P i hi hiJ hPJ
+      have hc : ((triple P).erase i).card=2 := by rw [Finset.card_erase_of_mem hi,ht]
+      obtain ⟨a,b,hab,he⟩ := Finset.card_eq_two.mp hc
+      have ha : a∈(triple P).erase i := by rw [he]; simp
+      have hb : b∈(triple P).erase i := by rw [he]; simp
+      have ht' : triple P={a,b,i} := by
+        rw [←Finset.insert_erase hi,he]
+        ext x
+        simp [or_comm,or_left_comm]
+      have h := tripleEncode_quartet_sum triple P a b i hab
+        (Finset.mem_erase.mp ha).1 (Finset.mem_erase.mp hb).1 ht'
+      exact hcross (f (.inl a)) ⟨a,rfl⟩ (f (.inl b)) ⟨b,rfl⟩
+        (f (.inl i)) ⟨.inl i,hiJ,rfl⟩ (f (.inr P)) ⟨.inr P,hPJ,rfl⟩
+        (by dsimp [f] at h ⊢; linarith)
+  · rintro ⟨hcap,hno⟩
+    constructor
+    · rintro x ⟨a,rfl⟩ ⟨a',ha',haeq⟩ y ⟨b,rfl⟩ ⟨b',hb',hbeq⟩
+      have ha : Sum.inl a∈J := (hf haeq) ▸ ha'
+      have hb : Sum.inl b∈J := (hf hbeq) ▸ hb'
+      exact congrArg (fun z : α=>f (.inl z)) (hcap a b ha hb)
+    · rintro x ⟨a,rfl⟩ y ⟨b,rfl⟩ z ⟨c,hc,rfl⟩ w ⟨d,hd,rfl⟩ h
+      have he : f (.inl a)+f (.inl b)+f c+f d=0 := by linarith
+      obtain ⟨P,hP,hU⟩ := tripleEncode_zero_four_classify triple ht hlin (.inl a) (.inl b) c d he
+      have hOut := hP P
+      simp only [if_pos rfl] at hOut
+      have houtcase : c=Sum.inr P ∨ d=Sum.inr P := by
+        by_contra! hn
+        simp [fourWeight,pointWeight,Ne.symm hn.1,Ne.symm hn.2] at hOut
+      have haux (i : α) (hmem : Sum.inl i∈J)
+          (hweight : fourWeight (.inl a) (.inl b) c d 1 1 1 1 (.inl i)≥1)
+          (hpJ : Sum.inr P∈J) : False := by
+        apply hno P i _ hmem hpJ
+        have hi:=hU i
+        rw [hi] at hweight
+        split_ifs at hweight <;> omega
+      rcases houtcase with rfl|rfl
+      · rcases d with i|Q
+        · apply haux i hd _ hc
+          simp only [fourWeight,pointWeight,one_mul,if_pos rfl]
+          split_ifs <;> omega
+        · have hQ:=hP Q
+          simp only [fourWeight,pointWeight,one_mul,Sum.inr.injEq,reduceCtorEq,if_false,if_pos rfl] at hQ
+          split_ifs at hQ <;> omega
+      · rcases c with i|Q
+        · apply haux i hc _ hd
+          simp only [fourWeight,pointWeight,one_mul,if_pos rfl]
+          split_ifs <;> omega
+        · have hQ:=hP Q
+          simp only [fourWeight,pointWeight,one_mul,Sum.inr.injEq,reduceCtorEq,if_false,if_pos rfl] at hQ
+          split_ifs at hQ <;> omega
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.tripleEncode_zero_four_classify
+#print axioms ReflectedRepair.tripleEncode_quartet_sum
+#print axioms ReflectedRepair.tripleGraph_repair_iff
