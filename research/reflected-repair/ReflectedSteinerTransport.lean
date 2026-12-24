@@ -1141,7 +1141,7 @@ theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
       (hR : Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))) :
       ∃ K' : Finset (α⊕ι),K'.image f=J' ∧
         Sidon (repaired 0 (Set.range (fun i : α=>f (.inl i))) (f '' (↑K' : Set (α⊕ι)))) ∧
-        ((univK').image f).card+J'.card=Fintype.card α+Fintype.card ι := by
+        ((univ\K').image f).card+J'.card=Fintype.card α+Fintype.card ι := by
     let K' : Finset (α⊕ι) := univ.filter (fun z=>f z∈J')
     have hi : K'.image f=J' := by
       ext x
@@ -1153,7 +1153,7 @@ theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
         obtain ⟨z,_,rfl⟩ := Finset.mem_image.mp (hsub hx)
         exact Finset.mem_image.mpr ⟨z,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hx⟩,rfl⟩
     have hc : K'.card=J'.card := by rw [←hi,Finset.card_image_of_injective _ hf]
-    have hsum : ((univK').image f).card+J'.card=Fintype.card α+Fintype.card ι := by
+    have hsum : ((univ\K').image f).card+J'.card=Fintype.card α+Fintype.card ι := by
       rw [Finset.card_image_of_injective _ hf,←hc,
         Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _),Finset.card_univ,Fintype.card_sum]
     refine ⟨K',hi,?_,hsum⟩
@@ -1174,6 +1174,8 @@ theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
     subst z
     have h := tripleGraph_survivor_lower triple ht hlin K' i hz hR'
     have hd := hdeg i
+    letI : Nonempty α := ⟨i⟩
+    have hp : 0<Fintype.card α := Fintype.card_pos
     omega
 
 /-- The residue-sharp survivor tariff is attained by real integer
