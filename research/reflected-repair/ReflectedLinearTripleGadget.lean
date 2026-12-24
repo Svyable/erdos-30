@@ -776,3 +776,99 @@ end ReflectedRepair
 #print axioms ReflectedRepair.tripleGraph_survivor_lower
 #print axioms ReflectedRepair.tripleGraph_survivor_attains
 #print axioms ReflectedRepair.tripleGraph_no_survivor_attains
+
+
+namespace ReflectedRepair
+
+/-- The exact survivor decision threshold depends only on the minimum
+degree of the linear triple family. -/
+theorem tripleGraph_survivor_decision {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (d : ℕ) :
+    (∃ (J : Finset (α⊕ι)) (i : α),Sum.inl i∈J ∧
+      Sidon (repaired 0 (Set.range (fun v : α=>tripleEncode triple (.inl v)))
+        ((tripleEncode triple) '' (↑J : Set (α⊕ι)))) ∧
+      ((univ\J).image (tripleEncode triple)).card≤Fintype.card α-1+d) ↔
+    ∃ i,tripleDegree triple i≤d := by
+  constructor
+  · rintro ⟨J,i,hi,hJ,hb⟩
+    have h := tripleGraph_survivor_lower triple ht hlin J i hi hJ
+    exact ⟨i,by omega⟩
+  · rintro ⟨i,hi⟩
+    obtain ⟨J,hmem,hJ,hb⟩ := tripleGraph_survivor_attains triple ht hlin i
+    exact ⟨J,i,hmem,hJ,by omega⟩
+
+theorem tripleGraph_optimum_lower {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (hdeg : ∀ i,1≤tripleDegree triple i)
+    (J : Finset (α⊕ι))
+    (hJ : Sidon (repaired 0 (Set.range (fun v : α=>tripleEncode triple (.inl v)))
+      ((tripleEncode triple) '' (↑J : Set (α⊕ι))))) :
+    Fintype.card α≤((univ\J).image (tripleEncode triple)).card := by
+  classical
+  by_cases h : ∃ i,Sum.inl i∈J
+  · obtain ⟨i,hi⟩ := h
+    have hb := tripleGraph_survivor_lower triple ht hlin J i hi hJ
+    have h1 := hdeg i
+    omega
+  · rw [Finset.card_image_of_injective _ (tripleEncode_injective triple ht hlin),
+      tripleGraph_deleted_count]
+    have he : ((univ : Finset α).filter (fun i=>Sum.inl i∉J))=univ := by
+      ext i
+      simp only [Finset.mem_filter,Finset.mem_univ,true_and,iff_true]
+      exact fun hi=>h ⟨i,hi⟩
+    rw [he,Finset.card_univ]
+    omega
+
+/-- The seven-line Fano design, a small exact sharpness control with
+minimum degree three. -/
+def fanoTriples (P : Fin 7) : Finset (Fin 7) :=
+  ![{0,1,2},{0,3,4},{0,5,6},{1,3,5},{1,4,6},{2,3,6},{2,4,5}] P
+
+theorem fanoTriples_card : ∀ P,(fanoTriples P).card=3 := by decide +kernel
+theorem fanoTriples_linear : ∀ P Q,P≠Q→(fanoTriples P∩fanoTriples Q).card≤1 := by
+  decide +kernel
+theorem fanoTriples_degree : ∀ i,tripleDegree fanoTriples i=3 := by decide +kernel
+
+/-- A real integer Sidon repair with seven safe prescribed reflections
+has unrestricted optimum seven and optimum nine if an old selected
+mark must survive. -/
+theorem fano_reflected_exact :
+    let f := tripleEncode fanoTriples
+    let I := Set.range (fun i : Fin 7=>f (.inl i))
+    (∀ J : Finset (Fin 7⊕Fin 7),Sidon (repaired 0 I (f '' (↑J : Set (Fin 7⊕Fin 7)))) →
+      7≤((univ\J).image f).card) ∧
+    (∃ J : Finset (Fin 7⊕Fin 7),Sidon (repaired 0 I (f '' (↑J : Set (Fin 7⊕Fin 7)))) ∧
+      ((univ\J).image f).card=7) ∧
+    (∀ (J : Finset (Fin 7⊕Fin 7)) (i : Fin 7),Sum.inl i∈J →
+      Sidon (repaired 0 I (f '' (↑J : Set (Fin 7⊕Fin 7)))) →
+      9≤((univ\J).image f).card) ∧
+    ∃ (J : Finset (Fin 7⊕Fin 7)) (i : Fin 7),Sum.inl i∈J ∧
+      Sidon (repaired 0 I (f '' (↑J : Set (Fin 7⊕Fin 7)))) ∧
+      ((univ\J).image f).card=9 := by
+  classical
+  dsimp only
+  have hdeg (i : Fin 7) : 1≤tripleDegree fanoTriples i := by rw [fanoTriples_degree]; decide
+  refine ⟨?_,?_,?_,?_⟩
+  · intro J hJ
+    simpa using tripleGraph_optimum_lower fanoTriples fanoTriples_card fanoTriples_linear hdeg J hJ
+  · obtain ⟨J,_,hJ,hc⟩ := tripleGraph_no_survivor_attains fanoTriples fanoTriples_card fanoTriples_linear
+    exact ⟨J,hJ,by simpa using hc⟩
+  · intro J i hi hJ
+    have h := tripleGraph_survivor_lower fanoTriples fanoTriples_card fanoTriples_linear J i hi hJ
+    simpa [fanoTriples_degree] using h
+  · obtain ⟨J,hi,hJ,hc⟩ := tripleGraph_survivor_attains fanoTriples fanoTriples_card fanoTriples_linear 0
+    exact ⟨J,0,hi,hJ,by simpa [fanoTriples_degree] using hc⟩
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.tripleGraph_survivor_decision
+#print axioms ReflectedRepair.tripleGraph_optimum_lower
+#print axioms ReflectedRepair.fanoTriples_card
+#print axioms ReflectedRepair.fanoTriples_linear
+#print axioms ReflectedRepair.fanoTriples_degree
+#print axioms ReflectedRepair.fano_reflected_exact
