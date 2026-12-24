@@ -342,12 +342,17 @@ theorem bose_same_pair {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
     {x y : Q} {i : Fin 3} (hne : x≠y) (hx : (x,i)∈T) (hy : (y,i)∈T) :
     T=ordinaryBlock op x y i := by
   rcases boseBlocks_cases op hT with ⟨a,rfl⟩|⟨a,b,j,_,rfl⟩
-  · exact False.elim (hne ((verticalBlock_mem x a i).mp hx |>.trans
+  · exact False.elim (hne (((verticalBlock_mem x a i).mp hx).trans
       ((verticalBlock_mem y a i).mp hy).symm))
-  · obtain ⟨rfl,h⟩ := ordinary_same_pair op hne hx hy
-    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
-    · rfl
-    · exact ordinaryBlock_swap op hcomm a b i
+  · obtain ⟨hj,h⟩ := ordinary_same_pair op hne hx hy
+    subst j
+    rcases h with ⟨hx,hy⟩|⟨hx,hy⟩
+    · subst x
+      subst y
+      rfl
+    · subst x
+      subst y
+      exact ordinaryBlock_swap op hcomm a b i
 
 theorem bose_next_pair {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
     (hcomm : ∀ a b,op a b=op b a) {T : Finset (Q×Fin 3)} (hT : T∈boseBlocks op)
@@ -358,10 +363,13 @@ theorem bose_next_pair {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
   · have hxa := (verticalBlock_mem x a i).mp hx
     have hya := (verticalBlock_mem y a (layerNext i)).mp hy
     exact Or.inl ⟨hya.trans hxa.symm,congrArg verticalBlock hxa.symm⟩
-  · obtain ⟨rfl,h⟩ := ordinary_next_pair op hx hy
-    rcases h with ⟨rfl,hy⟩|⟨rfl,hy⟩
-    · exact Or.inr ⟨b,hab.symm,hy.symm,rfl⟩
-    · exact Or.inr ⟨a,hab, (hcomm b a).trans hy.symm,ordinaryBlock_swap op hcomm a b i⟩
+  · obtain ⟨hj,h⟩ := ordinary_next_pair op hx hy
+    subst j
+    rcases h with ⟨hx,hy⟩|⟨hx,hy⟩
+    · subst x
+      exact Or.inr ⟨b,hab.symm,hy.symm,rfl⟩
+    · subst x
+      exact Or.inr ⟨a,hab, (hcomm b a).trans hy.symm,ordinaryBlock_swap op hcomm a b i⟩
 
 /-- Pair uniqueness for the full Bose family. -/
 theorem bose_pair_unique {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
