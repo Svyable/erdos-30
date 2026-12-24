@@ -171,7 +171,7 @@ theorem linearTriple_nonneg_short {α ι : Type*} [Fintype α] [Fintype ι]
     intro i
     rw [hrel]
     calc
-      _ = ∑ Q,if Q=P then (if i∈triple P then 1 else 0) else 0 := by
+      (∑ Q,if i∈triple Q then w Q else 0) = ∑ Q,if Q=P then (if i∈triple P then (1:ℤ) else 0) else 0 := by
         apply Finset.sum_congr rfl
         intro Q _
         rw [he]
@@ -190,7 +190,7 @@ theorem linearTriple_short_relation {α ι : Type*} [Fintype α] [Fintype ι]
     (hrel : ∀ i,u i=∑ P,if i∈triple P then w P else 0)
     (hL : (∑ i,|u i|)+(∑ P,|w P|)≤4) :
     ((∀ i,u i=0) ∧ (∀ P,w P=0)) ∨
-    ∃ P (σ : ℤ),(σ=1 ∨ σ= -1) ∧ (∀ Q,w Q=if Q=P then σ else 0) ∧
+    ∃ (P : ι) (σ : ℤ),(σ=1 ∨ σ= -1) ∧ (∀ Q,w Q=if Q=P then σ else 0) ∧
       (∀ i,u i=if i∈triple P then σ else 0) := by
   rcases linearTriple_no_mixed_sign triple ht hlin u w hrel hL with hw|hw
   · rcases linearTriple_nonneg_short triple ht u w hw hrel hL with hz|⟨P,hP,hU⟩
