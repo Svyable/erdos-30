@@ -92,6 +92,7 @@ jobs:
           expected.update(['layerPrev_next','layerNext_prev','finiteBlock_mem','none_not_mem_finiteBlock','finiteBlock_card','infinityBlock_card','infinityBlock_mem','skolemBlocks_cases','skolemBlock_card','skolem_same_pair'])
           expected.update(['skolem_next_pair','skolem_extra_pair','skolem_diagonal_cover','skolem_extra_cover','skolem_pair_unique','skolem_pair_cover','skolemDesign'])
           expected.update(['evenBase_low','evenBase_high','even_halves_disjoint','even_halves','evenSum_comm','evenSum_bijective','halfShuffle_bijective','evenAverage_comm','evenAverage_diagonal','evenAverage_bijective','evenCyclicHalfQuasigroup','evenCyclicSkolem'])
+          expected.update(['relabelSteiner','steiner_fin_exists','nextSteinerOrder_budget','restrictedSteiner_all_k'])
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
