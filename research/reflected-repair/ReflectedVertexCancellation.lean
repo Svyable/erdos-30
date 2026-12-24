@@ -131,3 +131,69 @@ theorem bounded_l1_unit_letters {n : ℕ} (k : ℕ) (a : Fin n → ℤ)
 end ReflectedRepair
 
 #print axioms ReflectedRepair.bounded_l1_unit_letters
+
+namespace ReflectedRepair
+
+/-- One unsigned letter per coordinate, plus the zero letter. -/
+def unitBase {n : ℕ} (a : Option (Fin n)) (i : Fin n) : ℤ :=
+  if a=some i then 1 else 0
+
+def unitSigned {n : ℕ} : Option (Bool × Fin n) → Bool × Option (Fin n)
+  | none => (true,none)
+  | some (b,j) => (b,some j)
+
+def flipLetter {κ : Type*} (a : Bool×κ) : Bool×κ := (!a.1,a.2)
+
+theorem signedMark_flip {κ : Type*} (f : κ→ℤ) (a : Bool×κ) :
+    signedMark f (flipLetter a) = - signedMark f a := by
+  obtain ⟨b,x⟩ := a
+  cases b <;> simp [flipLetter,signedMark]
+
+theorem unitLetter_signed {n : ℕ} (a : Option (Bool × Fin n)) (i : Fin n) :
+    unitLetter a i = signedMark (fun x=>unitBase x i) (unitSigned a) := by
+  rcases a with _ | ⟨b,j⟩
+  · simp [unitLetter,unitSigned,unitBase,signedMark]
+  · cases b <;> simp [unitLetter,unitSigned,unitBase,signedMark,eq_comm] <;>
+      split_ifs <;> norm_num
+
+theorem unitBase_active {n : ℕ} (i : Fin n) :
+    (activeLetters (@unitBase n) i).card≤2 := by
+  have he : activeLetters (@unitBase n) i =
+      (univ : Finset Bool) ×ˢ ({some i} : Finset (Option (Fin n))) := by
+    ext a
+    obtain ⟨b,x⟩ := a
+    cases b <;> simp [activeLetters,unitBase,signedMark,ite_ne_right_iff]
+  rw [he,Finset.card_product,Finset.card_univ,Finset.card_singleton]
+  decide
+
+theorem l1_collision_form {n : ℕ} (a : Fin n → ℤ)
+    (ha : (∑ i,|a i|)≤4) :
+    ∃ p : SignedQuad (Option (Fin n)), collisionForm (@unitBase n) p=a := by
+  obtain ⟨q,hq⟩ := bounded_l1_unit_letters 4 a (by exact_mod_cast ha)
+  refine ⟨(unitSigned (q 0), unitSigned (q 1),
+    flipLetter (unitSigned (q 2)), flipLetter (unitSigned (q 3))),?_⟩
+  funext i
+  have h := hq i
+  simp only [Fin.sum_univ_succ,Fin.sum_univ_zero,add_zero,unitLetter_signed] at h
+  unfold collisionForm
+  simp only [signedMark_flip,sub_neg_eq_add]
+  linarith
+
+/-- Cubic weights separate all nonzero integral vectors of L1 at most four. -/
+theorem bounded_unit_projection (n : ℕ) :
+    ∃ w : Fin n→ℤ,
+      (∀ i,1≤w i ∧ w i≤((8*(2*(n+1))^3+1:ℕ):ℤ)) ∧
+      ∀ a : Fin n→ℤ, (∑ i,|a i|)≤4 → (project w a=0 ↔ a=0) := by
+  obtain ⟨w,hw,hf⟩ := bounded_sparse_collision_projection (@unitBase n) 2 unitBase_active
+  refine ⟨w,?_,?_⟩
+  · intro i
+    simpa [Fintype.card_option,Nat.add_comm] using hw i
+  · intro a ha
+    obtain ⟨p,rfl⟩ := l1_collision_form a ha
+    exact hf p
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.unitBase_active
+#print axioms ReflectedRepair.l1_collision_form
+#print axioms ReflectedRepair.bounded_unit_projection
