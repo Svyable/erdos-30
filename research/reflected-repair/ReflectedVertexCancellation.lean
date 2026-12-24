@@ -1,0 +1,131 @@
+import ReflectedBucketProjection
+
+open Finset
+open scoped BigOperators
+
+namespace ReflectedRepair
+
+/-- Private-coordinate cancellation means that even graph marks of L1 size
+three collapse to a vertex-only relation of L1 size at most the original
+total signed multiplicity. No maximum-degree assumption is needed. -/
+theorem markCoord_vertex_l1_of_private_zero {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2) (w : PrivateMark α ι → ℤ)
+    (haux : ∀ P : ι, (∑ x,w x*markCoord pair x (.inr P))=0) :
+    (∑ i : α, |∑ x,w x*markCoord pair x (.inl i)|) ≤ ∑ x,|w x| := by
+  classical
+  have ha (P : ι) : w (.inr (.inl P))=w (.inr (.inr P)) := by
+    have h := haux P
+    simp [Fintype.sum_sum_type,markCoord,mul_ite,Finset.sum_ite_eq'] at h
+    omega
+  let b (i : α) := w (.inl i)
+  let m (P : ι) := w (.inr (.inr P))
+  have he (i : α) : (∑ x,w x*markCoord pair x (.inl i)) =
+      b i-(∑ P,if i∈pair P then m P else 0) := by
+    simp [Fintype.sum_sum_type,markCoord,mul_ite,Finset.sum_ite_eq',b,m]
+    rw [sub_eq_add_neg,←Finset.sum_neg_distrib]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro P _
+    split_ifs <;> simp
+  have hterm (i : α) : |∑ x,w x*markCoord pair x (.inl i)| ≤
+      |b i|+∑ P,if i∈pair P then |m P| else 0 := by
+    rw [he]
+    have hab := abs_add_le (b i) (-(∑ P,if i∈pair P then m P else 0))
+    rw [←sub_eq_add_neg,abs_neg] at hab
+    have hh : |∑ P,if i∈pair P then m P else 0| ≤
+        ∑ P,if i∈pair P then |m P| else 0 := by
+      calc
+        _ ≤ ∑ P,|if i∈pair P then m P else 0| := Finset.abs_sum_le_sum_abs _ _
+        _ = _ := by apply Finset.sum_congr rfl; intro P _; split_ifs <;> simp
+    linarith
+  have hinc (P : ι) : (∑ i : α,if i∈pair P then |m P| else 0)=2*|m P| := by
+    rw [←Finset.sum_filter]
+    have he : (univ : Finset α).filter (fun i=>i∈pair P)=pair P := by ext i; simp
+    rw [he]
+    simp [hp]
+  calc
+    _ ≤ ∑ i : α,(|b i|+∑ P,if i∈pair P then |m P| else 0) :=
+      Finset.sum_le_sum (fun i _=>hterm i)
+    _ = (∑ i,|b i|)+2*(∑ P,|m P|) := by
+      rw [Finset.sum_add_distrib,Finset.sum_comm (s:=univ)]
+      congr 1
+      calc
+        _ = ∑ P,2*|m P| := Finset.sum_congr rfl (fun P _=>hinc P)
+        _ = _ := by rw [Finset.mul_sum]
+    _ = _ := by
+      rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
+      have hpm : (∑ P,|w (.inr (.inl P))|)=∑ P,|m P| :=
+        Finset.sum_congr rfl (fun P _=>congrArg abs (ha P))
+      rw [hpm]
+      dsimp [b,m]
+      ring
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.markCoord_vertex_l1_of_private_zero
+
+namespace ReflectedRepair
+
+/-- Signed unit vectors and the zero padding letter. -/
+def unitLetter {n : ℕ} (p : Option (Bool × Fin n)) (i : Fin n) : ℤ :=
+  match p with
+  | none => 0
+  | some (b,j) => if i=j then (if b then 1 else -1) else 0
+
+/-- A bounded integral L1 vector is a sum of at most k signed unit
+letters, with zero padding. -/
+theorem bounded_l1_unit_letters {n : ℕ} (k : ℕ) (a : Fin n → ℤ)
+    (ha : (∑ i, |a i|)≤(k:ℤ)) :
+    ∃ p : Fin k → Option (Bool × Fin n), ∀ i, (∑ j,unitLetter (p j) i)=a i := by
+  classical
+  induction k generalizing a with
+  | zero =>
+    refine ⟨fun j=>Fin.elim0 j,?_⟩
+    intro i
+    have h := Finset.single_le_sum (f:=fun j=>|a j|) (fun j _=>abs_nonneg (a j)) (Finset.mem_univ i)
+    have hz : a i=0 := by
+      have h' : |a i|≤0 := h.trans ha
+      exact abs_eq_zero.mp (le_antisymm h' (abs_nonneg _))
+    simp [hz]
+  | succ k ih =>
+    by_cases hz : a=0
+    · refine ⟨fun _=>none,?_⟩
+      intro i
+      simp [unitLetter,hz]
+    have hne : ∃ i, a i≠0 := by
+      by_contra h
+      push Not at h
+      exact hz (funext h)
+    obtain ⟨j,hj⟩ := hne
+    let p : Option (Bool × Fin n) := some (decide (0<a j),j)
+    let b : Fin n → ℤ := fun i=>a i-unitLetter p i
+    have hinc (i : Fin n) : |b i|+(if i=j then 1 else 0)=|a i| := by
+      by_cases h : i=j
+      · subst i
+        rcases lt_or_gt_of_ne hj with hneg|hpos
+        · simp only [b,p,unitLetter,if_pos rfl,decide_eq_false (not_lt.mpr (le_of_lt hneg)),Bool.false_eq_true,if_false]
+          rw [abs_of_nonpos (show a j-(-1)≤0 by omega),abs_of_neg hneg]
+          omega
+        · simp only [b,p,unitLetter,if_pos rfl,decide_eq_true hpos,if_true]
+          rw [abs_of_nonneg (show 0≤a j-1 by omega),abs_of_pos hpos]
+          omega
+      · simp [b,p,unitLetter,h]
+    have hsum : (∑ i, |b i|)+1=∑ i,|a i| := by
+      calc
+        _ = ∑ i, (|b i|+(if i=j then 1 else 0)) := by
+          rw [Finset.sum_add_distrib]
+          simp
+        _ = _ := Finset.sum_congr rfl (fun i _=>hinc i)
+    have hb : (∑ i,|b i|)≤(k:ℤ) := by omega
+    obtain ⟨q,hq⟩ := ih b hb
+    refine ⟨Fin.cons p q,?_⟩
+    intro i
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.cons_zero,Fin.cons_succ,hq]
+    dsimp [b]
+    ring
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.bounded_l1_unit_letters
