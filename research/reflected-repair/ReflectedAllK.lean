@@ -77,7 +77,7 @@ theorem linearTriple_min_degree_cap {α : Type*} [DecidableEq α]
       have h := hn s hs
       have h' := hb s hs
       change tripleDegreeCap k < _ at h
-      rw [tripleDegreeCap,if_pos hr] at h
+      rw [tripleDegreeCap,ite_eq_left hr] at h
       change q-1 < _ at h
       omega
     have hsum : (∑ s∈I,(T.filter (fun K=>s∈K)).card)=3*T.card := by
@@ -111,7 +111,7 @@ theorem linearTriple_min_degree_cap {α : Type*} [DecidableEq α]
   · obtain ⟨s,hs⟩ := hI
     refine ⟨s,hs,?_⟩
     change _≤tripleDegreeCap k
-    rw [tripleDegreeCap,if_neg hr]
+    rw [tripleDegreeCap,ite_eq_right hr]
     exact hb s hs
 
 theorem crossNeighbor_degree_cap (t : ℤ) {A I : Finset ℤ}
