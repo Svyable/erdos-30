@@ -217,3 +217,161 @@ end ReflectedRepair
 
 #print axioms ReflectedRepair.collision_bucket_card_le
 #print axioms ReflectedRepair.bounded_sparse_collision_projection
+
+
+namespace ReflectedRepair
+
+/-- All actual graph marks have at most three units of coordinate mass. -/
+theorem markCoord_l1_le_three {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2) (a : PrivateMark α ι) :
+    (∑ j : α⊕ι,|markCoord pair a j|)≤3 := by
+  classical
+  rcases a with i | (P | P)
+  · simp [Fintype.sum_sum_type,markCoord,apply_ite,Finset.sum_ite_eq']
+  · simp [Fintype.sum_sum_type,markCoord,apply_ite,Finset.sum_ite_eq']
+  · rw [Fintype.sum_sum_type]
+    have h1 : (∑ i : α,|markCoord pair (.inr (.inr P)) (.inl i)|) = 2 := by
+      simp only [markCoord,apply_ite,abs_neg,abs_one,abs_zero]
+      rw [← Finset.sum_filter]
+      have he : (univ : Finset α).filter (fun i=>i∈pair P)=pair P := by ext i; simp
+      rw [he]
+      simp [hp]
+    have h2 : (∑ Q : ι,|markCoord pair (.inr (.inr P)) (.inr Q)|)=1 := by
+      simp [markCoord,apply_ite,Finset.sum_ite_eq']
+    rw [h1,h2]
+    norm_num
+
+/-- A private coordinate is active on two old marks. A vertex coordinate
+is active only on the vertex and its incident private minus marks. -/
+theorem graph_active_letter_bound {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (D : ℕ) (hD : ∀ i : α, ((univ : Finset ι).filter (fun P=>i∈pair P)).card≤D)
+    (j : α⊕ι) :
+    ((univ : Finset (Bool×PrivateMark α ι)).filter
+      (fun a=>signedMark (fun x=>markCoord pair x j) a≠0)).card≤2*(D+2) := by
+  classical
+  let V := (univ : Finset (PrivateMark α ι)).filter (fun a=>markCoord pair a j≠0)
+  have he : ((univ : Finset (Bool×PrivateMark α ι)).filter
+      (fun a=>signedMark (fun x=>markCoord pair x j) a≠0)) =
+      (univ : Finset Bool) ×ˢ V := by
+    ext a
+    obtain ⟨b,x⟩ := a
+    cases b <;> simp [V,signedMark]
+  rw [he,Finset.card_product,Finset.card_univ]
+  have hV : V.card≤D+2 := by
+    rcases j with i | P
+    · let E := (univ : Finset ι).filter (fun P=>i∈pair P)
+      have hVE : V = {Sum.inl i} ∪ (E.image (fun P=>Sum.inr (Sum.inr P))) := by
+        ext a
+        rcases a with k | (Q | Q) <;> simp [V,E,markCoord]
+      rw [hVE]
+      have hh := Finset.card_union_le ({Sum.inl i} : Finset (PrivateMark α ι))
+        (E.image (fun P=>Sum.inr (Sum.inr P)))
+      rw [Finset.card_singleton] at hh
+      have hec : (E.image (fun P=>Sum.inr (Sum.inr P) : PrivateMark α ι)).card≤E.card := Finset.card_image_le
+      have hD' : E.card≤D := hD i
+      omega
+    · have hVE : V = {Sum.inr (Sum.inl P), Sum.inr (Sum.inr P)} := by
+        ext a
+        rcases a with k | (Q | Q) <;> simp [V,markCoord]
+      rw [hVE]
+      have h := Finset.card_insert_le (a:= (Sum.inr (Sum.inl P) : PrivateMark α ι))
+        (s:={Sum.inr (Sum.inr P)})
+      simp only [Finset.card_singleton] at h
+      omega
+  simpa using Nat.mul_le_mul_left 2 hV
+
+/-- Sparse projection preserves exactly the signed relations of the
+original radix embedding. -/
+theorem projection_radix_signed_iff {κ : Type*} {n : ℕ}
+    (v : κ → Fin n → ℤ) (hv : ∀ a i, |v a i|≤1)
+    (w : Fin n → ℤ)
+    (havoid : ∀ p : SignedQuad κ,project w (collisionForm v p)=0 ↔ collisionForm v p=0)
+    (p : SignedQuad κ) :
+    signedMark (fun a=>project w (v a)) p.1 + signedMark (fun a=>project w (v a)) p.2.1 =
+      signedMark (fun a=>project w (v a)) p.2.2.1 + signedMark (fun a=>project w (v a)) p.2.2.2 ↔
+    signedMark (fun a=>radix (v a)) p.1 + signedMark (fun a=>radix (v a)) p.2.1 =
+      signedMark (fun a=>radix (v a)) p.2.2.1 + signedMark (fun a=>radix (v a)) p.2.2.2 := by
+  let w₀ : Fin n → ℤ := fun i=>5^i.val
+  have hsmall (q : Bool×κ) (i : Fin n) : |signedMark (fun a=>v a i) q|≤1 := by
+    obtain ⟨b,a⟩ := q
+    cases b <;> simpa [signedMark] using hv a i
+  have hc (i : Fin n) : |collisionForm v p i|<5 := by
+    have h1 := abs_le.mp (hsmall p.1 i)
+    have h2 := abs_le.mp (hsmall p.2.1 i)
+    have h3 := abs_le.mp (hsmall p.2.2.1 i)
+    have h4 := abs_le.mp (hsmall p.2.2.2 i)
+    unfold collisionForm
+    exact abs_lt.mpr ⟨by omega,by omega⟩
+  have hrad : project w₀ (collisionForm v p)=0 ↔ collisionForm v p=0 := by
+    constructor
+    · intro h
+      exact funext (radix_zero _ hc h)
+    · intro h
+      rw [h]
+      simp [project]
+  have h1 := project_collision v w p
+  have h2 := project_collision v w₀ p
+  change project w₀ (collisionForm v p) =
+    signedMark (fun a=>radix (v a)) p.1+
+    signedMark (fun a=>radix (v a)) p.2.1-
+    signedMark (fun a=>radix (v a)) p.2.2.1-
+    signedMark (fun a=>radix (v a)) p.2.2.2 at h2
+  constructor
+  · intro h
+    have hz : project w (collisionForm v p)=0 := by omega
+    have hz' := hrad.mpr ((havoid p).mp hz)
+    omega
+  · intro h
+    have hz : project w₀ (collisionForm v p)=0 := by omega
+    have hz' := (havoid p).mpr (hrad.mp hz)
+    omega
+
+/-- Cubic-magnitude coordinates for graphs of bounded degree.
+The signed Freiman relation transfers include every reflected repair. -/
+theorem privateGraph_bounded_degree_projection {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2)
+    (D : ℕ) (hD : ∀ i : α,((univ : Finset ι).filter (fun P=>i∈pair P)).card≤D) :
+    ∃ f : PrivateMark α ι → ℤ,
+      (∀ a,|f a|≤(3:ℤ)*(4*(2*((D:ℤ)+2))*(2*(Fintype.card (PrivateMark α ι):ℤ))^3+1)) ∧
+      ∀ p : SignedQuad (PrivateMark α ι),
+        signedMark f p.1+signedMark f p.2.1 =
+          signedMark f p.2.2.1+signedMark f p.2.2.2 ↔
+        signedMark (privateEncode pair) p.1+signedMark (privateEncode pair) p.2.1 =
+          signedMark (privateEncode pair) p.2.2.1+signedMark (privateEncode pair) p.2.2.2 := by
+  classical
+  let v (a : PrivateMark α ι) (i : Fin (Fintype.card (α⊕ι))) :=
+    markCoord pair a ((Fintype.equivFin (α⊕ι)).symm i)
+  have hv (a : PrivateMark α ι) (i : Fin (Fintype.card (α⊕ι))) : |v a i|≤1 :=
+    markCoord_abs_le_one pair a _
+  have hcap (i : Fin (Fintype.card (α⊕ι))) : (activeLetters v i).card≤2*(D+2) :=
+    graph_active_letter_bound pair D hD ((Fintype.equivFin (α⊕ι)).symm i)
+  obtain ⟨w,hw,ha⟩ := bounded_sparse_collision_projection v (2*(D+2)) hcap
+  let B : ℤ := 4*(2*((D:ℤ)+2))*(2*(Fintype.card (PrivateMark α ι):ℤ))^3+1
+  have hwB : ∀ i,1≤w i ∧ w i≤B := by
+    intro i
+    simpa [B] using hw i
+  have hB : 0≤B := by positivity
+  refine ⟨fun a=>project w (v a),?_,?_⟩
+  · intro a
+    have hl : (∑ i,|v a i|)≤3 := by
+      have he : (∑ i,|v a i|) = ∑ j : α⊕ι,|markCoord pair a j| := by
+        apply Fintype.sum_equiv (Fintype.equivFin (α⊕ι)).symm
+        intro i
+        rfl
+      rw [he]
+      exact markCoord_l1_le_three pair hp a
+    calc
+      _ ≤ B*(∑ i,|v a i|) := project_abs_le_l1 w (v a) B hwB
+      _ ≤ B*3 := mul_le_mul_of_nonneg_left hl hB
+      _ = _ := by dsimp [B]; ring
+  · exact projection_radix_signed_iff v hv w ha
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.markCoord_l1_le_three
+#print axioms ReflectedRepair.graph_active_letter_bound
+#print axioms ReflectedRepair.projection_radix_signed_iff
+#print axioms ReflectedRepair.privateGraph_bounded_degree_projection
