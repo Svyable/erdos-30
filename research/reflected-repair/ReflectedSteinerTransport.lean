@@ -851,7 +851,8 @@ theorem evenBase_high (m : ℕ) (l : Fin m) :
     evenBase m (evenHigh m l)=l := by
   apply Fin.ext
   simp only [evenBase,evenHigh]
-  split <;> omega
+  rw [ite_eq_right (by omega)]
+  omega
 
 theorem even_halves_disjoint (m : ℕ) (l k : Fin m) :
     evenLow m l≠evenHigh m k := by
