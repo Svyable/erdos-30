@@ -233,7 +233,7 @@ theorem ordinaryBlock_card {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
     (a b : Q) (hab : a≠b) (j : Fin 3) :
     (ordinaryBlock op a b j).card=3 := by
   have hnext:=layerNext_ne j
-  simp [ordinaryBlock,hab,hnext,Ne.symm hnext,Finset.card_insert_of_notMem]
+  simp [ordinaryBlock,hab,Ne.symm hnext,Finset.card_insert_of_notMem]
 
 theorem ordinaryBlock_swap {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
     (hcomm : ∀ a b,op a b=op b a) (a b : Q) (j : Fin 3) :
@@ -241,7 +241,7 @@ theorem ordinaryBlock_swap {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
   unfold ordinaryBlock
   rw [hcomm a b]
   ext x
-  simp [or_comm,or_left_comm]
+  simp [or_left_comm]
 
 /-- A pair in one layer determines the two base points of the ordinary
 block. This holds for an arbitrary operation, with no quasigroup premise. -/
@@ -252,7 +252,19 @@ theorem ordinary_same_pair {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
     j=i ∧ ((x=a ∧ y=b) ∨ (x=b ∧ y=a)) := by
   have hn := layerNext_ne j
   simp only [ordinaryBlock,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at hx hy
-  rcases hx with hx|hx|hx <;> rcases hy with hy|hy|hy <;> aesop
+  rcases hx with ⟨hx,hij⟩|⟨hx,hij⟩|⟨hx,hij⟩
+  · rcases hy with ⟨hy,hyj⟩|⟨hy,hyj⟩|⟨hy,hyj⟩
+    · exact False.elim (hxy (hx.trans hy.symm))
+    · exact ⟨hij.symm,Or.inl ⟨hx,hy⟩⟩
+    · exact False.elim (hn (hyj.symm.trans hij))
+  · rcases hy with ⟨hy,hyj⟩|⟨hy,hyj⟩|⟨hy,hyj⟩
+    · exact ⟨hij.symm,Or.inr ⟨hx,hy⟩⟩
+    · exact False.elim (hxy (hx.trans hy.symm))
+    · exact False.elim (hn (hyj.symm.trans hij))
+  · rcases hy with ⟨hy,hyj⟩|⟨hy,hyj⟩|⟨hy,hyj⟩
+    · exact False.elim (hn (hij.symm.trans hyj))
+    · exact False.elim (hn (hij.symm.trans hyj))
+    · exact False.elim (hxy (hx.trans hy.symm))
 
 /-- A pair in consecutive layers fixes the ordinary block's base
 layer and the quasigroup equation for its other base point. -/
