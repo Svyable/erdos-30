@@ -265,7 +265,7 @@ theorem graph_active_letter_bound {α ι : Type*} [Fintype α] [Fintype ι]
       have hVE : V = {Sum.inl i} ∪ (E.image (fun P=>Sum.inr (Sum.inr P))) := by
         ext a
         simp only [V, Finset.mem_filter, Finset.mem_univ, true_and]
-        rcases a with k | (Q | Q) <;> simp [E,markCoord,apply_ite]
+        rcases a with k | (Q | Q) <;> simp [E,markCoord]
       rw [hVE]
       have hh := Finset.card_union_le ({Sum.inl i} : Finset (PrivateMark α ι))
         (E.image (fun P=>Sum.inr (Sum.inr P)))
@@ -276,7 +276,7 @@ theorem graph_active_letter_bound {α ι : Type*} [Fintype α] [Fintype ι]
     · have hVE : V = {Sum.inr (Sum.inl P), Sum.inr (Sum.inr P)} := by
         ext a
         simp only [V, Finset.mem_filter, Finset.mem_univ, true_and]
-        rcases a with k | (Q | Q) <;> simp [markCoord,apply_ite]
+        rcases a with k | (Q | Q) <;> simp [markCoord]
       rw [hVE]
       have h := Finset.card_insert_le (a:= (Sum.inr (Sum.inl P) : PrivateMark α ι))
         (s:={Sum.inr (Sum.inr P)})
@@ -377,3 +377,155 @@ end ReflectedRepair
 #print axioms ReflectedRepair.graph_active_letter_bound
 #print axioms ReflectedRepair.projection_radix_signed_iff
 #print axioms ReflectedRepair.privateGraph_bounded_degree_projection
+
+
+namespace ReflectedRepair
+
+/-- Transfer all graph-repair semantics from the canonical radix encoding to any exact signed projection. -/
+theorem privateGraph_semantics_of_signed {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2) (hinj : Function.Injective pair)
+    (f : PrivateMark α ι → ℤ)
+    (hfg : ∀ p : SignedQuad (PrivateMark α ι),
+      signedMark f p.1+signedMark f p.2.1 =
+        signedMark f p.2.2.1+signedMark f p.2.2.2 ↔
+      signedMark (privateEncode pair) p.1+signedMark (privateEncode pair) p.2.1 =
+        signedMark (privateEncode pair) p.2.2.1+signedMark (privateEncode pair) p.2.2.2) :
+    Function.Injective f ∧ Sidon (Set.range f) ∧
+      (∀ a, -f a∉Set.range f) ∧
+      (∀ a, Sidon (insert (-f a) (Set.range f))) ∧
+      ∀ J : Finset (PrivateMark α ι),
+        Sidon (repaired 0 (Set.range (fun p : ι⊕ι => f (.inr p)))
+          (f '' (↑J : Set (PrivateMark α ι)))) ↔
+        (∀ a b : ι⊕ι, Sum.inr a∈J → Sum.inr b∈J → a=b) ∧
+        (∀ P,∃ i∈pair P,Sum.inl i∉J) := by
+  classical
+  let g := privateEncode pair
+  have hg : Function.Injective g := privateEncode_injective pair hp hinj
+  have hf : Function.Injective f := by
+    intro a b he
+    apply hg
+    exact (signed_eq_iff f g hfg (true,a) (true,b)).mp (by simpa [signedMark] using he)
+  have htransfer (I J : Set (PrivateMark α ι)) :
+      Sidon (repaired 0 (f '' I) (f '' J)) ↔ Sidon (repaired 0 (g '' I) (g '' J)) := by
+    rw [←repairLabels_image,←repairLabels_image]
+    exact signed_sidon_iff f g hfg (repairLabels I J)
+  refine ⟨hf,?_,?_,?_,?_⟩
+  · have hs := htransfer ∅ Set.univ
+    have hsets (q : PrivateMark α ι → ℤ) : repaired 0 (q '' ∅) (q '' Set.univ) = Set.range q := by
+      simp [repaired,reflect]
+    rw [hsets f,hsets g] at hs
+    exact hs.mpr (privateEncode_sidon pair hp hinj)
+  · intro a ⟨b,he⟩
+    have he' : signedMark f (false,a)=signedMark f (true,b) := by simpa [signedMark] using he.symm
+    have hh := (signed_eq_iff f g hfg (false,a) (true,b)).mp he'
+    exact privateEncode_neg_disjoint pair hp a b (by simpa [signedMark,g] using hh)
+  · intro a
+    have hs := htransfer {a} Set.univ
+    have hsets (q : PrivateMark α ι → ℤ) : repaired 0 (q '' {a}) (q '' Set.univ) = insert (-q a) (Set.range q) := by
+      ext x
+      simp [repaired,reflect]
+    rw [hsets f,hsets g] at hs
+    exact hs.mpr (privateEncode_single_safe pair hp hinj a)
+  · intro J
+    have h' := htransfer (Set.range (Sum.inr : ι⊕ι → PrivateMark α ι)) (↑J : Set (PrivateMark α ι))
+    have he (q : PrivateMark α ι → ℤ) :
+        q '' Set.range (Sum.inr : ι⊕ι → PrivateMark α ι) =
+          Set.range (fun x : ι⊕ι => q (.inr x)) := by
+      ext x
+      constructor
+      · rintro ⟨p,⟨a,rfl⟩,rfl⟩
+        exact ⟨a,rfl⟩
+      · rintro ⟨a,rfl⟩
+        exact ⟨.inr a,⟨a,rfl⟩,rfl⟩
+    rw [he f,he g] at h'
+    exact h'.trans (privateGraph_repair_iff pair hp hinj J)
+
+
+/-- The exact decision reduction depends only on the graph repair semantics, not on coordinates. -/
+theorem privateGraph_decision_of_semantics {α ι : Type*} [Fintype α] [Fintype ι]
+    [Nonempty ι] [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (f : PrivateMark α ι → ℤ) (hf : Function.Injective f)
+    (hR : ∀ J : Finset (PrivateMark α ι),
+        Sidon (repaired 0 (Set.range (fun p : ι⊕ι => f (.inr p)))
+          (f '' (↑J : Set (PrivateMark α ι)))) ↔
+        (∀ a b : ι⊕ι, Sum.inr a∈J → Sum.inr b∈J → a=b) ∧
+        (∀ P,∃ i∈pair P,Sum.inl i∉J)) :
+    ∀ t : ℕ,
+      (∃ J : Finset (PrivateMark α ι),
+        Sidon (repaired 0 (Set.range (fun p : ι⊕ι => f (.inr p)))
+          (f '' (↑J : Set (PrivateMark α ι)))) ∧
+        ((univ \ J).image f).card≤2*Fintype.card ι-1+t) ↔
+      (∃ C : Finset α, (∀ P,∃ i∈pair P,i∈C) ∧ C.card≤t) := by
+  classical
+  intro t
+  constructor
+  · rintro ⟨J,hJ,hdel⟩
+    obtain ⟨hcap,hcover⟩ := (hR J).mp hJ
+    let C : Finset α := (univ : Finset α).filter (fun i=>Sum.inl i∉J)
+    let T : Finset (ι⊕ι) := (univ : Finset (ι⊕ι)).filter (fun p=>Sum.inr p∈J)
+    have hc : ∀ P,∃ i∈pair P,i∈C := by
+      intro P
+      obtain ⟨i,hi,hn⟩ := hcover P
+      exact ⟨i,hi,by simp [C,hn]⟩
+    have hT : T.card≤1 := by
+      apply Finset.card_le_one.mpr
+      intro a ha b hb
+      exact hcap a b (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2
+    have h1 := privateGraph_deleted_count J
+    have h2 := privateGraph_private_deleted_count J
+    change (univ \ J).card=C.card+_ at h1
+    change _+T.card=_ at h2
+    rw [Finset.card_image_of_injective _ hf] at hdel
+    exact ⟨C,hc,by omega⟩
+  · rintro ⟨C,hC,hsize⟩
+    let p : ι := Classical.choice inferInstance
+    let J : Finset (PrivateMark α ι) :=
+      ((univ \ C).image Sum.inl) ∪ {Sum.inr (Sum.inl p)}
+    have hV (i : α) : Sum.inl i∈J ↔ i∉C := by simp [J]
+    have hP (q : ι⊕ι) : Sum.inr q∈J ↔ q=Sum.inl p := by simp [J]
+    have hsafe := (hR J).mpr ⟨
+      fun a b ha hb => ((hP a).mp ha).trans ((hP b).mp hb).symm,
+      fun P => by
+        obtain ⟨i,hi,hiC⟩ := hC P
+        exact ⟨i,hi,fun h => (hV i).mp h hiC⟩⟩
+    refine ⟨J,hsafe,?_⟩
+    rw [Finset.card_image_of_injective _ hf]
+    have h1 := privateGraph_deleted_count J
+    have h2 := privateGraph_private_deleted_count J
+    have hv : ((univ : Finset α).filter (fun i=>Sum.inl i∉J))=C := by
+      ext i
+      simp [hV]
+    have ht : ((univ : Finset (ι⊕ι)).filter (fun q=>Sum.inr q∈J))={Sum.inl p} := by
+      ext q
+      simp [hP]
+    rw [hv] at h1
+    rw [ht,Finset.card_singleton] at h2
+    omega
+
+
+/-- Exact Vertex Cover reduction with cubic-size coordinates for every bounded-degree graph. -/
+theorem privateGraph_bounded_degree_decision {α ι : Type*} [Fintype α] [Fintype ι]
+    [Nonempty ι] [DecidableEq α] [DecidableEq ι] (pair : ι → Finset α)
+    (hp : ∀ P,(pair P).card=2) (hinj : Function.Injective pair)
+    (D : ℕ) (hD : ∀ i : α,((univ : Finset ι).filter (fun P=>i∈pair P)).card≤D) :
+    ∃ f : PrivateMark α ι → ℤ,
+      (∀ a,|f a|≤(3:ℤ)*(4*(2*((D:ℤ)+2))*(2*(Fintype.card (PrivateMark α ι):ℤ))^3+1)) ∧
+      Function.Injective f ∧ Sidon (Set.range f) ∧
+      (∀ a,-f a∉Set.range f) ∧ (∀ a,Sidon (insert (-f a) (Set.range f))) ∧
+      ∀ t : ℕ,
+      (∃ J : Finset (PrivateMark α ι),
+        Sidon (repaired 0 (Set.range (fun p : ι⊕ι => f (.inr p)))
+          (f '' (↑J : Set (PrivateMark α ι)))) ∧
+        ((univ \ J).image f).card≤2*Fintype.card ι-1+t) ↔
+      (∃ C : Finset α, (∀ P,∃ i∈pair P,i∈C) ∧ C.card≤t) := by
+  classical
+  obtain ⟨f,hb,hfg⟩ := privateGraph_bounded_degree_projection pair hp D hD
+  obtain ⟨hf,hA,hd,hs,hR⟩ := privateGraph_semantics_of_signed pair hp hinj f hfg
+  exact ⟨f,hb,hf,hA,hd,hs,privateGraph_decision_of_semantics pair f hf hR⟩
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.privateGraph_semantics_of_signed
+#print axioms ReflectedRepair.privateGraph_decision_of_semantics
+#print axioms ReflectedRepair.privateGraph_bounded_degree_decision
