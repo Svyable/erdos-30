@@ -90,6 +90,7 @@ jobs:
           expected.update(["steiner_blocks_linear","steiner_blockDegree","blockDegree_eq_tripleDegree","steiner_degree_delete","restrictedTriple_card","restrictedTriple_linear","restrictedTriple_degree","restrictedTriple_vertex_card","restrictedTriple_degree_lower","layerNext_ne","layerNext_twice_ne","layerNext_orientation","ordinaryBlock_card","ordinaryBlock_swap","ordinary_same_pair","ordinary_next_pair","verticalBlock_mem","verticalBlock_card","boseBlocks_cases","boseBlock_card","bose_same_pair","bose_next_pair","bose_pair_unique","bose_pair_cover","boseDesign"])
           expected.update(['odd_two_mul_half','oddAverage_comm','oddAverage_idem','oddAverage_bijective','oddCyclicBose'])
           expected.update(['layerPrev_next','layerNext_prev','finiteBlock_mem','none_not_mem_finiteBlock','finiteBlock_card','infinityBlock_card','infinityBlock_mem','skolemBlocks_cases','skolemBlock_card','skolem_same_pair'])
+          expected.update(['skolem_next_pair','skolem_extra_pair','skolem_diagonal_cover','skolem_extra_cover','skolem_pair_unique','skolem_pair_cover','skolemDesign'])
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
