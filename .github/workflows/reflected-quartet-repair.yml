@@ -88,3 +88,6 @@ jobs:
 
           python3 research/reflected-repair/check_compression.py
           python3 -O research/reflected-repair/check_compression.py
+
+          python3 research/reflected-repair/check_survivor.py
+          python3 -O research/reflected-repair/check_survivor.py
