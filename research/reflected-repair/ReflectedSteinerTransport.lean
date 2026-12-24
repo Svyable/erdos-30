@@ -979,3 +979,100 @@ end ReflectedRepair
 #print axioms ReflectedRepair.evenAverage_bijective
 #print axioms ReflectedRepair.evenCyclicHalfQuasigroup
 #print axioms ReflectedRepair.evenCyclicSkolem
+
+
+namespace ReflectedRepair
+
+/-- Relabel a design along a bijection without changing any incidences. -/
+def relabelSteiner {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (D : SteinerDesign α) (e : α ≃ β) : SteinerDesign β where
+  blocks := D.blocks.image (fun T=>T.map e.toEmbedding)
+  card_three := by
+    intro T hT
+    obtain ⟨S,hS,rfl⟩ := Finset.mem_image.mp hT
+    rw [Finset.card_map,D.card_three S hS]
+  pair_unique := by
+    intro T hT U hU x y hxy hx hy hx' hy'
+    obtain ⟨S,hS,rfl⟩ := Finset.mem_image.mp hT
+    obtain ⟨V,hV,rfl⟩ := Finset.mem_image.mp hU
+    have hm (B : Finset α) (z : β) : z∈B.map e.toEmbedding ↔ e.symm z∈B := by
+      constructor
+      · intro h
+        obtain ⟨a,ha,he⟩ := Finset.mem_map.mp h
+        have he' : e a=z := he
+        simpa [←he'] using ha
+      · intro h
+        exact Finset.mem_map.mpr ⟨e.symm z,h,e.apply_symm_apply z⟩
+    have hne : e.symm x≠e.symm y := fun h=>hxy (e.symm.injective h)
+    rw [D.pair_unique S hS V hV (e.symm x) (e.symm y) hne
+      ((hm S x).mp hx) ((hm S y).mp hy) ((hm V x).mp hx') ((hm V y).mp hy')]
+  pair_cover := by
+    intro x y hxy
+    obtain ⟨T,hT,hx,hy⟩ := D.pair_cover (e.symm x) (e.symm y)
+      (fun h=>hxy (e.symm.injective h))
+    refine ⟨T.map e.toEmbedding,Finset.mem_image.mpr ⟨T,hT,rfl⟩,?_,?_⟩
+    · exact Finset.mem_map.mpr ⟨e.symm x,hx,e.apply_symm_apply x⟩
+    · exact Finset.mem_map.mpr ⟨e.symm y,hy,e.apply_symm_apply y⟩
+
+/-- Construct the designs from the two explicit cyclic families,
+rather than importing an existence statement. -/
+theorem steiner_fin_exists (n : ℕ) (hn : n%6=1 ∨ n%6=3) :
+    Nonempty (SteinerDesign (Fin n)) := by
+  let m := n/6
+  rcases hn with h|h
+  · have hn : 6*m+1=n := by dsimp [m]; omega
+    have hc : Fintype.card (Option (Fin (2*m)×Fin 3))=n := by
+      simp only [Fintype.card_option,Fintype.card_prod,Fintype.card_fin]
+      omega
+    exact ⟨relabelSteiner (evenCyclicSkolem m)
+      ((Fintype.equivFin _).trans (finCongr hc))⟩
+  · letI : NeZero (2*m+1) := ⟨by omega⟩
+    have hn : 6*m+3=n := by dsimp [m]; omega
+    have hc : Fintype.card (ZMod (2*m+1)×Fin 3)=n := by
+      simp only [Fintype.card_prod,Fintype.card_fin,ZMod.card]
+      omega
+    exact ⟨relabelSteiner (oddCyclicBose m)
+      ((Fintype.equivFin _).trans (finCongr hc))⟩
+
+/-- The next admissible order is at most three larger. Deleting the
+extra vertices pays exactly the residue correction of the upper bound. -/
+def nextSteinerOrder (k : ℕ) : ℕ :=
+  if k%6=0 ∨ k%6=2 then k+1
+  else if k%6=4 then k+3
+  else if k%6=5 then k+2
+  else k
+
+theorem nextSteinerOrder_budget (k : ℕ) :
+    k≤nextSteinerOrder k ∧
+    (nextSteinerOrder k%6=1 ∨ nextSteinerOrder k%6=3) ∧
+    tripleDegreeCap k≤(nextSteinerOrder k-1)/2-(nextSteinerOrder k-k) := by
+  unfold nextSteinerOrder tripleDegreeCap
+  split_ifs <;> omega
+
+/-- A design restricted to exactly k vertices with its degree lower
+bound matching the universal residue cap. -/
+theorem restrictedSteiner_all_k (k : ℕ) :
+    ∃ (n : ℕ) (D : SteinerDesign (Fin n)) (R : Finset (Fin n)),
+      Fintype.card {x : Fin n // x∉R}=k ∧
+      ∀ i : {x : Fin n // x∉R},tripleDegree (restrictedTriple D.blocks R) i≥tripleDegreeCap k := by
+  classical
+  let n := nextSteinerOrder k
+  have hb := nextSteinerOrder_budget k
+  change k≤n ∧ (n%6=1 ∨ n%6=3) ∧ tripleDegreeCap k≤(n-1)/2-(n-k) at hb
+  obtain ⟨D⟩ := steiner_fin_exists n hb.2.1
+  have hcard : n-k≤(univ : Finset (Fin n)).card := by simp; omega
+  obtain ⟨R,_,hR⟩ := Finset.exists_subset_card_eq hcard
+  refine ⟨n,D,R,?_,?_⟩
+  · rw [restrictedTriple_vertex_card,Fintype.card_fin,hR]
+    omega
+  · intro i
+    have h := restrictedTriple_degree_lower D R i
+    rw [Fintype.card_fin,hR] at h
+    exact hb.2.2.trans h
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.relabelSteiner
+#print axioms ReflectedRepair.steiner_fin_exists
+#print axioms ReflectedRepair.nextSteinerOrder_budget
+#print axioms ReflectedRepair.restrictedSteiner_all_k
