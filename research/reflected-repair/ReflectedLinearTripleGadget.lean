@@ -530,10 +530,10 @@ theorem tripleEncode_zero_four_classify {α ι : Type*} [Fintype α] [Fintype ι
     split_ifs <;> norm_num
   rcases tripleCoord_short_classify triple ht hlin w hv hL with hz|⟨P,σ,hσ,hP,hU⟩
   · have H := hz a
-    simp only [w,fourWeight,pointWeight,one_mul,if_pos rfl] at H
+    simp only [w,fourWeight,pointWeight,one_mul] at H
     split_ifs at H <;> omega
   · have h := hn (Sum.inr P)
-    rw [hP,if_pos rfl] at h
+    rw [hP,ite_eq_left rfl] at h
     have heσ : σ=1 := by omega
     exact ⟨P,by simpa [w,heσ] using hP,by simpa [w,heσ] using hU⟩
 
@@ -556,7 +556,7 @@ theorem tripleEncode_quartet_sum {α ι : Type*} [Fintype α] [DecidableEq α]
       · by_cases hc : x=c
         · subst x
           simp [hac,hbc,eq_comm]
-        · simp [ha,hb,hc,eq_comm]
+        · simp [ha,hb,hc,Ne.symm ha,Ne.symm hb,Ne.symm hc]
   unfold tripleEncode radix
   rw [←Finset.sum_add_distrib,←Finset.sum_add_distrib,←Finset.sum_add_distrib]
   apply Finset.sum_eq_zero
@@ -625,7 +625,6 @@ theorem tripleGraph_repair_iff {α ι : Type*} [Fintype α] [Fintype ι]
       have he : f (.inl a)+f (.inl b)+f c+f d=0 := by linarith
       obtain ⟨P,hP,hU⟩ := tripleEncode_zero_four_classify triple ht hlin (.inl a) (.inl b) c d he
       have hOut := hP P
-      simp only [if_pos rfl] at hOut
       have houtcase : c=Sum.inr P ∨ d=Sum.inr P := by
         by_contra! hn
         simp [fourWeight,pointWeight,Ne.symm hn.1,Ne.symm hn.2] at hOut
@@ -639,17 +638,17 @@ theorem tripleGraph_repair_iff {α ι : Type*} [Fintype α] [Fintype ι]
       rcases houtcase with rfl|rfl
       · rcases d with i|Q
         · apply haux i hd _ hc
-          simp only [fourWeight,pointWeight,one_mul,if_pos rfl]
+          simp only [fourWeight,pointWeight,one_mul]
           split_ifs <;> omega
         · have hQ:=hP Q
-          simp only [fourWeight,pointWeight,one_mul,Sum.inr.injEq,reduceCtorEq,if_false,if_pos rfl] at hQ
+          simp only [fourWeight,pointWeight,one_mul,Sum.inr.injEq,reduceCtorEq,ite_false] at hQ
           split_ifs at hQ <;> omega
       · rcases c with i|Q
         · apply haux i hc _ hd
-          simp only [fourWeight,pointWeight,one_mul,if_pos rfl]
+          simp only [fourWeight,pointWeight,one_mul]
           split_ifs <;> omega
         · have hQ:=hP Q
-          simp only [fourWeight,pointWeight,one_mul,Sum.inr.injEq,reduceCtorEq,if_false,if_pos rfl] at hQ
+          simp only [fourWeight,pointWeight,one_mul,Sum.inr.injEq,reduceCtorEq,ite_false] at hQ
           split_ifs at hQ <;> omega
 
 end ReflectedRepair
