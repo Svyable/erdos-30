@@ -60,9 +60,9 @@ theorem steiner_blockDegree {α : Type*} [Fintype α] [DecidableEq α]
     rw [Finset.card_erase_of_mem h.2,D.card_three T h.1]
   rw [hcover,Finset.card_erase_of_mem (Finset.mem_univ i),Finset.card_univ] at hcard
   rw [Finset.sum_congr rfl htwo] at hcard
-  simp only [Finset.sum_const,nsmul_eq_mul] at hcard
-  change 2*B.card=_
-  omega
+  have he : (∑ _T∈B, (2:ℕ))=2*B.card := by simp [mul_comm]
+  rw [he] at hcard
+  exact hcard.symm
 
 /-- The same degree under the finite block-label type used by the
 integer reflected-repair theorem. -/
