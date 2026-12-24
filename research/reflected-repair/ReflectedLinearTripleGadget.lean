@@ -335,3 +335,173 @@ end ReflectedRepair
 #print axioms ReflectedRepair.tripleCoord_relation
 #print axioms ReflectedRepair.tripleCoord_short_classify
 #print axioms ReflectedRepair.tripleCoord_short_charge
+
+
+namespace ReflectedRepair
+
+theorem tripleCoord_zero_weight {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (w : α⊕ι→ℤ) (h : ∀ i,(∑ z,w z*tripleCoord triple z i)=0)
+    (hz : (∑ z,w z)=0) (hL : (∑ z,|w z|)≤4) :
+    ∀ z,w z=0 := by
+  classical
+  rcases tripleCoord_short_classify triple ht hlin w h hL with h0|⟨P,σ,hσ,hP,hU⟩
+  · exact h0
+  · exfalso
+    rw [Fintype.sum_sum_type] at hz
+    have h1 : (∑ i : α,w (.inl i))=3*σ := by
+      simp only [hU]
+      rw [←Finset.sum_filter]
+      have hf : univ.filter (fun i=>i∈triple P)=triple P := by ext i; simp
+      rw [hf,Finset.sum_const,nsmul_eq_mul,ht]
+      norm_num
+    have h2 : (∑ Q : ι,w (.inr Q))=σ := by simp [hP]
+    rw [h1,h2] at hz
+    rcases hσ with rfl|rfl <;> omega
+
+theorem tripleCoord_weight_le_one {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (w : α⊕ι→ℤ) (h : ∀ i,(∑ z,w z*tripleCoord triple z i)=0)
+    (hL : (∑ z,|w z|)≤4) : ∀ z,w z≤1 := by
+  rcases tripleCoord_short_classify triple ht hlin w h hL with h0|⟨P,σ,hσ,hP,hU⟩
+  · intro z
+    rw [h0]
+    norm_num
+  · rintro (i|Q)
+    · rw [hU]
+      split_ifs <;> omega
+    · rw [hP]
+      split_ifs <;> omega
+
+theorem tripleEncode_charge_ne_two {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι → Finset α)
+    (ht : ∀ P, (triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1) (a b c d : (α⊕ι)) (sa sb sc sd : ℤ)
+    (ha : |sa|≤1) (hb : |sb|≤1) (hc : |sc|≤1) (hd : |sd|≤1)
+    (hcharge : sa+sb+sc+sd=2) :
+    sa*tripleEncode triple a+sb*tripleEncode triple b+
+      sc*tripleEncode triple c+sd*tripleEncode triple d≠0 := by
+  intro he
+  have hv := tripleEncode_four_relation triple a b c d sa sb sc sd ha hb hc hd he
+  have hs : (∑ z,|fourWeight a b c d sa sb sc sd z|)≤4 := by
+    have hh:=fourWeight_abs_sum_le a b c d sa sb sc sd
+    omega
+  have h := tripleCoord_short_charge triple ht hlin _ hv hs
+  rw [fourWeight_sum,hcharge] at h
+  omega
+
+theorem tripleEncode_injective {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι → Finset α)
+    (ht : ∀ P, (triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1) :
+    Function.Injective (tripleEncode triple) := by
+  intro a b he
+  have hv := tripleEncode_four_relation triple a b a a 1 (-1) 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by simp [he])
+  have hs : (∑ z,|fourWeight a b a a 1 (-1) 0 0 z|)≤4 :=
+    (fourWeight_abs_sum_le a b a a 1 (-1) 0 0).trans (by norm_num)
+  have hw := tripleCoord_zero_weight triple ht hlin _ hv (by rw [fourWeight_sum]; norm_num) hs
+  by_contra hne
+  have h := hw a
+  simp [fourWeight,pointWeight,hne] at h
+
+/-- Every old-old pair collision is trivial, even for repeated labels. -/
+theorem tripleEncode_sidon {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι → Finset α)
+    (ht : ∀ P, (triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1) :
+    Sidon (Set.range (tripleEncode triple)) := by
+  rintro _ _ _ _ ⟨a,rfl⟩ ⟨b,rfl⟩ ⟨c,rfl⟩ ⟨d,rfl⟩ he
+  have hv := tripleEncode_four_relation triple a b c d 1 1 (-1) (-1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+  have hs : (∑ z,|fourWeight a b c d 1 1 (-1) (-1) z|)≤4 :=
+    (fourWeight_abs_sum_le a b c d 1 1 (-1) (-1)).trans (by norm_num)
+  have hw := tripleCoord_zero_weight triple ht hlin _ hv (by rw [fourWeight_sum]; norm_num) hs
+  by_cases hac : a=c
+  · subst c
+    exact Or.inl ⟨rfl,by linarith⟩
+  by_cases had : a=d
+  · subst d
+    exact Or.inr ⟨rfl,by linarith⟩
+  have ha := hw a
+  simp [fourWeight,pointWeight,hac,had] at ha
+  split_ifs at ha <;> omega
+
+/-- No old mark equals the negative of another old mark. -/
+theorem tripleEncode_neg_disjoint {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι → Finset α)
+    (ht : ∀ P, (triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1) (a b : (α⊕ι)) :
+    -tripleEncode triple a ≠ tripleEncode triple b := by
+  intro he
+  exact tripleEncode_charge_ne_two triple ht hlin a b a a 1 1 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+
+/-- A collision of two copies of the same reflected mark with an old
+pair would give a nonnegative weight-four relation with a repeated mark. -/
+theorem tripleEncode_no_double {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι → Finset α)
+    (ht : ∀ P, (triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1) (a b c : (α⊕ι)) :
+    -tripleEncode triple a + -tripleEncode triple a ≠
+      tripleEncode triple b+tripleEncode triple c := by
+  intro he
+  have hv := tripleEncode_four_relation triple a a b c 1 1 1 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+  have hw := tripleCoord_weight_le_one triple ht hlin _ hv
+    ((fourWeight_abs_sum_le a a b c 1 1 1 1).trans (by norm_num)) a
+  simp only [fourWeight,pointWeight,one_mul] at hw
+  split_ifs at hw <;> omega
+
+theorem tripleEncode_single_safe {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι → Finset α)
+    (ht : ∀ P, (triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (i : (α⊕ι)) :
+    Sidon (insert (-tripleEncode triple i) (Set.range (tripleEncode triple))) := by
+  have hA := tripleEncode_sidon triple ht hlin
+  have hOne (p q r : (α⊕ι)) :
+      -tripleEncode triple i+tripleEncode triple p ≠
+        tripleEncode triple q+tripleEncode triple r := by
+    intro h
+    exact tripleEncode_charge_ne_two triple ht hlin i q r p 1 1 1 (-1)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by linarith)
+  have hd := tripleEncode_neg_disjoint triple ht hlin i
+  have h₂ := tripleEncode_no_double triple ht hlin i
+  intro a b c d ha hb hc heq h
+  rcases Set.mem_insert_iff.mp ha with rfl | ⟨a',rfl⟩ <;>
+    rcases Set.mem_insert_iff.mp hb with rfl | ⟨b',rfl⟩ <;>
+    rcases Set.mem_insert_iff.mp hc with rfl | ⟨c',rfl⟩ <;>
+    rcases Set.mem_insert_iff.mp heq with rfl | ⟨d',rfl⟩
+  · exact Or.inl ⟨rfl,rfl⟩
+  · exact False.elim (hd d' (by linarith))
+  · exact False.elim (hd c' (by linarith))
+  · exact False.elim (h₂ c' d' h)
+  · exact False.elim (hd b' (by linarith))
+  · exact Or.inl ⟨rfl,by linarith⟩
+  · exact Or.inr ⟨rfl,by linarith⟩
+  · exact False.elim (hOne b' c' d' h)
+  · exact False.elim (hd a' (by linarith))
+  · exact Or.inr ⟨by linarith,rfl⟩
+  · exact Or.inl ⟨by linarith,rfl⟩
+  · exact False.elim (hOne a' c' d' (by linarith))
+  · exact False.elim (h₂ a' b' h.symm)
+  · exact False.elim (hOne d' a' b' h.symm)
+  · exact False.elim (hOne c' a' b' (by linarith))
+  · exact hA ⟨a',rfl⟩ ⟨b',rfl⟩ ⟨c',rfl⟩ ⟨d',rfl⟩ h
+
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.tripleCoord_zero_weight
+#print axioms ReflectedRepair.tripleCoord_weight_le_one
+#print axioms ReflectedRepair.tripleEncode_charge_ne_two
+#print axioms ReflectedRepair.tripleEncode_injective
+#print axioms ReflectedRepair.tripleEncode_sidon
+#print axioms ReflectedRepair.tripleEncode_neg_disjoint
+#print axioms ReflectedRepair.tripleEncode_no_double
+#print axioms ReflectedRepair.tripleEncode_single_safe
