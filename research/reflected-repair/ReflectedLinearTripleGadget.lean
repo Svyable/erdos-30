@@ -656,3 +656,123 @@ end ReflectedRepair
 #print axioms ReflectedRepair.tripleEncode_zero_four_classify
 #print axioms ReflectedRepair.tripleEncode_quartet_sum
 #print axioms ReflectedRepair.tripleGraph_repair_iff
+
+
+namespace ReflectedRepair
+
+theorem tripleGraph_deleted_count {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (J : Finset ((α⊕ι))) :
+    (univ \ J).card =
+      ((univ : Finset α).filter (fun i => Sum.inl i∉J)).card+
+      ((univ : Finset (ι)).filter (fun p => Sum.inr p∉J)).card := by
+  classical
+  let V := (univ : Finset α).filter (fun i => Sum.inl i∉J)
+  let P := (univ : Finset (ι)).filter (fun x => Sum.inr x∉J)
+  have hV : Function.Injective (Sum.inl : α → (α⊕ι)) := fun _ _ h => Sum.inl.inj h
+  have hP : Function.Injective (Sum.inr : ι → (α⊕ι)) := fun _ _ h => Sum.inr.inj h
+  have hd : Disjoint (V.image Sum.inl) (P.image Sum.inr) := by
+    apply Finset.disjoint_left.mpr
+    intro x hx hy
+    obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨b,_,h⟩ := Finset.mem_image.mp hy
+    cases h
+  have he : V.image Sum.inl ∪ P.image Sum.inr=univ \ J := by
+    ext x
+    rcases x with a | b <;> simp [V,P]
+  rw [←he,Finset.card_union_of_disjoint hd,Finset.card_image_of_injective _ hV,
+    Finset.card_image_of_injective _ hP]
+
+
+def tripleDegree {α ι : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq α]
+    (triple : ι→Finset α) (i : α) : ℕ :=
+  ((univ : Finset ι).filter (fun P=>i∈triple P)).card
+
+/-- Any repair retaining a selected vertex must pay for every incident
+outside mark, in addition to all other selected vertices. -/
+theorem tripleGraph_survivor_lower {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (J : Finset (α⊕ι)) (i : α) (hi : Sum.inl i∈J)
+    (hJ : Sidon (repaired 0 (Set.range (fun v : α=>tripleEncode triple (.inl v)))
+      ((tripleEncode triple) '' (↑J : Set (α⊕ι))))) :
+    Fintype.card α-1+tripleDegree triple i≤((univ\J).image (tripleEncode triple)).card := by
+  classical
+  obtain ⟨hcap,hno⟩ := (tripleGraph_repair_iff triple ht hlin J).mp hJ
+  rw [Finset.card_image_of_injective _ (tripleEncode_injective triple ht hlin),
+    tripleGraph_deleted_count]
+  have he : ((univ : Finset α).filter (fun j=>Sum.inl j∉J))=univ.erase i := by
+    ext j
+    simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_erase,and_true]
+    constructor
+    · intro hn hj
+      subst j
+      exact hn hi
+    · intro hne hj
+      exact hne (hcap j i hj hi)
+  rw [he,Finset.card_erase_of_mem (Finset.mem_univ i),Finset.card_univ]
+  apply Nat.add_le_add_left
+  unfold tripleDegree
+  apply Finset.card_le_card
+  intro P hP
+  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hno P i (Finset.mem_filter.mp hP).2 hi⟩
+
+/-- Retaining a prescribed vertex and exactly the nonincident outside
+marks attains its deletion lower bound. -/
+theorem tripleGraph_survivor_attains {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (i : α) :
+    ∃ J : Finset (α⊕ι),Sum.inl i∈J ∧
+      Sidon (repaired 0 (Set.range (fun v : α=>tripleEncode triple (.inl v)))
+        ((tripleEncode triple) '' (↑J : Set (α⊕ι)))) ∧
+      ((univ\J).image (tripleEncode triple)).card=Fintype.card α-1+tripleDegree triple i := by
+  classical
+  let J : Finset (α⊕ι) := {Sum.inl i} ∪
+    ((univ : Finset ι).filter (fun P=>i∉triple P)).image Sum.inr
+  have hV (j : α) : Sum.inl j∈J ↔ j=i := by simp [J]
+  have hP (P : ι) : Sum.inr P∈J ↔ i∉triple P := by simp [J]
+  refine ⟨J,(hV i).mpr rfl,?_,?_⟩
+  · apply (tripleGraph_repair_iff triple ht hlin J).mpr
+    constructor
+    · intro a b ha hb
+      exact ((hV a).mp ha).trans ((hV b).mp hb).symm
+    · intro P j hj hjJ hPJ
+      have he:= (hV j).mp hjJ
+      subst j
+      exact (hP P).mp hPJ hj
+  · rw [Finset.card_image_of_injective _ (tripleEncode_injective triple ht hlin),
+      tripleGraph_deleted_count]
+    have he : ((univ : Finset α).filter (fun j=>Sum.inl j∉J))=univ.erase i := by
+      ext j
+      simp [hV]
+    have hE : ((univ : Finset ι).filter (fun P=>Sum.inr P∉J))=
+        univ.filter (fun P=>i∈triple P) := by ext P; simp [hP]
+    rw [he,hE,Finset.card_erase_of_mem (Finset.mem_univ i),Finset.card_univ,tripleDegree]
+
+theorem tripleGraph_no_survivor_attains {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1) :
+    ∃ J : Finset (α⊕ι),(∀ i,Sum.inl i∉J) ∧
+      Sidon (repaired 0 (Set.range (fun v : α=>tripleEncode triple (.inl v)))
+        ((tripleEncode triple) '' (↑J : Set (α⊕ι)))) ∧
+      ((univ\J).image (tripleEncode triple)).card=Fintype.card α := by
+  classical
+  let J : Finset (α⊕ι) := (univ : Finset ι).image Sum.inr
+  have hV (i : α) : Sum.inl i∉J := by simp [J]
+  have hP (P : ι) : Sum.inr P∈J := by simp [J]
+  refine ⟨J,hV,?_,?_⟩
+  · exact (tripleGraph_repair_iff triple ht hlin J).mpr
+      ⟨fun i _ hi _=>False.elim (hV i hi),fun _ i _ hi=>False.elim (hV i hi)⟩
+  · rw [Finset.card_image_of_injective _ (tripleEncode_injective triple ht hlin),
+      tripleGraph_deleted_count]
+    simp [hV,hP]
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.tripleGraph_deleted_count
+#print axioms ReflectedRepair.tripleGraph_survivor_lower
+#print axioms ReflectedRepair.tripleGraph_survivor_attains
+#print axioms ReflectedRepair.tripleGraph_no_survivor_attains
