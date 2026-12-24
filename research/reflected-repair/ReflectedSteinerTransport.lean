@@ -726,7 +726,7 @@ theorem skolem_diagonal_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq
       some (x,i)∈diagonalBlock D x i ∧
       some (D.op x x,layerNext i)∈diagonalBlock D x i := by
   rcases D.halves x with hx|hx
-  · rw [diagonalBlock,if_pos hx]
+  · rw [diagonalBlock,ite_eq_left hx]
     refine ⟨?_,?_,?_⟩
     · have h := skolem_vertical_mem D (D.base x)
       rw [← hx] at h
@@ -737,7 +737,7 @@ theorem skolem_diagonal_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq
   · have hn : x≠D.low (D.base x) := by
       intro he
       exact D.disjoint (D.base x) (D.base x) (he.symm.trans hx)
-    rw [diagonalBlock,if_neg hn,D.diagonal]
+    rw [diagonalBlock,ite_eq_right hn,D.diagonal]
     exact ⟨skolem_infinity_mem D (D.base x) i,
       (infinityBlock_mem D (D.base x) i i x).mpr (Or.inl ⟨hx,rfl⟩),
       (infinityBlock_mem D (D.base x) i (layerNext i) _).mpr (Or.inr ⟨rfl,rfl⟩)⟩
@@ -747,13 +747,13 @@ theorem skolem_extra_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
     extraPointBlock D x i∈skolemBlocks D ∧
       none∈extraPointBlock D x i ∧ some (x,i)∈extraPointBlock D x i := by
   rcases D.halves x with hx|hx
-  · rw [extraPointBlock,if_pos hx]
+  · rw [extraPointBlock,ite_eq_left hx]
     exact ⟨skolem_infinity_mem D _ _,by simp [infinityBlock],
       (infinityBlock_mem D _ _ _ _).mpr (Or.inr ⟨hx,(layerNext_prev i).symm⟩)⟩
   · have hn : x≠D.low (D.base x) := by
       intro he
       exact D.disjoint (D.base x) (D.base x) (he.symm.trans hx)
-    rw [extraPointBlock,if_neg hn]
+    rw [extraPointBlock,ite_eq_right hn]
     exact ⟨skolem_infinity_mem D _ _,by simp [infinityBlock],
       (infinityBlock_mem D _ _ _ _).mpr (Or.inl ⟨hx,rfl⟩)⟩
 
@@ -797,7 +797,7 @@ theorem skolem_pair_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
     · subst z
       subst y
       exact ⟨diagonalBlock D x i,skolem_diagonal_cover D x i⟩
-    · exact ⟨finiteBlock (ordinaryBlock D.op x z i),skolem_ordinary_mem D x z i h.symm,
+    · exact ⟨finiteBlock (ordinaryBlock D.op x z i),skolem_ordinary_mem D x z i (fun he=>h he.symm),
         by simp [ordinaryBlock],by simp [ordinaryBlock,hz]⟩
   intro x y hne
   rcases x with _|⟨x,i⟩ <;> rcases y with _|⟨y,j⟩
@@ -839,7 +839,7 @@ def evenLow (m : ℕ) (l : Fin m) : Fin (2*m) :=
 def evenHigh (m : ℕ) (l : Fin m) : Fin (2*m) :=
   ⟨m+l.val,by have := l.isLt; omega⟩
 def evenBase (m : ℕ) (x : Fin (2*m)) : Fin m :=
-  ⟨if x.val<m then x.val else x.val-m,by have := x.isLt; split <;> omega⟩
+  ⟨if x.val < m then x.val else x.val-m,by have := x.isLt; split <;> omega⟩
 
 theorem evenBase_low (m : ℕ) (l : Fin m) :
     evenBase m (evenLow m l)=l := by
@@ -864,13 +864,13 @@ theorem even_halves_disjoint (m : ℕ) (l k : Fin m) :
 theorem even_halves (m : ℕ) (x : Fin (2*m)) :
     x=evenLow m (evenBase m x) ∨ x=evenHigh m (evenBase m x) := by
   have := x.isLt
-  by_cases h : x.val<m
+  by_cases h : x.val < m
   · left
     apply Fin.ext
     simp [evenLow,evenBase,h]
   · right
     apply Fin.ext
-    simp only [evenHigh,evenBase,if_neg h]
+    simp only [evenHigh,evenBase,ite_eq_right h]
     omega
 
 /-- Wrapped addition; using a single subtraction keeps the proof
@@ -927,7 +927,7 @@ theorem halfShuffle_bijective (m : ℕ) :
     simp only [halfShuffle] at h'
     split_ifs at h' <;> omega
   · intro y
-    let x : Fin (2*m) := ⟨if y.val<m then 2*y.val else 2*(y.val-m)+1,by
+    let x : Fin (2*m) := ⟨if y.val < m then 2*y.val else 2*(y.val-m)+1,by
       have := y.isLt
       split <;> omega⟩
     refine ⟨x,?_⟩
@@ -1026,7 +1026,7 @@ theorem steiner_fin_exists (n : ℕ) (hn : n%6=1 ∨ n%6=3) :
       omega
     exact ⟨relabelSteiner (evenCyclicSkolem m)
       ((Fintype.equivFin _).trans (finCongr hc))⟩
-  · letI : NeZero (2*m+1) := ⟨by omega⟩
+  · let : NeZero (2*m+1) := ⟨by omega⟩
     have hn : 6*m+3=n := by dsimp [m]; omega
     have hc : Fintype.card (ZMod (2*m+1)×Fin 3)=n := by
       simp only [Fintype.card_prod,Fintype.card_fin,ZMod.card]
@@ -1060,7 +1060,7 @@ theorem restrictedSteiner_all_k (k : ℕ) :
   have hb := nextSteinerOrder_budget k
   change k≤n ∧ (n%6=1 ∨ n%6=3) ∧ tripleDegreeCap k≤(n-1)/2-(n-k) at hb
   obtain ⟨D⟩ := steiner_fin_exists n hb.2.1
-  have hcard : n-k≤(univ : Finset (Fin n)).card := by simp; omega
+  have hcard : n-k≤(univ : Finset (Fin n)).card := by simp
   obtain ⟨R,_,hR⟩ := Finset.exists_subset_card_eq hcard
   refine ⟨n,D,R,?_,?_⟩
   · rw [restrictedTriple_vertex_card,Fintype.card_fin,hR]
@@ -1135,8 +1135,6 @@ theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
     apply (tripleGraph_repair_iff triple ht hlin K).mpr
     have hnone (i : α) : Sum.inl i∉K := by simp [K]
     exact ⟨fun i _ hi _=>False.elim (hnone i hi),fun _ i _ hi=>False.elim (hnone i hi)⟩
-  refine ⟨A,I,J,by rw [hAset]; exact tripleEncode_sidon triple ht hlin,
-    hI,hJ,hIcard,hs,hn,hrep,?_,?_⟩
   have lift (J' : Finset ℤ) (hsub : J'⊆A)
       (hR : Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))) :
       ∃ K' : Finset (α⊕ι),K'.image f=J' ∧
@@ -1159,9 +1157,12 @@ theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
     refine ⟨K',hi,?_,hsum⟩
     rw [←hIset,←Finset.coe_image,hi]
     exact hR
+  refine ⟨A,I,J,by rw [hAset]; exact tripleEncode_sidon triple ht hlin,
+    hI,hJ,hIcard,hs,hn,hrep,?_,?_⟩
   · intro J' hsub hR
     obtain ⟨K',_,hR',hsum⟩ := lift J' hsub hR
     have h := tripleGraph_optimum_lower triple ht hlin (fun i=>hdpos.trans (hdeg i)) K' hR'
+    change Fintype.card α≤((univ\K').image f).card at h
     omega
   · intro J' hsub hR hkeep
     obtain ⟨K',he,hR',hsum⟩ := lift J' hsub hR
@@ -1173,8 +1174,9 @@ theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
     have hz'' : z=Sum.inl i := hf hz'
     subst z
     have h := tripleGraph_survivor_lower triple ht hlin K' i hz hR'
+    change Fintype.card α-1+tripleDegree triple i≤((univ\K').image f).card at h
     have hd := hdeg i
-    letI : Nonempty α := ⟨i⟩
+    let : Nonempty α := ⟨i⟩
     have hp : 0<Fintype.card α := Fintype.card_pos
     omega
 
