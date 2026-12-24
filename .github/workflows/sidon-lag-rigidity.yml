@@ -1,0 +1,49 @@
+name: Sidon signed lag rigidity
+on:
+  push:
+    paths:
+      - 'research/sidon-lag-rigidity/**'
+      - '.github/workflows/sidon-lag-rigidity.yml'
+  pull_request:
+    paths:
+      - 'research/sidon-lag-rigidity/**'
+      - '.github/workflows/sidon-lag-rigidity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          lint: false
+          test: false
+      - name: Strict proof and independent kernel replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          target=research/sidon-lag-rigidity/SignedLagRigidity.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target"; then exit 1; fi
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/SignedLagRigidity.olean "$target" | tee audit.log
+          lake env leanchecker -v SignedLagRigidity
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes'}
+          for n in expected:
+              name = 'SidonLagSplit.'+n
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
+          print('Signed lag rigidity axiom audit PASS')
+          PY
