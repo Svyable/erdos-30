@@ -1,0 +1,234 @@
+import ReflectedConflictGraph
+
+open Finset
+open scoped BigOperators
+namespace ReflectedRepair
+
+/-- A linear family of triples on at most five vertices has a vertex
+incident to at most one triple. The divisibility by three is load-bearing
+at five vertices. -/
+theorem linearTriple_low_degree {α : Type*} [DecidableEq α]
+    (I : Finset α) (T : Finset (Finset α)) (hI : I.Nonempty) (hsmall : I.card≤5)
+    (ht : ∀ K∈T,K⊆I ∧ K.card=3)
+    (hd : (↑T : Set (Finset α)).PairwiseDisjoint (fun K=>K.powersetCard 2)) :
+    ∃ s∈I, (T.filter (fun K=>s∈K)).card≤1 := by
+  classical
+  have hsub : T.biUnion (fun K=>K.powersetCard 2)⊆I.powersetCard 2 := by
+    intro P hP
+    obtain ⟨K,hK,hP⟩ := Finset.mem_biUnion.mp hP
+    obtain ⟨hPK,hc⟩ := Finset.mem_powersetCard.mp hP
+    exact Finset.mem_powersetCard.mpr ⟨hPK.trans (ht K hK).1,hc⟩
+  have hc := Finset.card_le_card hsub
+  rw [Finset.card_biUnion hd,Finset.card_powersetCard] at hc
+  have hp : (∑ K∈T,(K.powersetCard 2).card)=3*T.card := by
+    calc
+      _ = ∑ _K∈T,3 := by
+        apply Finset.sum_congr rfl
+        intro K hK
+        rw [Finset.card_powersetCard,(ht K hK).2]
+        decide
+      _ = _ := by simp [mul_comm]
+  rw [hp] at hc
+  by_contra hn
+  push Not at hn
+  have hsum : (∑ s∈I,(T.filter (fun K=>s∈K)).card)=3*T.card := by
+    calc
+      _ = ∑ s∈I,∑ K∈T,if s∈K then 1 else 0 := by
+        apply Finset.sum_congr rfl
+        intro s _
+        rw [←Finset.sum_filter]
+        simp
+      _ = ∑ K∈T,∑ s∈I,if s∈K then 1 else 0 := Finset.sum_comm
+      _ = ∑ _K∈T,3 := by
+        apply Finset.sum_congr rfl
+        intro K hK
+        rw [←Finset.sum_filter]
+        have he : I.filter (fun s=>s∈K)=K := by
+          ext s
+          simp only [Finset.mem_filter]
+          exact ⟨And.right, fun hs=>⟨(ht K hK).1 hs,hs⟩⟩
+        rw [he]
+        simp [(ht K hK).2]
+      _ = _ := by simp [mul_comm]
+  have hlow : 2*I.card≤3*T.card := by
+    calc
+      _ = ∑ _s∈I,2 := by simp [mul_comm]
+      _ ≤ _ := Finset.sum_le_sum (fun s hs=>by have := hn s hs; omega)
+      _ = _ := hsum
+  have hpos := Finset.card_pos.mpr hI
+  interval_cases h : I.card <;> rw [h] at hc hlow <;> norm_num [Nat.choose] at hc hlow <;> omega
+
+/-- A selected triple is labelled by its unique complementary old mark. -/
+def tripleLabel (t : ℤ) (K : Finset ℤ) : ℤ :=
+  2*t-K.sum id
+
+def repairTriples (t : ℤ) (A I : Finset ℤ) : Finset (Finset ℤ) :=
+  (I.powersetCard 3).filter (fun K=>tripleLabel t K∈A\I)
+
+theorem repairTriples_mem {t : ℤ} {A I K : Finset ℤ} (h : K∈repairTriples t A I) :
+    K⊆I ∧ K.card=3 ∧ tripleLabel t K∈A\I := by
+  obtain ⟨hK,hb⟩ := Finset.mem_filter.mp h
+  exact ⟨(Finset.mem_powersetCard.mp hK).1,(Finset.mem_powersetCard.mp hK).2,hb⟩
+
+/-- Pair-sum uniqueness forbids two distinct labelled triples sharing
+two selected old marks. -/
+theorem repairTriples_linear (t : ℤ) {A I : Finset ℤ}
+    (hA : Sidon (↑A : Set ℤ)) (hI : I⊆A) :
+    (↑(repairTriples t A I) : Set (Finset ℤ)).PairwiseDisjoint
+      (fun K=>K.powersetCard 2) := by
+  classical
+  intro K hK L hL hne
+  apply Finset.disjoint_left.mpr
+  intro P hPK hPL
+  obtain ⟨hKI,hKc,hKb⟩ := repairTriples_mem hK
+  obtain ⟨hLI,hLc,hLb⟩ := repairTriples_mem hL
+  obtain ⟨hPK,hPc⟩ := Finset.mem_powersetCard.mp hPK
+  obtain ⟨hPL,_⟩ := Finset.mem_powersetCard.mp hPL
+  have h1 : (K\P).card=1 := by rw [Finset.card_sdiff_of_subset hPK,hKc,hPc]; decide
+  have h2 : (L\P).card=1 := by rw [Finset.card_sdiff_of_subset hPL,hLc,hPc]; decide
+  obtain ⟨a,ha⟩ := Finset.card_eq_one.mp h1
+  obtain ⟨b,hb⟩ := Finset.card_eq_one.mp h2
+  have haK : a∈K := (Finset.mem_sdiff.mp (by rw [ha]; exact Finset.mem_singleton_self _)).1
+  have hbL : b∈L := (Finset.mem_sdiff.mp (by rw [hb]; exact Finset.mem_singleton_self _)).1
+  have hsumK : K.sum id=P.sum id+a := by
+    have hh := Finset.sum_sdiff (f:=id) hPK
+    rw [ha,Finset.sum_singleton] at hh
+    omega
+  have hsumL : L.sum id=P.sum id+b := by
+    have hh := Finset.sum_sdiff (f:=id) hPL
+    rw [hb,Finset.sum_singleton] at hh
+    omega
+  have he : a+tripleLabel t K=b+tripleLabel t L := by unfold tripleLabel; omega
+  have hm := hA (hI (hKI haK)) (Finset.mem_sdiff.mp hKb).1
+    (hI (hLI hbL)) (Finset.mem_sdiff.mp hLb).1 he
+  rcases hm with ⟨hab,_⟩ | ⟨hab,_⟩
+  · apply hne
+    rw [←Finset.sdiff_union_of_subset hPK,←Finset.sdiff_union_of_subset hPL,ha,hb,hab]
+  · exact (Finset.mem_sdiff.mp hLb).2 (hab ▸ hKI haK)
+
+/-- A doubled reflection can never equal an old pair when every individual
+reflection is safe and lies outside the old set. -/
+theorem single_double_no (t : ℤ) {A : Set ℤ}
+    (hsafe : ∀ i∈A,Sidon (insert (t-i) A)) (hd : ∀ i∈A,t-i∉A)
+    {i p q : ℤ} (hi : i∈A) (hp : p∈A) (hq : q∈A) :
+    (t-i)+(t-i)≠p+q := by
+  intro he
+  have hm := hsafe i hi (a:=t-i) (b:=t-i) (c:=p) (d:=q)
+    (Set.mem_insert_iff.mpr (Or.inl rfl)) (Set.mem_insert_iff.mpr (Or.inl rfl))
+    (Set.mem_insert_iff.mpr (Or.inr hp)) (Set.mem_insert_iff.mpr (Or.inr hq)) he
+  rcases hm with ⟨h,_⟩|⟨h,_⟩
+  · exact hd i hi (h.symm ▸ hp)
+  · exact hd i hi (h.symm ▸ hq)
+
+noncomputable def crossNeighbors (t : ℤ) (A I : Finset ℤ) (s : ℤ) : Finset ℤ := by
+  classical
+  exact (A\I).filter (fun b=>repairConflict t (↑I : Set ℤ) s b)
+
+theorem crossNeighbor_triple (t : ℤ) {A I : Finset ℤ} (hI : I⊆A)
+    (hsafe : ∀ i∈(↑A : Set ℤ),Sidon (insert (t-i) (↑A : Set ℤ)))
+    (hd : ∀ i∈(↑A : Set ℤ),t-i∉(↑A : Set ℤ))
+    {s b : ℤ} (hs : s∈I) (hb : b∈crossNeighbors t A I s) :
+    ∃ K∈repairTriples t A I,s∈K ∧ tripleLabel t K=b := by
+  classical
+  obtain ⟨hbO,hconf⟩ := Finset.mem_filter.mp hb
+  have hbA := (Finset.mem_sdiff.mp hbO).1
+  have hbI := (Finset.mem_sdiff.mp hbO).2
+  obtain ⟨_,hc⟩ := hconf
+  rcases hc with ⟨_,hb'⟩ | ⟨i,hi,k,hk,he⟩
+  · exact False.elim (hbI hb')
+  have hik : i≠k := by
+    intro heq
+    subst k
+    exact single_double_no t hsafe hd (hI hi) (hI hs) hbA he
+  have hsi : s≠i := by
+    intro heq
+    subst i
+    exact single_double_no t hsafe hd (hI hs) (hI hk) hbA (by omega)
+  have hsk : s≠k := by
+    intro heq
+    subst k
+    exact single_double_no t hsafe hd (hI hs) (hI hi) hbA (by omega)
+  let K : Finset ℤ := {s,i,k}
+  have hcK : K.card=3 := Finset.card_eq_three.mpr ⟨s,i,k,hsi,hsk,hik,rfl⟩
+  have hKI : K⊆I := by simp [K,hs,hi,hk]
+  have hl : tripleLabel t K=b := by
+    simp [tripleLabel,K,hsi,hsk,hik]
+    omega
+  exact ⟨K,Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨hKI,hcK⟩,hl.symm ▸ hbO⟩,
+    by simp [K],hl⟩
+
+/-- Five is the universal survivor-safe threshold. -/
+theorem crossNeighbor_low_degree (t : ℤ) {A I : Finset ℤ}
+    (hA : Sidon (↑A : Set ℤ)) (hI : I⊆A) (hne : I.Nonempty) (hsmall : I.card≤5)
+    (hsafe : ∀ i∈(↑A : Set ℤ),Sidon (insert (t-i) (↑A : Set ℤ)))
+    (hd : ∀ i∈(↑A : Set ℤ),t-i∉(↑A : Set ℤ)) :
+    ∃ s∈I,(crossNeighbors t A I s).card≤1 := by
+  classical
+  obtain ⟨s,hs,hdeg⟩ := linearTriple_low_degree I (repairTriples t A I) hne hsmall
+    (fun K hK=>⟨(repairTriples_mem hK).1,(repairTriples_mem hK).2.1⟩)
+    (repairTriples_linear t hA hI)
+  refine ⟨s,hs,?_⟩
+  have hsub : crossNeighbors t A I s ⊆
+      ((repairTriples t A I).filter (fun K=>s∈K)).image (tripleLabel t) := by
+    intro b hb
+    obtain ⟨K,hK,hsK,he⟩ := crossNeighbor_triple t hI hsafe hd hs hb
+    exact Finset.mem_image.mpr ⟨K,Finset.mem_filter.mpr ⟨hK,hsK⟩,he⟩
+  exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans hdeg)
+
+/-- Any feasible retained set may be changed, without reducing its size,
+to one with a selected old mark surviving, through five mirrors. -/
+theorem repair_keep_one_le_five (t : ℤ) {A I J : Finset ℤ}
+    (hA : Sidon (↑A : Set ℤ)) (hI : I⊆A) (hJ : J⊆A)
+    (hne : I.Nonempty) (hsmall : I.card≤5)
+    (hsafe : ∀ i∈(↑A : Set ℤ),Sidon (insert (t-i) (↑A : Set ℤ)))
+    (hd : ∀ i∈(↑A : Set ℤ),t-i∉(↑A : Set ℤ))
+    (hrep : Sidon (repaired t (↑I : Set ℤ) (↑J : Set ℤ))) :
+    ∃ J' : Finset ℤ,J'⊆A ∧ J.card≤J'.card ∧ (I∩J').Nonempty ∧
+      Sidon (repaired t (↑I : Set ℤ) (↑J' : Set ℤ)) := by
+  classical
+  by_cases h : (I∩J).Nonempty
+  · exact ⟨J,hJ,le_rfl,h,hrep⟩
+  obtain ⟨s,hs,hN⟩ := crossNeighbor_low_degree t hA hI hne hsmall hsafe hd
+  let N := crossNeighbors t A I s
+  let J' := insert s (J\N)
+  have hsJ : s∉J := fun hj=>h ⟨s,Finset.mem_inter.mpr ⟨hs,hj⟩⟩
+  have hJ' : J'⊆A := by
+    intro x hx
+    rcases Finset.mem_insert.mp hx with rfl|hx
+    · exact hI hs
+    · exact hJ (Finset.mem_sdiff.mp hx).1
+  have hc : J.card≤J'.card := by
+    have hsN := Finset.card_sdiff_add_card_inter J N
+    have hi : (J∩N).card≤N.card := Finset.card_le_card (Finset.inter_subset_right)
+    have hsi : s∉J\N := fun he=>hsJ (Finset.mem_sdiff.mp he).1
+    change J.card≤(insert s (J\N)).card
+    rw [Finset.card_insert_of_notMem hsi]
+    change N.card≤1 at hN
+    omega
+  have hfree := (repair_iff_conflict_free t (A:=↑A) (I:=↑I) (J:=↑J) hA
+    (by simpa only [Finset.coe_subset] using hI) (by simpa only [Finset.coe_subset] using hJ)
+    hsafe hd).mp hrep
+  refine ⟨J',hJ',hc,⟨s,Finset.mem_inter.mpr ⟨hs,Finset.mem_insert_self _ _⟩⟩,?_⟩
+  apply (repair_iff_conflict_free t (A:=↑A) (I:=↑I) (J:=↑J') hA
+    (by simpa only [Finset.coe_subset] using hI) (by simpa only [Finset.coe_subset] using hJ')
+    hsafe hd).mpr
+  have hx (b : ℤ) (hb : b∈J\N) : ¬repairConflict t (↑I : Set ℤ) s b := by
+    intro hbconf
+    have hbi : b∉I := fun hbi=>h ⟨b,Finset.mem_inter.mpr ⟨hbi,(Finset.mem_sdiff.mp hb).1⟩⟩
+    exact (Finset.mem_sdiff.mp hb).2
+      (Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hJ (Finset.mem_sdiff.mp hb).1,hbi⟩,hbconf⟩)
+  intro p hp q hq
+  rcases Finset.mem_insert.mp hp with rfl|hp <;> rcases Finset.mem_insert.mp hq with rfl|hq
+  · exact fun he=>he.1 rfl
+  · exact hx q hq
+  · exact fun he=>hx p hp ((repairConflict_symm t (↑I : Set ℤ) p s).mp he)
+  · exact hfree p (Finset.mem_sdiff.mp hp).1 q (Finset.mem_sdiff.mp hq).1
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.linearTriple_low_degree
+#print axioms ReflectedRepair.repairTriples_linear
+#print axioms ReflectedRepair.single_double_no
+#print axioms ReflectedRepair.crossNeighbor_triple
+#print axioms ReflectedRepair.crossNeighbor_low_degree
+#print axioms ReflectedRepair.repair_keep_one_le_five
