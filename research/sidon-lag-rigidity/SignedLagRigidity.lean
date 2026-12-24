@@ -214,4 +214,245 @@ theorem pair_determines_marks {A : ℤ → Prop}
 #print axioms opposite_swap
 #print axioms pair_magnitudes
 
+
+theorem signed_distinct {x p q : ℤ} (hp : 0 < p) (hq : 0 < q)
+    (hpq : p ≠ q) (h1 : Signed x p) (h2 : Signed x q) : False := by
+  unfold Signed at *
+  omega
+
+-- The center is recovered as well as the set of four marks.
+theorem pair_determines_center {A : ℤ → Prop}
+    {a b c d t a' b' c' d' t' p q : ℤ}
+    (hS : Sidon A)
+    (ha : A a) (hb : A b) (hc : A c) (hd : A d)
+    (ha' : A a') (hb' : A b') (hc' : A c') (hd' : A d')
+    (hab : a ≠ b) (hcd : c ≠ d)
+    (ht : 2*t = a+b+c+d) (ht' : 2*t' = a'+b'+c'+d')
+    (hs1 : Signed (a-(t-d)) p) (hs2 : Signed (b-(t-d)) q)
+    (hs1' : Signed (a'-(t'-d')) p) (hs2' : Signed (b'-(t'-d')) q) :
+    t = t' := by
+  rcases pair_magnitudes ht hs1 hs2 with h | h <;>
+    rcases pair_magnitudes ht' hs1' hs2' with h' | h'
+  · have h1 := recover_difference_pair hS ha hb ha' hb' hab (signed_trans h.1 h'.1)
+    have h2 := recover_difference_pair hS hc hd hc' hd' hcd (signed_trans h.2 h'.2)
+    omega
+  · have h1 := recover_difference_pair hS ha hb hc' hd' hab (signed_trans h.1 h'.2)
+    have h2 := recover_difference_pair hS hc hd ha' hb' hcd (signed_trans h.2 h'.1)
+    omega
+  · have h1 := recover_difference_pair hS ha hb hc' hd' hab (signed_trans h.1 h'.2)
+    have h2 := recover_difference_pair hS hc hd ha' hb' hcd (signed_trans h.2 h'.1)
+    omega
+  · have h1 := recover_difference_pair hS ha hb ha' hb' hab (signed_trans h.1 h'.1)
+    have h2 := recover_difference_pair hS hc hd hc' hd' hcd (signed_trans h.2 h'.2)
+    omega
+
+theorem witness_pair {A : ℤ → Prop} {y z p q r : ℤ}
+    (h : MirrorWitness A y z p q r)
+    (hp : 0 < p) (hq : 0 < q) (hpq : p ≠ q) :
+    ∃ a b c, A a ∧ A b ∧ A c ∧ a ≠ b ∧ c ≠ h.d ∧
+      2*h.t = a+b+c+h.d ∧ Signed (a-y) p ∧ Signed (b-y) q ∧
+      (∀ x, Marks a b c h.d x ↔ Marks h.a h.b h.c h.d x) := by
+  rcases h.yp with h1 | h1 | h1 <;> rcases h.yq with h2 | h2 | h2
+  · exact False.elim (signed_distinct hp hq hpq h1 h2)
+  · exact ⟨h.a,h.b,h.c,h.ma,h.mb,h.mc,h.ab,h.cd,h.halfSum,h1,h2,fun _ => Iff.rfl⟩
+  · refine ⟨h.a,h.c,h.b,h.ma,h.mc,h.mb,h.ac,h.bd,by have := h.halfSum; omega,h1,h2,?_⟩
+    intro x; unfold Marks; omega
+  · refine ⟨h.b,h.a,h.c,h.mb,h.ma,h.mc,h.ab.symm,h.cd,by have := h.halfSum; omega,h1,h2,?_⟩
+    intro x; unfold Marks; omega
+  · exact False.elim (signed_distinct hp hq hpq h1 h2)
+  · refine ⟨h.b,h.c,h.a,h.mb,h.mc,h.ma,h.bc,h.ad,by have := h.halfSum; omega,h1,h2,?_⟩
+    intro x; unfold Marks; omega
+  · refine ⟨h.c,h.a,h.b,h.mc,h.ma,h.mb,h.ac.symm,h.bd,by have := h.halfSum; omega,h1,h2,?_⟩
+    intro x; unfold Marks; omega
+  · refine ⟨h.c,h.b,h.a,h.mc,h.mb,h.ma,h.bc.symm,h.ad,by have := h.halfSum; omega,h1,h2,?_⟩
+    intro x; unfold Marks; omega
+  · exact False.elim (signed_distinct hp hq hpq h1 h2)
+
+theorem witnesses_same {A : ℤ → Prop} {y z w p q r : ℤ}
+    (hS : Sidon A) (h : MirrorWitness A y z p q r)
+    (h' : MirrorWitness A y w p q r)
+    (hp : 0 < p) (hq : 0 < q) (hpq : p ≠ q) :
+    h.t = h'.t ∧ ∀ x, Marks h.a h.b h.c h.d x ↔ Marks h'.a h'.b h'.c h'.d x := by
+  obtain ⟨a,b,c,ha,hb,hc,hab,hcd,ht,hp1,hq1,heq⟩ := witness_pair h hp hq hpq
+  obtain ⟨a',b',c',ha',hb',hc',hab',hcd',ht',hp1',hq1',heq'⟩ := witness_pair h' hp hq hpq
+  have p1 : Signed (a-(h.t-h.d)) p := by rw [← h.yMirror]; exact hp1
+  have q1 : Signed (b-(h.t-h.d)) q := by rw [← h.yMirror]; exact hq1
+  have p1' : Signed (a'-(h'.t-h'.d)) p := by rw [← h'.yMirror]; exact hp1'
+  have q1' : Signed (b'-(h'.t-h'.d)) q := by rw [← h'.yMirror]; exact hq1'
+  have hcentre := pair_determines_center hS ha hb hc h.md ha' hb' hc' h'.md
+    hab hcd ht ht' p1 q1 p1' q1'
+  have hmarks := pair_determines_marks hS ha hb hc h.md ha' hb' hc' h'.md
+    hab hcd ht ht' p1 q1 p1' q1'
+  exact ⟨hcentre,fun x => (heq x).symm.trans ((hmarks x).trans (heq' x))⟩
+
+def Realizes (A : ℤ → Prop) (y p q r : ℤ) : Prop :=
+  ∃ a b c, At A y p a ∧ At A y q b ∧ At A y r c
+
+theorem global_mirror_rigidity {A : ℤ → Prop} {y z p q r : ℤ}
+    (hS : Sidon A) (hyz : y ≠ z) (hp : 0 < p) (hq : 0 < q) (hr : 0 < r)
+    (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    (hy : Realizes A y p q r) (hz : Realizes A z p q r) :
+    ∃ h : MirrorWitness A y z p q r,
+      ∀ w, Realizes A w p q r → Marks h.a h.b h.c h.d (h.t-w) := by
+  obtain ⟨a,c,e,ha,hc,he⟩ := hy
+  obtain ⟨b,d,f,hb,hd,hf⟩ := hz
+  obtain ⟨h⟩ := three_lag_mirror hS hyz hp hq hr hpq hpr hqr ha hb hc hd he hf
+  refine ⟨h,?_⟩
+  intro w hw
+  by_cases hwy : y = w
+  · have hm := h.yMirror
+    unfold Marks
+    omega
+  obtain ⟨b',d',f',hb',hd',hf'⟩ := hw
+  obtain ⟨h'⟩ := three_lag_mirror hS hwy hp hq hr hpq hpr hqr ha hb' hc hd' he hf'
+  have heq := witnesses_same hS h h' hp hq hpq
+  have hmem : Marks h'.a h'.b h'.c h'.d (h'.t-w) := by
+    have hm := h'.zMirror
+    unfold Marks
+    omega
+  have hmem' := (heq.2 (h'.t-w)).mpr hmem
+  rw [heq.1]
+  exact hmem'
+
+#print axioms global_mirror_rigidity
+#print axioms pair_determines_center
+
+-- A quartet's entire lag signature is independent of which mark is omitted.
+def QuartetLags (a b c d t p : ℤ) : Prop :=
+  Signed (a+b-t) p ∨ Signed (a+c-t) p ∨ Signed (a+d-t) p
+
+theorem quartet_lags_at_mirror {a b c d t p : ℤ} (ht : 2*t = a+b+c+d) :
+    QuartetLags a b c d t p ↔
+    Signed (a-(t-d)) p ∨ Signed (b-(t-d)) p ∨ Signed (c-(t-d)) p := by
+  unfold QuartetLags Signed
+  omega
+
+theorem quartet_lags_pair_sum {a b c d t p : ℤ} (ht : 2*t = a+b+c+d)
+    (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) :
+    QuartetLags a b c d t p ↔
+      ∃ m n, Marks a b c d m ∧ Marks a b c d n ∧ m ≠ n ∧ Signed (m+n-t) p := by
+  constructor
+  · rintro (h | h | h)
+    · exact ⟨a,b,Or.inl rfl,Or.inr (Or.inl rfl),hab,h⟩
+    · exact ⟨a,c,Or.inl rfl,Or.inr (Or.inr (Or.inl rfl)),hac,h⟩
+    · exact ⟨a,d,Or.inl rfl,Or.inr (Or.inr (Or.inr rfl)),had,h⟩
+  · rintro ⟨m,n,hm,hn,hmn,h⟩
+    unfold Marks at hm hn
+    unfold QuartetLags Signed at *
+    omega
+
+theorem pair_determines_lag_signature {A : ℤ → Prop}
+    {a b c d t a' b' c' d' t' p q : ℤ}
+    (hS : Sidon A)
+    (ha : A a) (hb : A b) (hc : A c) (hd : A d)
+    (ha' : A a') (hb' : A b') (hc' : A c') (hd' : A d')
+    (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hcd : c ≠ d)
+    (hab' : a' ≠ b') (hac' : a' ≠ c') (had' : a' ≠ d')
+    (ht : 2*t = a+b+c+d) (ht' : 2*t' = a'+b'+c'+d')
+    (hs1 : Signed (a-(t-d)) p) (hs2 : Signed (b-(t-d)) q)
+    (hs1' : Signed (a'-(t'-d')) p) (hs2' : Signed (b'-(t'-d')) q) :
+    ∀ s, QuartetLags a b c d t s ↔ QuartetLags a' b' c' d' t' s := by
+  have hmarks := pair_determines_marks hS ha hb hc hd ha' hb' hc' hd'
+    hab hcd ht ht' hs1 hs2 hs1' hs2'
+  have hcentre := pair_determines_center hS ha hb hc hd ha' hb' hc' hd'
+    hab hcd ht ht' hs1 hs2 hs1' hs2'
+  intro s
+  rw [quartet_lags_pair_sum ht hab hac had, quartet_lags_pair_sum ht' hab' hac' had']
+  constructor
+  · rintro ⟨m,n,hm,hn,hmn,hs⟩
+    exact ⟨m,n,(hmarks m).mp hm,(hmarks n).mp hn,hmn,by rw [← hcentre]; exact hs⟩
+  · rintro ⟨m,n,hm,hn,hmn,hs⟩
+    exact ⟨m,n,(hmarks m).mpr hm,(hmarks n).mpr hn,hmn,by rw [hcentre]; exact hs⟩
+
+#print axioms pair_determines_lag_signature
+#print axioms quartet_lags_at_mirror
+
+def LagTripleAt (y : ℤ) (Q : Finset ℤ) : Finset ℕ :=
+  Q.image fun m => (m-y).natAbs
+
+-- Positive lag occurrences; the statement is stronger than the version
+-- restricted to globally unspent lags.
+def RealizesFin (A : Finset ℤ) (T : Finset ℕ) (y : ℤ) : Prop :=
+  T.card = 3 ∧ ∀ p ∈ T, 0 < p ∧ ∃ m ∈ A, (m-y).natAbs = p
+
+theorem realizes_fin_triple {A : Finset ℤ} {T : Finset ℕ}
+    {y : ℤ} {p q r : ℕ} (hT : T = {p,q,r}) (hy : RealizesFin A T y) :
+    Realizes (fun m => m ∈ A) y p q r := by
+  obtain ⟨_,a,ha,h1⟩ := hy.2 p (by simp [hT])
+  obtain ⟨_,b,hb,h2⟩ := hy.2 q (by simp [hT])
+  obtain ⟨_,c,hc,h3⟩ := hy.2 r (by simp [hT])
+  exact ⟨a,b,c,⟨ha,Int.natAbs_eq_iff.mp h1⟩,⟨hb,Int.natAbs_eq_iff.mp h2⟩,
+    ⟨hc,Int.natAbs_eq_iff.mp h3⟩⟩
+
+theorem finset_rigidity {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
+    {T : Finset ℕ} {y z : ℤ} (hy : RealizesFin A T y)
+    (hz : RealizesFin A T z) (hyz : y ≠ z) :
+    ∃ (Q : Finset ℤ) (t : ℤ), Q ⊆ A ∧ Q.card = 4 ∧
+      2*t = Q.sum (fun m => m) ∧
+      (∀ w, RealizesFin A T w → w ∈ Q.image (fun m => t-m)) ∧
+      ∃ d ∈ Q, T = LagTripleAt (t-d) (Q \ {d}) := by
+  classical
+  obtain ⟨p,q,r,hpq,hpr,hqr,hT⟩ := Finset.card_eq_three.mp hy.1
+  have hp : (0:ℤ) < p := by exact_mod_cast (hy.2 p (by simp [hT])).1
+  have hq : (0:ℤ) < q := by exact_mod_cast (hy.2 q (by simp [hT])).1
+  have hr : (0:ℤ) < r := by exact_mod_cast (hy.2 r (by simp [hT])).1
+  have hpq' : (p:ℤ) ≠ q := by exact_mod_cast hpq
+  have hpr' : (p:ℤ) ≠ r := by exact_mod_cast hpr
+  have hqr' : (q:ℤ) ≠ r := by exact_mod_cast hqr
+  obtain ⟨h,hall⟩ := global_mirror_rigidity hS hyz hp hq hr hpq' hpr' hqr'
+    (realizes_fin_triple hT hy) (realizes_fin_triple hT hz)
+  let Q : Finset ℤ := {h.a,h.b,h.c,h.d}
+  have hdQ : h.d ∈ Q := by simp [Q]
+  have hQcard : Q.card = 4 := by
+    simp [Q,h.ab,h.ac,h.ad,h.bc,h.bd,h.cd]
+  have hQsub : Q ⊆ A := by
+    intro m hm
+    simp [Q] at hm
+    rcases hm with rfl | rfl | rfl | rfl
+    · exact h.ma
+    · exact h.mb
+    · exact h.mc
+    · exact h.md
+  have hsum : 2*h.t = Q.sum (fun m => m) := by
+    simp [Q,h.ab,h.ac,h.ad,h.bc,h.bd,h.cd]
+    have hs := h.halfSum
+    omega
+  refine ⟨Q,h.t,hQsub,hQcard,hsum,?_,h.d,hdQ,?_⟩
+  · intro w hw
+    have hm := hall w (realizes_fin_triple hT hw)
+    have hmQ : h.t-w ∈ Q := by simpa [Marks,Q] using hm
+    exact Finset.mem_image.mpr ⟨h.t-w,hmQ,by omega⟩
+  rw [← h.yMirror]
+  let F := Q \ {h.d}
+  have hF : F = {h.a,h.b,h.c} := by
+    ext m
+    simp [F,Q,h.ad,h.bd,h.cd]
+    omega
+  have haF : h.a ∈ F := by simp [hF]
+  have hbF : h.b ∈ F := by simp [hF]
+  have hcF : h.c ∈ F := by simp [hF]
+  have hin (n : ℕ) (hn : Signed (h.a-y) n ∨ Signed (h.b-y) n ∨ Signed (h.c-y) n) :
+      n ∈ LagTripleAt y F := by
+    unfold LagTripleAt
+    rcases hn with hn | hn | hn
+    · exact Finset.mem_image.mpr ⟨h.a,haF,Int.natAbs_eq_iff.mpr hn⟩
+    · exact Finset.mem_image.mpr ⟨h.b,hbF,Int.natAbs_eq_iff.mpr hn⟩
+    · exact Finset.mem_image.mpr ⟨h.c,hcF,Int.natAbs_eq_iff.mpr hn⟩
+  have hsub : T ⊆ LagTripleAt y F := by
+    intro n hn
+    simp [hT] at hn
+    rcases hn with rfl | rfl | rfl
+    · exact hin p h.yp
+    · exact hin q h.yq
+    · exact hin r h.yr
+  have hcardF : F.card = 3 := by simp [hF,h.ab,h.ac,h.bc]
+  have hcard : (LagTripleAt y F).card ≤ T.card := by
+    unfold LagTripleAt
+    calc
+      _ ≤ F.card := Finset.card_image_le
+      _ = T.card := hcardF.trans hy.1.symm
+  exact Finset.eq_of_subset_of_card_le hsub hcard
+
+#print axioms finset_rigidity
+
 end SidonLagSplit
