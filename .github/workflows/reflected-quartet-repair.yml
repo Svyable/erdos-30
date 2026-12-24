@@ -74,10 +74,15 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target11"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedAllK.olean "$target11" | tee -a audit.log
           lake env leanchecker -v ReflectedAllK
+          target12=research/reflected-repair/ReflectedLinearTripleGadget.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target12"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedLinearTripleGadget.olean "$target12" | tee -a audit.log
+          lake env leanchecker -v ReflectedLinearTripleGadget
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation','weight_zero_small_relation','markCoord_abs_le_one','markCoord_relation','markCoord_charge','markCoord_zero_weight','fourWeight_sum','fourWeight_abs_sum_le','privateEncode_four_relation','markCoord_weight_four_le_one','privateEncode_charge_ne_two','privateEncode_injective','privateEncode_sidon','privateEncode_neg_disjoint','privateEncode_no_double','privateEncode_single_safe','privateEncode_pair_sum','universal_upper_sharp','markCoord_weight_four_classify','privateEncode_zero_four_classify','privateGraph_repair_iff','privateGraph_deleted_count','privateGraph_private_deleted_count','privateGraph_exact_tariff','bounded_linear_avoidance','project_signed','project_collision','bounded_collision_projection','project_abs_le','compressed_signed_marks','signed_eq_iff','signed_sidon_iff','repairLabels_image','privateGraph_compressed','privateGraph_compressed_decision','repairConflict_symm','repair_cross_no_loop','repair_iff_conflict_free','repair_iff_vertex_cover','linearTriple_low_degree','repairTriples_linear','single_double_no','crossNeighbor_triple','crossNeighbor_low_degree','repair_keep_one_le_five','sixOld_sidon','sixOld_single_safe','sixOld_disjoint','sixSelected_two_neighbors','six_survivor_upper','six_survivor_attainment','linearTriple_degree_bound','triple_bad_residue','linearTriple_min_degree_cap','crossNeighbor_degree_cap','repair_keep_one_cap'}
+          expected={'repair_iff','quartet_exact_budget','universal_upper','geometric_quartet_iff','geometric_quartet_budget','independent_pair_lower','independent_pair_exact','radix_zero','radix_eq_of_small_diff','radix_four_relation','relation_charge','no_weight_two_relation','weight_zero_small_relation','markCoord_abs_le_one','markCoord_relation','markCoord_charge','markCoord_zero_weight','fourWeight_sum','fourWeight_abs_sum_le','privateEncode_four_relation','markCoord_weight_four_le_one','privateEncode_charge_ne_two','privateEncode_injective','privateEncode_sidon','privateEncode_neg_disjoint','privateEncode_no_double','privateEncode_single_safe','privateEncode_pair_sum','universal_upper_sharp','markCoord_weight_four_classify','privateEncode_zero_four_classify','privateGraph_repair_iff','privateGraph_deleted_count','privateGraph_private_deleted_count','privateGraph_exact_tariff','bounded_linear_avoidance','project_signed','project_collision','bounded_collision_projection','project_abs_le','compressed_signed_marks','signed_eq_iff','signed_sidon_iff','repairLabels_image','privateGraph_compressed','privateGraph_compressed_decision','repairConflict_symm','repair_cross_no_loop','repair_iff_conflict_free','repair_iff_vertex_cover','linearTriple_low_degree','repairTriples_linear','single_double_no','crossNeighbor_triple','crossNeighbor_low_degree','repair_keep_one_le_five','sixOld_sidon','sixOld_single_safe','sixOld_disjoint','sixSelected_two_neighbors','six_survivor_upper','six_survivor_attainment','linearTriple_degree_bound','triple_bad_residue','linearTriple_min_degree_cap','crossNeighbor_degree_cap','repair_keep_one_cap','card_le_integral_l1','untouched_positive_triple','linearTriple_no_mixed_sign','linearTriple_nonneg_short','linearTriple_short_relation'}
+          expected.update(["card_le_integral_l1","untouched_positive_triple","linearTriple_no_mixed_sign","linearTriple_nonneg_short","linearTriple_short_relation","tripleCoord_abs_le_one","tripleEncode_four_relation","tripleCoord_relation","tripleCoord_short_classify","tripleCoord_short_charge","tripleCoord_zero_weight","tripleCoord_weight_le_one","tripleEncode_charge_ne_two","tripleEncode_injective","tripleEncode_sidon","tripleEncode_neg_disjoint","tripleEncode_no_double","tripleEncode_single_safe","tripleEncode_zero_four_classify","tripleEncode_quartet_sum","tripleGraph_repair_iff","tripleGraph_deleted_count","tripleGraph_survivor_lower","tripleGraph_survivor_attains","tripleGraph_no_survivor_attains","tripleGraph_survivor_decision","tripleGraph_optimum_lower","fanoTriples_card","fanoTriples_linear","fanoTriples_degree","fano_reflected_exact"])
           for n in expected:
               name = 'ReflectedRepair.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
@@ -95,3 +100,16 @@ jobs:
 
           python3 research/reflected-repair/check_survivor.py
           python3 -O research/reflected-repair/check_survivor.py
+
+          cat > /tmp/FanoFalseDegree.lean <<'LEAN'
+          import ReflectedLinearTripleGadget
+          open ReflectedRepair
+          example : tripleDegree fanoTriples (0 : Fin 7) = 4 := by
+            rw [fanoTriples_degree]
+            decide
+          LEAN
+          if lake env lean /tmp/FanoFalseDegree.lean > /tmp/fano-negative.log 2>&1; then
+            echo 'incorrect degree accepted'; exit 1
+          fi
+          cat /tmp/fano-negative.log
+          grep -F 'is false' /tmp/fano-negative.log
