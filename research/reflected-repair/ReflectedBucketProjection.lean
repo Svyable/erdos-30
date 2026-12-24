@@ -7,8 +7,9 @@ namespace ReflectedRepair
 
 /-- Tail-first greedy assignment: each form is charged only to its
 first nonzero coordinate, i.e. the last coordinate assigned. -/
-def firstBucket {n : ℕ} (F : Finset (Fin n → ℤ)) (i : Fin n) : Finset (Fin n → ℤ) :=
-  F.filter (fun a => a i≠0 ∧ ∀ j : Fin n, j<i → a j=0)
+noncomputable def firstBucket {n : ℕ} (F : Finset (Fin n → ℤ)) (i : Fin n) : Finset (Fin n → ℤ) := by
+  classical
+  exact F.filter (fun a => a i≠0 ∧ ∀ j : Fin n, j < i → a j=0)
 
 theorem firstBucket_tail_card {n : ℕ} (F : Finset (Fin (n+1) → ℤ)) (j : Fin n) :
     (firstBucket ((F.filter (fun a=>a 0=0)).image (fun a i=>a i.succ)) j).card ≤
@@ -17,6 +18,7 @@ theorem firstBucket_tail_card {n : ℕ} (F : Finset (Fin (n+1) → ℤ)) (j : Fi
   let G : Finset (Fin n → ℤ) := (F.filter (fun a=>a 0=0)).image (fun a i=>a i.succ)
   have hsub : firstBucket G j ⊆ (firstBucket F j.succ).image (fun a i=>a i.succ) := by
     intro a ha
+    unfold firstBucket at ha
     obtain ⟨haG,hanon,haz⟩ := Finset.mem_filter.mp ha
     obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp haG
     obtain ⟨hbF,hb0⟩ := Finset.mem_filter.mp hb
@@ -152,6 +154,7 @@ theorem collision_bucket_card_le {κ : Type*} [Fintype κ] {n : ℕ}
   let T := T1 ∪ T2 ∪ T3 ∪ T4
   have hsub : firstBucket (collisionForms v) i ⊆ T.image (collisionForm v) := by
     intro a ha
+    unfold firstBucket at ha
     obtain ⟨haF,hane,_⟩ := Finset.mem_filter.mp ha
     obtain ⟨ham,_⟩ := Finset.mem_filter.mp haF
     obtain ⟨p,_,he⟩ := Finset.mem_image.mp ham
@@ -196,9 +199,9 @@ theorem bounded_sparse_collision_projection {κ : Type*} [Fintype κ] {n : ℕ}
   let F := collisionForms v
   have hF : ∀ a∈F,a≠0 := fun a ha=>(Finset.mem_filter.mp ha).2
   have hB (i : Fin n) : (firstBucket F i).card<4*C*(2*Fintype.card κ)^3+1 := by
-    have h := (collision_bucket_card_le v i).trans
-      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 4 (hC i)))
-    omega
+    change (firstBucket (collisionForms v) i).card < 4*C*(2*Fintype.card κ)^3+1
+    exact Nat.lt_succ_of_le ((collision_bucket_card_le v i).trans
+      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 4 (hC i))))
   obtain ⟨w,hw,ha⟩ := bounded_bucket_avoidance F hF _ hB
   refine ⟨w,hw,?_⟩
   intro p
