@@ -56,7 +56,7 @@ theorem linearTriple_low_degree {α : Type*} [DecidableEq α]
       _ ≤ _ := Finset.sum_le_sum (fun s hs=>by have := hn s hs; omega)
       _ = _ := hsum
   have hpos := Finset.card_pos.mpr hI
-  interval_cases h : I.card <;> rw [h] at hc hlow <;> norm_num [Nat.choose] at hc hlow <;> omega
+  interval_cases I.card <;> norm_num [Nat.choose] at hc hlow <;> omega
 
 /-- A selected triple is labelled by its unique complementary old mark. -/
 def tripleLabel (t : ℤ) (K : Finset ℤ) : ℤ :=
@@ -84,8 +84,8 @@ theorem repairTriples_linear (t : ℤ) {A I : Finset ℤ}
   obtain ⟨hLI,hLc,hLb⟩ := repairTriples_mem hL
   obtain ⟨hPK,hPc⟩ := Finset.mem_powersetCard.mp hPK
   obtain ⟨hPL,_⟩ := Finset.mem_powersetCard.mp hPL
-  have h1 : (K\P).card=1 := by rw [Finset.card_sdiff_of_subset hPK,hKc,hPc]; decide
-  have h2 : (L\P).card=1 := by rw [Finset.card_sdiff_of_subset hPL,hLc,hPc]; decide
+  have h1 : (K\P).card=1 := by rw [Finset.card_sdiff_of_subset hPK,hKc,hPc]
+  have h2 : (L\P).card=1 := by rw [Finset.card_sdiff_of_subset hPL,hLc,hPc]
   obtain ⟨a,ha⟩ := Finset.card_eq_one.mp h1
   obtain ⟨b,hb⟩ := Finset.card_eq_one.mp h2
   have haK : a∈K := (Finset.mem_sdiff.mp (by rw [ha]; exact Finset.mem_singleton_self _)).1
@@ -93,11 +93,11 @@ theorem repairTriples_linear (t : ℤ) {A I : Finset ℤ}
   have hsumK : K.sum id=P.sum id+a := by
     have hh := Finset.sum_sdiff (f:=id) hPK
     rw [ha,Finset.sum_singleton] at hh
-    omega
+    simpa [add_comm] using hh.symm
   have hsumL : L.sum id=P.sum id+b := by
     have hh := Finset.sum_sdiff (f:=id) hPL
     rw [hb,Finset.sum_singleton] at hh
-    omega
+    simpa [add_comm] using hh.symm
   have he : a+tripleLabel t K=b+tripleLabel t L := by unfold tripleLabel; omega
   have hm := hA (hI (hKI haK)) (Finset.mem_sdiff.mp hKb).1
     (hI (hLI hbL)) (Finset.mem_sdiff.mp hLb).1 he
@@ -150,7 +150,13 @@ theorem crossNeighbor_triple (t : ℤ) {A I : Finset ℤ} (hI : I⊆A)
     exact single_double_no t hsafe hd (hI hs) (hI hi) hbA (by omega)
   let K : Finset ℤ := {s,i,k}
   have hcK : K.card=3 := Finset.card_eq_three.mpr ⟨s,i,k,hsi,hsk,hik,rfl⟩
-  have hKI : K⊆I := by simp [K,hs,hi,hk]
+  have hKI : K⊆I := by
+    intro x hx
+    simp only [K,Finset.mem_insert,Finset.mem_singleton] at hx
+    rcases hx with h|h|h
+    · exact h.symm ▸ hs
+    · exact h.symm ▸ hi
+    · exact h.symm ▸ hk
   have hl : tripleLabel t K=b := by
     simp [tripleLabel,K,hsi,hsk,hik]
     omega
@@ -221,7 +227,7 @@ theorem repair_keep_one_le_five (t : ℤ) {A I J : Finset ℤ}
   rcases Finset.mem_insert.mp hp with rfl|hp <;> rcases Finset.mem_insert.mp hq with rfl|hq
   · exact fun he=>he.1 rfl
   · exact hx q hq
-  · exact fun he=>hx p hp ((repairConflict_symm t (↑I : Set ℤ) p s).mp he)
+  · exact fun he=>hx p hp ((repairConflict_symm t (↑I : Set ℤ) p _).mp he)
   · exact hfree p (Finset.mem_sdiff.mp hp).1 q (Finset.mem_sdiff.mp hq).1
 
 end ReflectedRepair
@@ -243,7 +249,12 @@ instance (S : Finset ℤ) : Decidable (sidonFin S) := by
   unfold sidonFin PairMatch
   infer_instance
 
-theorem sidonFin_iff (S : Finset ℤ) : sidonFin S ↔ Sidon (↑S : Set ℤ) := Iff.rfl
+theorem sidonFin_iff (S : Finset ℤ) : sidonFin S ↔ Sidon (↑S : Set ℤ) := by
+  constructor
+  · intro h a b c d ha hb hc hd he
+    exact h a ha b hb c hc d hd he
+  · intro h a ha b hb c hc d hd he
+    exact h ha hb hc hd he
 
 def conflictFin (t : ℤ) (I : Finset ℤ) (p q : ℤ) : Prop :=
   p≠q ∧ ((p∈I ∧ q∈I) ∨ ∃ i∈I,∃ k∈I,(t-i)+(t-k)=p+q)
@@ -329,7 +340,11 @@ theorem six_survivor_upper (J : Finset ℤ) (hJ : J⊆sixOld)
       exact Finset.mem_sdiff.mpr ⟨(Finset.mem_inter.mp hx).2,by
         simp only [Finset.mem_insert,Finset.mem_singleton,not_or]
         exact ⟨fun e=>hbJ (e ▸ (Finset.mem_inter.mp hx).1),fun e=>hcJ (e ▸ (Finset.mem_inter.mp hx).1)⟩⟩
-    have hp : ({b,c}:Finset ℤ)⊆sixOutside := by simp [hb,hc]
+    have hp : ({b,c}:Finset ℤ)⊆sixOutside := by
+      intro x hx
+      rcases Finset.mem_insert.mp hx with h|h
+      · exact h.symm ▸ hb
+      · exact (Finset.mem_singleton.mp h).symm ▸ hc
     have hle := Finset.card_le_card hsub
     rw [Finset.card_sdiff_of_subset hp,hOc,Finset.card_pair hbc] at hle
     omega
