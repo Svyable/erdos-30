@@ -222,7 +222,7 @@ def layerNext (i : Fin 3) : Fin 3 := i+1
 theorem layerNext_ne (i : Fin 3) : layerNext i≠i := by fin_cases i <;> decide
 theorem layerNext_twice_ne (i : Fin 3) : layerNext (layerNext i)≠i := by fin_cases i <;> decide
 theorem layerNext_orientation (i j : Fin 3) (h : i≠j) :
-    j=layerNext i ∨ i=layerNext j := by fin_cases i <;> fin_cases j <;> decide at h ⊢
+    j=layerNext i ∨ i=layerNext j := by fin_cases i <;> fin_cases j <;> first | contradiction | decide
 
 /-- Ordinary blocks are shared by the Bose and Skolem constructions. -/
 def ordinaryBlock {Q : Type*} [DecidableEq Q] (op : Q→Q→Q)
