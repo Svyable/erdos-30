@@ -104,11 +104,13 @@ theorem bounded_l1_unit_letters {n : ℕ} (k : ℕ) (a : Fin n → ℤ)
       by_cases h : i=j
       · subst i
         rcases lt_or_gt_of_ne hj with hneg|hpos
-        · simp only [b,p,unitLetter,if_pos rfl,decide_eq_false (not_lt.mpr (le_of_lt hneg)),Bool.false_eq_true,if_false]
-          rw [abs_of_nonpos (show a j-(-1)≤0 by omega),abs_of_neg hneg]
+        · have he : b j=a j+1 := by simp [b,p,unitLetter,not_lt.mpr (le_of_lt hneg)]
+          have h1 : (if j=j then (1:ℤ) else 0)=1 := by simp
+          rw [he,h1,abs_of_nonpos (show a j+1≤0 by omega),abs_of_neg hneg]
           omega
-        · simp only [b,p,unitLetter,if_pos rfl,decide_eq_true hpos,if_true]
-          rw [abs_of_nonneg (show 0≤a j-1 by omega),abs_of_pos hpos]
+        · have he : b j=a j-1 := by simp [b,p,unitLetter,hpos]
+          have h1 : (if j=j then (1:ℤ) else 0)=1 := by simp
+          rw [he,h1,abs_of_nonneg (show 0≤a j-1 by omega),abs_of_pos hpos]
           omega
       · simp [b,p,unitLetter,h]
     have hsum : (∑ i, |b i|)+1=∑ i,|a i| := by
