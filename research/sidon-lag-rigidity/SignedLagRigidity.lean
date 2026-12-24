@@ -470,8 +470,8 @@ theorem order_quartet {Q : Finset ℤ} {d t : ℤ} {p q : ℕ}
     ∃ a b c, Q = {a,b,c,d} ∧ a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
       2*t = a+b+c+d ∧ Signed (a-(t-d)) p ∧ Signed (b-(t-d)) q := by
   classical
-  change p ∈ (Q \\ {d}).image (fun m => (m-(t-d)).natAbs) at hp
-  change q ∈ (Q \\ {d}).image (fun m => (m-(t-d)).natAbs) at hq
+  change p ∈ (Q \ {d}).image (fun m => (m-(t-d)).natAbs) at hp
+  change q ∈ (Q \ {d}).image (fun m => (m-(t-d)).natAbs) at hq
   obtain ⟨a,ha,haLag⟩ := Finset.mem_image.mp hp
   obtain ⟨b,hb,hbLag⟩ := Finset.mem_image.mp hq
   have haQ := (Finset.mem_sdiff.mp ha).1
