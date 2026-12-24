@@ -446,3 +446,62 @@ end ReflectedRepair
 #print axioms ReflectedRepair.bose_pair_unique
 #print axioms ReflectedRepair.bose_pair_cover
 #print axioms ReflectedRepair.boseDesign
+
+
+namespace ReflectedRepair
+
+/-- On the cyclic group of odd order, the average is a commutative
+idempotent quasigroup. The displayed inverse is valid also at m = 0. -/
+theorem odd_two_mul_half (m : ℕ) :
+    (2 : ZMod (2*m+1)) * ((m : ZMod (2*m+1))+1)=1 := by
+  have hz : ((2*m+1 : ℕ) : ZMod (2*m+1))=0 := ZMod.natCast_self _
+  push_cast at hz
+  linear_combination hz
+
+def oddAverage (m : ℕ) (a b : ZMod (2*m+1)) : ZMod (2*m+1) :=
+  (a+b)*((m : ZMod (2*m+1))+1)
+
+theorem oddAverage_comm (m : ℕ) (a b : ZMod (2*m+1)) :
+    oddAverage m a b=oddAverage m b a := by
+  unfold oddAverage
+  ring
+
+theorem oddAverage_idem (m : ℕ) (a : ZMod (2*m+1)) :
+    oddAverage m a a=a := by
+  unfold oddAverage
+  calc
+    _ = (2*((m : ZMod (2*m+1))+1))*a := by ring
+    _ = a := by rw [odd_two_mul_half,one_mul]
+
+theorem oddAverage_bijective (m : ℕ) (a : ZMod (2*m+1)) :
+    Function.Bijective (oddAverage m a) := by
+  have hc (b : ZMod (2*m+1)) : 2*oddAverage m a b=a+b := by
+    unfold oddAverage
+    calc
+      _ = (2*((m : ZMod (2*m+1))+1))*(a+b) := by ring
+      _ = _ := by rw [odd_two_mul_half,one_mul]
+  constructor
+  · intro b c h
+    apply add_left_cancel (a := a)
+    rw [← hc b,← hc c,h]
+  · intro b
+    refine ⟨2*b-a,?_⟩
+    unfold oddAverage
+    calc
+      _ = (2*((m : ZMod (2*m+1))+1))*b := by ring
+      _ = b := by rw [odd_two_mul_half,one_mul]
+
+/-- Explicit triple design for every number of vertices congruent to 3
+modulo 6. No design existence theorem is assumed. -/
+def oddCyclicBose (m : ℕ) : SteinerDesign (ZMod (2*m+1)×Fin 3) := by
+  letI : NeZero (2*m+1) := ⟨by omega⟩
+  exact boseDesign (oddAverage m) (oddAverage_comm m) (oddAverage_idem m)
+    (oddAverage_bijective m)
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.odd_two_mul_half
+#print axioms ReflectedRepair.oddAverage_comm
+#print axioms ReflectedRepair.oddAverage_idem
+#print axioms ReflectedRepair.oddAverage_bijective
+#print axioms ReflectedRepair.oddCyclicBose
