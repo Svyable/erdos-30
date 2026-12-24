@@ -57,7 +57,27 @@ theorem linearTriple_low_degree {α : Type*} [DecidableEq α]
       _ = _ := hsum
   have hpos := Finset.card_pos.mpr hI
   have hcases : I.card=1 ∨ I.card=2 ∨ I.card=3 ∨ I.card=4 ∨ I.card=5 := by omega
-  rcases hcases with he|he|he|he|he <;> rw [he] at hc hlow <;> norm_num [Nat.choose] at hc hlow <;> omega
+  rcases hcases with he|he|he|he|he
+  · rw [he] at hc hlow
+    change 3*T.card≤0 at hc
+    change 2≤3*T.card at hlow
+    omega
+  · rw [he] at hc hlow
+    change 3*T.card≤1 at hc
+    change 4≤3*T.card at hlow
+    omega
+  · rw [he] at hc hlow
+    change 3*T.card≤3 at hc
+    change 6≤3*T.card at hlow
+    omega
+  · rw [he] at hc hlow
+    change 3*T.card≤6 at hc
+    change 8≤3*T.card at hlow
+    omega
+  · rw [he] at hc hlow
+    change 3*T.card≤10 at hc
+    change 10≤3*T.card at hlow
+    omega
 
 /-- A selected triple is labelled by its unique complementary old mark. -/
 def tripleLabel (t : ℤ) (K : Finset ℤ) : ℤ :=
