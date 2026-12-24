@@ -288,3 +288,153 @@ end ReflectedRepair
 #print axioms ReflectedRepair.ordinaryBlock_swap
 #print axioms ReflectedRepair.ordinary_same_pair
 #print axioms ReflectedRepair.ordinary_next_pair
+
+
+namespace ReflectedRepair
+
+def verticalBlock {Q : Type*} [DecidableEq Q] (x : Q) : Finset (Q×Fin 3) :=
+  {(x,0),(x,1),(x,2)}
+
+theorem verticalBlock_mem {Q : Type*} [DecidableEq Q] (x y : Q) (i : Fin 3) :
+    (x,i)∈verticalBlock y ↔ x=y := by
+  fin_cases i <;> simp [verticalBlock]
+
+theorem verticalBlock_card {Q : Type*} [DecidableEq Q] (x : Q) :
+    (verticalBlock x).card=3 := by
+  simp [verticalBlock,Finset.card_insert_of_notMem]
+
+/-- Bose construction over a finite commutative idempotent quasigroup. -/
+def boseBlocks {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q) :
+    Finset (Finset (Q×Fin 3)) :=
+  (univ.image verticalBlock) ∪
+    ((univ : Finset (Q×Q×Fin 3)).filter (fun p=>p.1≠p.2.1)).image
+      (fun p=>ordinaryBlock op p.1 p.2.1 p.2.2)
+
+theorem boseBlocks_cases {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    {T : Finset (Q×Fin 3)} (hT : T∈boseBlocks op) :
+    (∃ a,T=verticalBlock a) ∨
+      ∃ a b : Q,∃ j : Fin 3,a≠b ∧ T=ordinaryBlock op a b j := by
+  classical
+  rcases Finset.mem_union.mp hT with h|h
+  · obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp h
+    exact Or.inl ⟨a,rfl⟩
+  · obtain ⟨⟨a,b,j⟩,hp,rfl⟩ := Finset.mem_image.mp h
+    exact Or.inr ⟨a,b,j,(Finset.mem_filter.mp hp).2,rfl⟩
+
+theorem vertical_mem_bose {Q : Type*} [Fintype Q] [DecidableEq Q]
+    (op : Q→Q→Q) (x : Q) : verticalBlock x∈boseBlocks op :=
+  Finset.mem_union_left _ (Finset.mem_image.mpr ⟨x,Finset.mem_univ _,rfl⟩)
+
+theorem ordinary_mem_bose {Q : Type*} [Fintype Q] [DecidableEq Q]
+    (op : Q→Q→Q) (a b : Q) (j : Fin 3) (hab : a≠b) :
+    ordinaryBlock op a b j∈boseBlocks op :=
+  Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(a,b,j),Finset.mem_filter.mpr
+    ⟨Finset.mem_univ _,hab⟩,rfl⟩)
+
+theorem boseBlock_card {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    (T : Finset (Q×Fin 3)) (hT : T∈boseBlocks op) : T.card=3 := by
+  rcases boseBlocks_cases op hT with ⟨a,rfl⟩|⟨a,b,j,hab,rfl⟩
+  · exact verticalBlock_card a
+  · exact ordinaryBlock_card op a b hab j
+
+theorem bose_same_pair {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    (hcomm : ∀ a b,op a b=op b a) {T : Finset (Q×Fin 3)} (hT : T∈boseBlocks op)
+    {x y : Q} {i : Fin 3} (hne : x≠y) (hx : (x,i)∈T) (hy : (y,i)∈T) :
+    T=ordinaryBlock op x y i := by
+  rcases boseBlocks_cases op hT with ⟨a,rfl⟩|⟨a,b,j,_,rfl⟩
+  · exact False.elim (hne ((verticalBlock_mem x a i).mp hx |>.trans
+      ((verticalBlock_mem y a i).mp hy).symm))
+  · obtain ⟨rfl,h⟩ := ordinary_same_pair op hne hx hy
+    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · rfl
+    · exact ordinaryBlock_swap op hcomm a b i
+
+theorem bose_next_pair {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    (hcomm : ∀ a b,op a b=op b a) {T : Finset (Q×Fin 3)} (hT : T∈boseBlocks op)
+    {x y : Q} {i : Fin 3} (hx : (x,i)∈T) (hy : (y,layerNext i)∈T) :
+    (y=x ∧ T=verticalBlock x) ∨
+      ∃ z,z≠x ∧ op x z=y ∧ T=ordinaryBlock op x z i := by
+  rcases boseBlocks_cases op hT with ⟨a,rfl⟩|⟨a,b,j,hab,rfl⟩
+  · have hxa := (verticalBlock_mem x a i).mp hx
+    have hya := (verticalBlock_mem y a (layerNext i)).mp hy
+    exact Or.inl ⟨hya.trans hxa.symm,congrArg verticalBlock hxa.symm⟩
+  · obtain ⟨rfl,h⟩ := ordinary_next_pair op hx hy
+    rcases h with ⟨rfl,hy⟩|⟨rfl,hy⟩
+    · exact Or.inr ⟨b,hab.symm,hy.symm,rfl⟩
+    · exact Or.inr ⟨a,hab, (hcomm b a).trans hy.symm,ordinaryBlock_swap op hcomm a b i⟩
+
+/-- Pair uniqueness for the full Bose family. -/
+theorem bose_pair_unique {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    (hcomm : ∀ a b,op a b=op b a) (hidem : ∀ a,op a a=a)
+    (hinj : ∀ a,Function.Injective (op a)) :
+    ∀ T∈boseBlocks op,∀ U∈boseBlocks op,∀ x y : Q×Fin 3,x≠y →
+      x∈T→y∈T→x∈U→y∈U→T=U := by
+  have next_unique (T U : Finset (Q×Fin 3)) (hT : T∈boseBlocks op) (hU : U∈boseBlocks op)
+      (x y : Q) (i : Fin 3) (hx : (x,i)∈T) (hy : (y,layerNext i)∈T)
+      (hx' : (x,i)∈U) (hy' : (y,layerNext i)∈U) : T=U := by
+    rcases bose_next_pair op hcomm hT hx hy with ⟨hy,hT'⟩|⟨z,hz,hz',hT'⟩
+    · rcases bose_next_pair op hcomm hU hx' hy' with ⟨_,hU'⟩|⟨z,hz,hz',hU'⟩
+      · exact hT'.trans hU'.symm
+      · exact False.elim (hz (hinj x (hz'.trans (hy.trans (hidem x).symm))))
+    · rcases bose_next_pair op hcomm hU hx' hy' with ⟨hy,hU'⟩|⟨w,_,hw',hU'⟩
+      · exact False.elim (hz (hinj x (hz'.trans (hy.trans (hidem x).symm))))
+      · have he : z=w := hinj x (hz'.trans hw'.symm)
+        rw [hT',hU',he]
+  rintro T hT U hU ⟨x,i⟩ ⟨y,j⟩ hne hx hy hx' hy'
+  by_cases hij : i=j
+  · subst j
+    have hxy : x≠y := fun he=>hne (Prod.ext he rfl)
+    exact (bose_same_pair op hcomm hT hxy hx hy).trans
+      (bose_same_pair op hcomm hU hxy hx' hy').symm
+  · rcases layerNext_orientation i j hij with rfl|hi
+    · exact next_unique T U hT hU x y i hx hy hx' hy'
+    · subst i
+      exact next_unique T U hT hU y x j hy hx hy' hx'
+
+/-- Pair coverage using only the row-surjectivity of the quasigroup. -/
+theorem bose_pair_cover {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    (hidem : ∀ a,op a a=a) (hsur : ∀ a,Function.Surjective (op a)) :
+    ∀ x y : Q×Fin 3,x≠y → ∃ T∈boseBlocks op,x∈T ∧ y∈T := by
+  have next_cover (x y : Q) (i : Fin 3) :
+      ∃ T∈boseBlocks op,(x,i)∈T ∧ (y,layerNext i)∈T := by
+    by_cases he : x=y
+    · subst y
+      exact ⟨verticalBlock x,vertical_mem_bose op x,
+        (verticalBlock_mem x x i).mpr rfl,(verticalBlock_mem x x _).mpr rfl⟩
+    · obtain ⟨z,hz⟩ := hsur x y
+      have hxz : x≠z := by
+        intro h
+        subst z
+        exact he ((hidem x).symm.trans hz)
+      refine ⟨ordinaryBlock op x z i,ordinary_mem_bose op x z i hxz,?_,?_⟩
+      · simp [ordinaryBlock]
+      · simp [ordinaryBlock,hz]
+  rintro ⟨x,i⟩ ⟨y,j⟩ hne
+  by_cases hij : i=j
+  · subst j
+    have hxy : x≠y := fun h=>hne (Prod.ext h rfl)
+    exact ⟨ordinaryBlock op x y i,ordinary_mem_bose op x y i hxy,
+      by simp [ordinaryBlock],by simp [ordinaryBlock]⟩
+  · rcases layerNext_orientation i j hij with rfl|hi
+    · exact next_cover x y i
+    · subst i
+      obtain ⟨T,hT,hy,hx⟩ := next_cover y x j
+      exact ⟨T,hT,hx,hy⟩
+
+def boseDesign {Q : Type*} [Fintype Q] [DecidableEq Q] (op : Q→Q→Q)
+    (hcomm : ∀ a b,op a b=op b a) (hidem : ∀ a,op a a=a)
+    (hbij : ∀ a,Function.Bijective (op a)) : SteinerDesign (Q×Fin 3) :=
+  ⟨boseBlocks op,boseBlock_card op,bose_pair_unique op hcomm hidem (fun a=>(hbij a).1),
+    bose_pair_cover op hidem (fun a=>(hbij a).2)⟩
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.verticalBlock_mem
+#print axioms ReflectedRepair.verticalBlock_card
+#print axioms ReflectedRepair.boseBlocks_cases
+#print axioms ReflectedRepair.boseBlock_card
+#print axioms ReflectedRepair.bose_same_pair
+#print axioms ReflectedRepair.bose_next_pair
+#print axioms ReflectedRepair.bose_pair_unique
+#print axioms ReflectedRepair.bose_pair_cover
+#print axioms ReflectedRepair.boseDesign
