@@ -300,7 +300,10 @@ theorem tripleCoord_short_classify {α ι : Type*} [Fintype α] [Fintype ι]
   rw [Fintype.sum_sum_type] at hL
   rcases linearTriple_short_relation triple ht hlin (fun i=>w (.inl i))
     (fun P=>w (.inr P)) (tripleCoord_relation triple w h) hL with hz|hx
-  · exact Or.inl (fun z=>Sum.elim hz.1 hz.2 z)
+  · left
+    rintro (i|P)
+    · exact hz.1 i
+    · exact hz.2 P
   · exact Or.inr hx
 
 theorem tripleCoord_short_charge {α ι : Type*} [Fintype α] [Fintype ι]
