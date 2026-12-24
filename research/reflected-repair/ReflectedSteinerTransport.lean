@@ -136,3 +136,79 @@ end ReflectedRepair
 #print axioms ReflectedRepair.steiner_blockDegree
 #print axioms ReflectedRepair.blockDegree_eq_tripleDegree
 #print axioms ReflectedRepair.steiner_degree_delete
+
+
+namespace ReflectedRepair
+
+/-- A surviving block as a finite set of the surviving vertex type. -/
+def restrictedTriple {α : Type*} [DecidableEq α] (B : Finset (Finset α)) (R : Finset α)
+    (T : ↥(survivingBlocks B R)) : Finset {x : α // x∉R} :=
+  T.val.subtype (fun x=>x∉R)
+
+theorem restrictedTriple_card {α : Type*} [DecidableEq α] (D : SteinerDesign α)
+    (R : Finset α) (T : ↥(survivingBlocks D.blocks R)) :
+    (restrictedTriple D.blocks R T).card=3 := by
+  classical
+  have hT := Finset.mem_filter.mp T.property
+  have hEq : T.val.filter (fun x=>x∉R)=T.val := by
+    ext x
+    constructor
+    · exact fun h=>(Finset.mem_filter.mp h).1
+    · intro hx
+      exact Finset.mem_filter.mpr ⟨hx,fun hr=>Finset.disjoint_left.mp hT.2 hx hr⟩
+  rw [restrictedTriple,Finset.card_subtype,hEq,D.card_three T.val hT.1]
+
+theorem restrictedTriple_linear {α : Type*} [DecidableEq α] (D : SteinerDesign α)
+    (R : Finset α) (T U : ↥(survivingBlocks D.blocks R)) (hne : T≠U) :
+    (restrictedTriple D.blocks R T∩restrictedTriple D.blocks R U).card≤1 := by
+  classical
+  by_contra! hn
+  obtain ⟨x,hx,y,hy,hxy⟩ := Finset.one_lt_card.mp hn
+  have hT := (Finset.mem_filter.mp T.property).1
+  have hU := (Finset.mem_filter.mp U.property).1
+  have hx' := Finset.mem_inter.mp hx
+  have hy' := Finset.mem_inter.mp hy
+  have hxT : x.val∈T.val := by simpa [restrictedTriple] using hx'.1
+  have hxU : x.val∈U.val := by simpa [restrictedTriple] using hx'.2
+  have hyT : y.val∈T.val := by simpa [restrictedTriple] using hy'.1
+  have hyU : y.val∈U.val := by simpa [restrictedTriple] using hy'.2
+  exact hne (Subtype.ext (D.pair_unique T.val hT U.val hU x.val y.val
+    (fun h=>hxy (Subtype.ext h)) hxT hyT hxU hyU))
+
+theorem restrictedTriple_degree {α : Type*} [DecidableEq α] (D : SteinerDesign α)
+    (R : Finset α) (i : {x : α // x∉R}) :
+    tripleDegree (restrictedTriple D.blocks R) i =
+      blockDegree (survivingBlocks D.blocks R) i.val := by
+  classical
+  have he : ((univ : Finset ↥(survivingBlocks D.blocks R)).filter
+      (fun P=>i∈restrictedTriple D.blocks R P)) =
+        univ.filter (fun P=>i.val∈P.val) := by
+    ext P
+    simp [restrictedTriple]
+  unfold tripleDegree
+  rw [he]
+  exact blockDegree_eq_tripleDegree (survivingBlocks D.blocks R) i.val
+
+theorem restrictedTriple_vertex_card {α : Type*} [Fintype α] [DecidableEq α]
+    (R : Finset α) :
+    Fintype.card {x : α // x∉R}=Fintype.card α-R.card := by
+  classical
+  rw [Fintype.card_subtype]
+  have he : (univ : Finset α).filter (fun x=>x∉R)=univ\R := by ext x; simp
+  rw [he,Finset.card_sdiff_of_subset (Finset.subset_univ _),Finset.card_univ]
+
+theorem restrictedTriple_degree_lower {α : Type*} [Fintype α] [DecidableEq α]
+    (D : SteinerDesign α) (R : Finset α) (i : {x : α // x∉R}) :
+    (Fintype.card α-1)/2-R.card≤tripleDegree (restrictedTriple D.blocks R) i := by
+  have h1 := steiner_blockDegree D i.val
+  have h2 := steiner_degree_delete D R i.val i.property
+  rw [restrictedTriple_degree]
+  omega
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.restrictedTriple_card
+#print axioms ReflectedRepair.restrictedTriple_linear
+#print axioms ReflectedRepair.restrictedTriple_degree
+#print axioms ReflectedRepair.restrictedTriple_vertex_card
+#print axioms ReflectedRepair.restrictedTriple_degree_lower
