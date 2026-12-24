@@ -1076,3 +1076,125 @@ end ReflectedRepair
 #print axioms ReflectedRepair.steiner_fin_exists
 #print axioms ReflectedRepair.nextSteinerOrder_budget
 #print axioms ReflectedRepair.restrictedSteiner_all_k
+
+
+namespace ReflectedRepair
+
+/-- Lift the degree obstruction all the way to the integer repair
+problem, with a portable original optimal retained set. -/
+theorem tripleGraph_sharp_witness {α ι : Type*} [Fintype α] [Fintype ι]
+    [DecidableEq α] [DecidableEq ι] (triple : ι→Finset α)
+    (ht : ∀ P,(triple P).card=3)
+    (hlin : ∀ P Q,P≠Q→(triple P∩triple Q).card≤1)
+    (d : ℕ) (hdpos : 1≤d) (hdeg : ∀ i,d≤tripleDegree triple i) :
+    ∃ A I J : Finset ℤ,
+      Sidon (↑A : Set ℤ) ∧ I⊆A ∧ J⊆A ∧ I.card=Fintype.card α ∧
+      (∀ i∈(↑A : Set ℤ),Sidon (insert (0-i) (↑A : Set ℤ))) ∧
+      (∀ i∈(↑A : Set ℤ),0-i∉(↑A : Set ℤ)) ∧
+      Sidon (repaired 0 (↑I : Set ℤ) (↑J : Set ℤ)) ∧
+      (∀ J' : Finset ℤ,J'⊆A→Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))→J'.card≤J.card) ∧
+      ∀ J' : Finset ℤ,J'⊆A→Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))→
+        (I∩J').Nonempty→J'.card+(d-1)≤J.card := by
+  classical
+  let f := tripleEncode triple
+  have hf : Function.Injective f := tripleEncode_injective triple ht hlin
+  let A : Finset ℤ := univ.image f
+  let I : Finset ℤ := univ.image (fun i : α=>f (.inl i))
+  let K : Finset (α⊕ι) := (univ : Finset ι).image Sum.inr
+  let J : Finset ℤ := K.image f
+  have hAset : (↑A : Set ℤ)=Set.range f := by ext x; simp [A]
+  have hIset : (↑I : Set ℤ)=Set.range (fun i : α=>f (.inl i)) := by ext x; simp [I]
+  have hjset : (↑J : Set ℤ)=f '' (↑K : Set (α⊕ι)) := by
+    simp [J]
+  have hKcard : K.card=Fintype.card ι := by
+    unfold K
+    rw [Finset.card_image_of_injective _ (fun _ _ h=>Sum.inr.inj h),Finset.card_univ]
+  have hJcard : J.card=Fintype.card ι := by
+    rw [show J=K.image f from rfl,Finset.card_image_of_injective _ hf,hKcard]
+  have hIcard : I.card=Fintype.card α := by
+    unfold I
+    rw [Finset.card_image_of_injective _ (fun _ _ h=>Sum.inl.inj (hf h)),Finset.card_univ]
+  have hI : I⊆A := by
+    intro x hx
+    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨.inl i,Finset.mem_univ _,rfl⟩
+  have hJ : J⊆A := by
+    intro x hx
+    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨i,Finset.mem_univ _,rfl⟩
+  have hs : ∀ i∈(↑A : Set ℤ),Sidon (insert (0-i) (↑A : Set ℤ)) := by
+    rw [hAset]
+    rintro _ ⟨p,rfl⟩
+    simpa [f] using tripleEncode_single_safe triple ht hlin p
+  have hn : ∀ i∈(↑A : Set ℤ),0-i∉(↑A : Set ℤ) := by
+    rw [hAset]
+    rintro _ ⟨p,rfl⟩ ⟨q,hq⟩
+    exact tripleEncode_neg_disjoint triple ht hlin p q (by simpa [f] using hq.symm)
+  have hrep : Sidon (repaired 0 (↑I : Set ℤ) (↑J : Set ℤ)) := by
+    rw [hIset,hjset]
+    apply (tripleGraph_repair_iff triple ht hlin K).mpr
+    have hnone (i : α) : Sum.inl i∉K := by simp [K]
+    exact ⟨fun i _ hi _=>False.elim (hnone i hi),fun _ i _ hi=>False.elim (hnone i hi)⟩
+  refine ⟨A,I,J,by rw [hAset]; exact tripleEncode_sidon triple ht hlin,
+    hI,hJ,hIcard,hs,hn,hrep,?_,?_⟩
+  have lift (J' : Finset ℤ) (hsub : J'⊆A)
+      (hR : Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))) :
+      ∃ K' : Finset (α⊕ι),K'.image f=J' ∧
+        Sidon (repaired 0 (Set.range (fun i : α=>f (.inl i))) (f '' (↑K' : Set (α⊕ι)))) ∧
+        ((univK').image f).card+J'.card=Fintype.card α+Fintype.card ι := by
+    let K' : Finset (α⊕ι) := univ.filter (fun z=>f z∈J')
+    have hi : K'.image f=J' := by
+      ext x
+      constructor
+      · intro hx
+        obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hx
+        exact (Finset.mem_filter.mp hz).2
+      · intro hx
+        obtain ⟨z,_,rfl⟩ := Finset.mem_image.mp (hsub hx)
+        exact Finset.mem_image.mpr ⟨z,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hx⟩,rfl⟩
+    have hc : K'.card=J'.card := by rw [←hi,Finset.card_image_of_injective _ hf]
+    have hsum : ((univK').image f).card+J'.card=Fintype.card α+Fintype.card ι := by
+      rw [Finset.card_image_of_injective _ hf,←hc,
+        Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _),Finset.card_univ,Fintype.card_sum]
+    refine ⟨K',hi,?_,hsum⟩
+    rw [←hIset,←Finset.coe_image,hi]
+    exact hR
+  · intro J' hsub hR
+    obtain ⟨K',_,hR',hsum⟩ := lift J' hsub hR
+    have h := tripleGraph_optimum_lower triple ht hlin (fun i=>hdpos.trans (hdeg i)) K' hR'
+    omega
+  · intro J' hsub hR hkeep
+    obtain ⟨K',he,hR',hsum⟩ := lift J' hsub hR
+    obtain ⟨x,hx⟩ := hkeep
+    obtain ⟨hxI,hxJ⟩ := Finset.mem_inter.mp hx
+    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hxI
+    rw [←he] at hxJ
+    obtain ⟨z,hz,hz'⟩ := Finset.mem_image.mp hxJ
+    have hz'' : z=Sum.inl i := hf hz'
+    subst z
+    have h := tripleGraph_survivor_lower triple ht hlin K' i hz hR'
+    have hd := hdeg i
+    omega
+
+/-- The residue-sharp survivor tariff is attained by real integer
+Sidon sets for every k at least five. Combined with
+repair_keep_one_cap this is the exact universal surcharge. -/
+theorem repair_keep_one_cap_sharp (k : ℕ) (hk : 5≤k) :
+    ∃ A I J : Finset ℤ,
+      Sidon (↑A : Set ℤ) ∧ I⊆A ∧ J⊆A ∧ I.card=k ∧
+      (∀ i∈(↑A : Set ℤ),Sidon (insert (0-i) (↑A : Set ℤ))) ∧
+      (∀ i∈(↑A : Set ℤ),0-i∉(↑A : Set ℤ)) ∧
+      Sidon (repaired 0 (↑I : Set ℤ) (↑J : Set ℤ)) ∧
+      (∀ J' : Finset ℤ,J'⊆A→Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))→J'.card≤J.card) ∧
+      ∀ J' : Finset ℤ,J'⊆A→Sidon (repaired 0 (↑I : Set ℤ) (↑J' : Set ℤ))→
+        (I∩J').Nonempty→J'.card+(tripleDegreeCap k-1)≤J.card := by
+  classical
+  obtain ⟨n,D,R,hk',hdeg⟩ := restrictedSteiner_all_k k
+  have hpos : 1≤tripleDegreeCap k := by unfold tripleDegreeCap; split_ifs <;> omega
+  simpa only [hk'] using tripleGraph_sharp_witness (restrictedTriple D.blocks R)
+    (restrictedTriple_card D R) (restrictedTriple_linear D R) (tripleDegreeCap k) hpos hdeg
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.tripleGraph_sharp_witness
+#print axioms ReflectedRepair.repair_keep_one_cap_sharp
