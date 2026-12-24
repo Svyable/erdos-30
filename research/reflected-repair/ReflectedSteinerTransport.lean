@@ -829,3 +829,153 @@ end ReflectedRepair
 #print axioms ReflectedRepair.skolem_pair_unique
 #print axioms ReflectedRepair.skolem_pair_cover
 #print axioms ReflectedRepair.skolemDesign
+
+
+namespace ReflectedRepair
+
+/-- Two consecutive halves of an even cyclic row alphabet. -/
+def evenLow (m : ℕ) (l : Fin m) : Fin (2*m) :=
+  ⟨l.val,by have := l.isLt; omega⟩
+def evenHigh (m : ℕ) (l : Fin m) : Fin (2*m) :=
+  ⟨m+l.val,by have := l.isLt; omega⟩
+def evenBase (m : ℕ) (x : Fin (2*m)) : Fin m :=
+  ⟨if x.val<m then x.val else x.val-m,by have := x.isLt; split <;> omega⟩
+
+theorem evenBase_low (m : ℕ) (l : Fin m) :
+    evenBase m (evenLow m l)=l := by
+  apply Fin.ext
+  have := l.isLt
+  simp [evenBase,evenLow,this]
+
+theorem evenBase_high (m : ℕ) (l : Fin m) :
+    evenBase m (evenHigh m l)=l := by
+  apply Fin.ext
+  simp only [evenBase,evenHigh]
+  split <;> omega
+
+theorem even_halves_disjoint (m : ℕ) (l k : Fin m) :
+    evenLow m l≠evenHigh m k := by
+  intro h
+  have h' := congrArg Fin.val h
+  have := l.isLt
+  simp only [evenLow,evenHigh] at h'
+  omega
+
+theorem even_halves (m : ℕ) (x : Fin (2*m)) :
+    x=evenLow m (evenBase m x) ∨ x=evenHigh m (evenBase m x) := by
+  have := x.isLt
+  by_cases h : x.val<m
+  · left
+    apply Fin.ext
+    simp [evenLow,evenBase,h]
+  · right
+    apply Fin.ext
+    simp only [evenHigh,evenBase,if_neg h]
+    omega
+
+/-- Wrapped addition; using a single subtraction keeps the proof
+within elementary integer arithmetic. -/
+def evenSum (m : ℕ) (a b : Fin (2*m)) : Fin (2*m) :=
+  ⟨if a.val+b.val<2*m then a.val+b.val else a.val+b.val-2*m,by
+    have := a.isLt
+    have := b.isLt
+    split <;> omega⟩
+
+theorem evenSum_comm (m : ℕ) (a b : Fin (2*m)) : evenSum m a b=evenSum m b a := by
+  apply Fin.ext
+  simp only [evenSum]
+  rw [Nat.add_comm a.val b.val]
+
+theorem evenSum_bijective (m : ℕ) (a : Fin (2*m)) :
+    Function.Bijective (evenSum m a) := by
+  constructor
+  · intro b c h
+    apply Fin.ext
+    have h' := congrArg Fin.val h
+    have := a.isLt
+    have := b.isLt
+    have := c.isLt
+    simp only [evenSum] at h'
+    split_ifs at h' <;> omega
+  · intro y
+    let b : Fin (2*m) := ⟨if a.val≤y.val then y.val-a.val else 2*m+y.val-a.val,by
+      have := a.isLt
+      have := y.isLt
+      split <;> omega⟩
+    refine ⟨b,?_⟩
+    apply Fin.ext
+    have := a.isLt
+    have := y.isLt
+    simp only [evenSum,b]
+    split_ifs <;> omega
+
+/-- Stable parity partition: evens map to the lower half, odds to the
+upper half. Its inverse doubles within the chosen half. -/
+def halfShuffle (m : ℕ) (x : Fin (2*m)) : Fin (2*m) :=
+  ⟨if x.val%2=0 then x.val/2 else m+x.val/2,by
+    have := x.isLt
+    split <;> omega⟩
+
+theorem halfShuffle_bijective (m : ℕ) :
+    Function.Bijective (halfShuffle m) := by
+  constructor
+  · intro a b h
+    apply Fin.ext
+    have h' := congrArg Fin.val h
+    have := a.isLt
+    have := b.isLt
+    simp only [halfShuffle] at h'
+    split_ifs at h' <;> omega
+  · intro y
+    let x : Fin (2*m) := ⟨if y.val<m then 2*y.val else 2*(y.val-m)+1,by
+      have := y.isLt
+      split <;> omega⟩
+    refine ⟨x,?_⟩
+    apply Fin.ext
+    have := y.isLt
+    simp only [halfShuffle,x]
+    split_ifs <;> omega
+
+def evenAverage (m : ℕ) (a b : Fin (2*m)) : Fin (2*m) :=
+  halfShuffle m (evenSum m a b)
+
+theorem evenAverage_comm (m : ℕ) (a b : Fin (2*m)) :
+    evenAverage m a b=evenAverage m b a := by
+  unfold evenAverage
+  rw [evenSum_comm m a b]
+
+theorem evenAverage_diagonal (m : ℕ) (a : Fin (2*m)) :
+    evenAverage m a a=evenLow m (evenBase m a) := by
+  apply Fin.ext
+  have := a.isLt
+  simp only [evenAverage,halfShuffle,evenSum,evenLow,evenBase]
+  split_ifs <;> omega
+
+theorem evenAverage_bijective (m : ℕ) (a : Fin (2*m)) :
+    Function.Bijective (evenAverage m a) :=
+  (halfShuffle_bijective m).comp (evenSum_bijective m a)
+
+def evenCyclicHalfQuasigroup (m : ℕ) : HalfQuasigroup (Fin (2*m)) (Fin m) :=
+  ⟨evenLow m,evenHigh m,evenBase m,evenAverage m,evenBase_low m,evenBase_high m,
+    even_halves_disjoint m,even_halves m,evenAverage_comm m,evenAverage_diagonal m,
+    evenAverage_bijective m⟩
+
+/-- Explicit triple design on 6m+1 points, including the singleton
+when m=0. No classical existence theorem enters the interface. -/
+def evenCyclicSkolem (m : ℕ) : SteinerDesign (Option (Fin (2*m)×Fin 3)) :=
+  skolemDesign (evenCyclicHalfQuasigroup m)
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.evenBase_low
+#print axioms ReflectedRepair.evenBase_high
+#print axioms ReflectedRepair.even_halves_disjoint
+#print axioms ReflectedRepair.even_halves
+#print axioms ReflectedRepair.evenSum_comm
+#print axioms ReflectedRepair.evenSum_bijective
+#print axioms ReflectedRepair.halfShuffle_bijective
+#print axioms ReflectedRepair.evenAverage_comm
+#print axioms ReflectedRepair.evenAverage_diagonal
+#print axioms ReflectedRepair.evenAverage_bijective
+#print axioms ReflectedRepair.evenCyclicHalfQuasigroup
+#print axioms ReflectedRepair.evenCyclicSkolem
