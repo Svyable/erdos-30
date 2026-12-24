@@ -426,7 +426,10 @@ theorem finset_rigidity {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
   let F := Q \ {h.d}
   have hF : F = {h.a,h.b,h.c} := by
     ext m
-    simp [F,Q,h.ad,h.bd,h.cd]
+    simp only [F,Q,Finset.mem_sdiff,Finset.mem_insert,Finset.mem_singleton]
+    have had := h.ad
+    have hbd := h.bd
+    have hcd := h.cd
     omega
   have haF : h.a ∈ F := by simp [hF]
   have hbF : h.b ∈ F := by simp [hF]
@@ -442,9 +445,9 @@ theorem finset_rigidity {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
     intro n hn
     simp [hT] at hn
     rcases hn with rfl | rfl | rfl
-    · exact hin p h.yp
-    · exact hin q h.yq
-    · exact hin r h.yr
+    · exact hin _ h.yp
+    · exact hin _ h.yq
+    · exact hin _ h.yr
   have hcardF : F.card = 3 := by simp [hF,h.ab,h.ac,h.bc]
   have hcard : (LagTripleAt y F).card ≤ T.card := by
     unfold LagTripleAt
@@ -454,5 +457,122 @@ theorem finset_rigidity {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
   exact Finset.eq_of_subset_of_card_le hsub hcard
 
 #print axioms finset_rigidity
+
+
+def QuartetTriple (A : Finset ℤ) (T : Finset ℕ) : Prop :=
+  ∃ (Q : Finset ℤ) (d t : ℤ), Q ⊆ A ∧ Q.card = 4 ∧ d ∈ Q ∧
+    2*t = Q.sum (fun m => m) ∧ T = LagTripleAt (t-d) (Q \ {d})
+
+theorem order_quartet {Q : Finset ℤ} {d t : ℤ} {p q : ℕ}
+    (hQcard : Q.card = 4) (hd : d ∈ Q) (ht : 2*t = Q.sum (fun m => m))
+    (hpq : p ≠ q) (hp : p ∈ LagTripleAt (t-d) (Q \ {d}))
+    (hq : q ∈ LagTripleAt (t-d) (Q \ {d})) :
+    ∃ a b c, Q = {a,b,c,d} ∧ a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧
+      2*t = a+b+c+d ∧ Signed (a-(t-d)) p ∧ Signed (b-(t-d)) q := by
+  classical
+  change p ∈ (Q \\ {d}).image (fun m => (m-(t-d)).natAbs) at hp
+  change q ∈ (Q \\ {d}).image (fun m => (m-(t-d)).natAbs) at hq
+  obtain ⟨a,ha,haLag⟩ := Finset.mem_image.mp hp
+  obtain ⟨b,hb,hbLag⟩ := Finset.mem_image.mp hq
+  have haQ := (Finset.mem_sdiff.mp ha).1
+  have hbQ := (Finset.mem_sdiff.mp hb).1
+  have had : a ≠ d := by simpa using (Finset.mem_sdiff.mp ha).2
+  have hbd : b ≠ d := by simpa using (Finset.mem_sdiff.mp hb).2
+  have hab : a ≠ b := by
+    intro he
+    apply hpq
+    rw [← haLag, ← hbLag, he]
+  have haE : a ∈ Q.erase d := Finset.mem_erase.mpr ⟨had,haQ⟩
+  have hbE : b ∈ (Q.erase d).erase a :=
+    Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_erase.mpr ⟨hbd,hbQ⟩⟩
+  have hcard1 := Finset.card_erase_of_mem hd
+  have hcard2 := Finset.card_erase_of_mem haE
+  have hcard3 := Finset.card_erase_of_mem hbE
+  have hpos : 0 < (((Q.erase d).erase a).erase b).card := by omega
+  obtain ⟨c,hc⟩ := Finset.card_pos.mp hpos
+  have hbc : b ≠ c := (Finset.mem_erase.mp hc).1.symm
+  have hc2 := (Finset.mem_erase.mp hc).2
+  have hac : a ≠ c := (Finset.mem_erase.mp hc2).1.symm
+  have hc3 := (Finset.mem_erase.mp hc2).2
+  have hcd : c ≠ d := (Finset.mem_erase.mp hc3).1
+  have hcQ := (Finset.mem_erase.mp hc3).2
+  have hsetcard : ({a,b,c,d} : Finset ℤ).card = 4 := by
+    simp [hab,hac,had,hbc,hbd,hcd]
+  have hsub : ({a,b,c,d} : Finset ℤ) ⊆ Q := by
+    intro m hm
+    simp at hm
+    rcases hm with rfl | rfl | rfl | rfl
+    · exact haQ
+    · exact hbQ
+    · exact hcQ
+    · exact hd
+  have hQeq : Q = {a,b,c,d} := (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
+  have hsum : 2*t = a+b+c+d := by
+    rw [hQeq] at ht
+    simp [hab,hac,had,hbc,hbd,hcd] at ht
+    omega
+  exact ⟨a,b,c,hQeq,hab,hac,had,hbc,hbd,hcd,hsum,Int.natAbs_eq_iff.mp haLag,
+    Int.natAbs_eq_iff.mp hbLag⟩
+
+theorem quartet_signature_fin {a b c d t : ℤ} {n : ℕ}
+    (had : a ≠ d) (hbd : b ≠ d) (hcd : c ≠ d) (ht : 2*t = a+b+c+d) :
+    n ∈ LagTripleAt (t-d) (({a,b,c,d} : Finset ℤ) \ {d}) ↔ QuartetLags a b c d t n := by
+  classical
+  have hF : ({a,b,c,d} : Finset ℤ) \ {d} = {a,b,c} := by
+    ext m
+    simp only [Finset.mem_sdiff,Finset.mem_insert,Finset.mem_singleton]
+    omega
+  rw [hF, quartet_lags_at_mirror ht]
+  unfold LagTripleAt
+  constructor
+  · intro hn
+    obtain ⟨m,hm,hmLag⟩ := Finset.mem_image.mp hn
+    simp at hm
+    rcases hm with rfl | rfl | rfl
+    · exact Or.inl (Int.natAbs_eq_iff.mp hmLag)
+    · exact Or.inr (Or.inl (Int.natAbs_eq_iff.mp hmLag))
+    · exact Or.inr (Or.inr (Int.natAbs_eq_iff.mp hmLag))
+  · rintro (hs | hs | hs)
+    · exact Finset.mem_image.mpr ⟨a,by simp,Int.natAbs_eq_iff.mpr hs⟩
+    · exact Finset.mem_image.mpr ⟨b,by simp,Int.natAbs_eq_iff.mpr hs⟩
+    · exact Finset.mem_image.mpr ⟨c,by simp,Int.natAbs_eq_iff.mpr hs⟩
+
+theorem quartet_pair_determines {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
+    {T T' : Finset ℕ} {p q : ℕ} (hpq : p ≠ q)
+    (hT : QuartetTriple A T) (hT' : QuartetTriple A T')
+    (hp : p ∈ T) (hq : q ∈ T) (hp' : p ∈ T') (hq' : q ∈ T') : T = T' := by
+  classical
+  obtain ⟨Q,d,t,hQA,hQcard,hd,ht,hTeq⟩ := hT
+  obtain ⟨Q',d',t',hQA',hQcard',hd',ht',hTeq'⟩ := hT'
+  rw [hTeq] at hp hq
+  rw [hTeq'] at hp' hq'
+  obtain ⟨a,b,c,hQeq,hab,hac,had,hbc,hbd,hcd,hSum,hp1,hq1⟩ :=
+    order_quartet hQcard hd ht hpq hp hq
+  obtain ⟨a',b',c',hQeq',hab',hac',had',hbc',hbd',hcd',hSum',hp1',hq1'⟩ :=
+    order_quartet hQcard' hd' ht' hpq hp' hq'
+  have ha : a ∈ A := hQA (by simp [hQeq])
+  have hb : b ∈ A := hQA (by simp [hQeq])
+  have hc : c ∈ A := hQA (by simp [hQeq])
+  have ha' : a' ∈ A := hQA' (by simp [hQeq'])
+  have hb' : b' ∈ A := hQA' (by simp [hQeq'])
+  have hc' : c' ∈ A := hQA' (by simp [hQeq'])
+  have hs := pair_determines_lag_signature hS ha hb hc (hQA hd) ha' hb' hc' (hQA' hd')
+    hab hac had hcd hab' hac' had' hSum hSum' hp1 hq1 hp1' hq1'
+  ext n
+  rw [hTeq,hTeq',hQeq,hQeq',quartet_signature_fin had hbd hcd hSum,
+    quartet_signature_fin had' hbd' hcd' hSum']
+  exact hs n
+
+#print axioms quartet_pair_determines
+
+
+theorem hpair {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
+    {T T' P : Finset ℕ} (hT : QuartetTriple A T) (hT' : QuartetTriple A T')
+    (hP : P.card = 2) (hsub : P ⊆ T) (hsub' : P ⊆ T') : T = T' := by
+  obtain ⟨p,q,hpq,hPeq⟩ := Finset.card_eq_two.mp hP
+  exact quartet_pair_determines hS hpq hT hT' (hsub (by simp [hPeq]))
+    (hsub (by simp [hPeq])) (hsub' (by simp [hPeq])) (hsub' (by simp [hPeq]))
+
+#print axioms hpair
 
 end SidonLagSplit

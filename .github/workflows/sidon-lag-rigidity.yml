@@ -37,7 +37,7 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity'}
+          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair'}
           for n in expected:
               name = 'SidonLagSplit.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
@@ -47,3 +47,5 @@ jobs:
               if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
           print('Signed lag rigidity axiom audit PASS')
           PY
+          python3 research/sidon-lag-rigidity/check.py
+          python3 -O research/sidon-lag-rigidity/check.py
