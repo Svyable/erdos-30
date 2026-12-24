@@ -505,3 +505,151 @@ end ReflectedRepair
 #print axioms ReflectedRepair.oddAverage_idem
 #print axioms ReflectedRepair.oddAverage_bijective
 #print axioms ReflectedRepair.oddCyclicBose
+
+
+namespace ReflectedRepair
+
+def layerPrev (i : Fin 3) : Fin 3 := i+2
+theorem layerPrev_next (i : Fin 3) : layerPrev (layerNext i)=i := by
+  fin_cases i <;> decide
+theorem layerNext_prev (i : Fin 3) : layerNext (layerPrev i)=i := by
+  fin_cases i <;> decide
+
+/-- The two halves of the quasigroup used in the even-order construction.
+The diagonal collapses each pair of corresponding elements to its lower half. -/
+structure HalfQuasigroup (Q L : Type*) where
+  low : L→Q
+  high : L→Q
+  base : Q→L
+  op : Q→Q→Q
+  base_low : ∀ l,base (low l)=l
+  base_high : ∀ l,base (high l)=l
+  disjoint : ∀ l k,low l≠high k
+  halves : ∀ x,x=low (base x) ∨ x=high (base x)
+  comm : ∀ a b,op a b=op b a
+  diagonal : ∀ a,op a a=low (base a)
+  bij : ∀ a,Function.Bijective (op a)
+
+def finiteBlock {Q : Type*} [DecidableEq Q] (T : Finset (Q×Fin 3)) :
+    Finset (Option (Q×Fin 3)) := T.image some
+
+@[simp] theorem finiteBlock_mem {Q : Type*} [DecidableEq Q]
+    (T : Finset (Q×Fin 3)) (x : Q×Fin 3) :
+    some x∈finiteBlock T ↔ x∈T := by simp [finiteBlock]
+
+@[simp] theorem none_not_mem_finiteBlock {Q : Type*} [DecidableEq Q]
+    (T : Finset (Q×Fin 3)) : none∉finiteBlock T := by simp [finiteBlock]
+
+theorem finiteBlock_card {Q : Type*} [DecidableEq Q] (T : Finset (Q×Fin 3)) :
+    (finiteBlock T).card=T.card := by
+  unfold finiteBlock
+  apply Finset.card_image_of_injective
+  intro a b h
+  simpa using h
+
+def infinityBlock {Q L : Type*} [DecidableEq Q] (D : HalfQuasigroup Q L)
+    (l : L) (j : Fin 3) : Finset (Option (Q×Fin 3)) :=
+  {none,some (D.high l,j),some (D.low l,layerNext j)}
+
+theorem infinityBlock_card {Q L : Type*} [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (l : L) (j : Fin 3) :
+    (infinityBlock D l j).card=3 := by
+  have hn := layerNext_ne j
+  simp [infinityBlock,Ne.symm hn,Finset.card_insert_of_notMem]
+
+theorem infinityBlock_mem {Q L : Type*} [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (l : L) (j i : Fin 3) (x : Q) :
+    some (x,i)∈infinityBlock D l j ↔
+       (x=D.high l ∧ i=j) ∨ (x=D.low l ∧ i=layerNext j) := by
+  simp [infinityBlock]
+
+/-- Every ordinary block is retained. Vertical blocks and blocks through
+the extra vertex repair exactly the missing diagonal pairs. -/
+def skolemBlocks {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) : Finset (Finset (Option (Q×Fin 3))) :=
+  ((univ : Finset L).image (fun l=>finiteBlock (verticalBlock (D.low l))) ∪
+    ((univ : Finset (Q×Q×Fin 3)).filter (fun p=>p.1≠p.2.1)).image
+      (fun p=>finiteBlock (ordinaryBlock D.op p.1 p.2.1 p.2.2))) ∪
+    (univ : Finset (L×Fin 3)).image (fun p=>infinityBlock D p.1 p.2)
+
+theorem skolemBlocks_cases {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) {T : Finset (Option (Q×Fin 3))}
+    (hT : T∈skolemBlocks D) :
+    (∃ l,T=finiteBlock (verticalBlock (D.low l))) ∨
+      (∃ a b : Q,∃ j : Fin 3,a≠b ∧ T=finiteBlock (ordinaryBlock D.op a b j)) ∨
+      ∃ l j,T=infinityBlock D l j := by
+  classical
+  rcases Finset.mem_union.mp hT with h|h
+  · rcases Finset.mem_union.mp h with h|h
+    · obtain ⟨l,_,rfl⟩ := Finset.mem_image.mp h
+      exact Or.inl ⟨l,rfl⟩
+    · obtain ⟨⟨a,b,j⟩,hp,rfl⟩ := Finset.mem_image.mp h
+      exact Or.inr (Or.inl ⟨a,b,j,(Finset.mem_filter.mp hp).2,rfl⟩)
+  · obtain ⟨⟨l,j⟩,_,rfl⟩ := Finset.mem_image.mp h
+    exact Or.inr (Or.inr ⟨l,j,rfl⟩)
+
+theorem skolem_vertical_mem {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (l : L) :
+    finiteBlock (verticalBlock (D.low l))∈skolemBlocks D :=
+  Finset.mem_union_left _ (Finset.mem_union_left _
+    (Finset.mem_image.mpr ⟨l,Finset.mem_univ _,rfl⟩))
+
+theorem skolem_ordinary_mem {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (a b : Q) (j : Fin 3) (hab : a≠b) :
+    finiteBlock (ordinaryBlock D.op a b j)∈skolemBlocks D :=
+  Finset.mem_union_left _ (Finset.mem_union_right _
+    (Finset.mem_image.mpr ⟨(a,b,j),Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab⟩,rfl⟩))
+
+theorem skolem_infinity_mem {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (l : L) (j : Fin 3) :
+    infinityBlock D l j∈skolemBlocks D :=
+  Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(l,j),Finset.mem_univ _,rfl⟩)
+
+theorem skolemBlock_card {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (T : Finset (Option (Q×Fin 3))) (hT : T∈skolemBlocks D) :
+    T.card=3 := by
+  rcases skolemBlocks_cases D hT with ⟨l,rfl⟩|⟨a,b,j,hab,rfl⟩|⟨l,j,rfl⟩
+  · rw [finiteBlock_card,verticalBlock_card]
+  · rw [finiteBlock_card,ordinaryBlock_card D.op a b hab j]
+  · exact infinityBlock_card D l j
+
+/-- Two points in the same layer can only meet in the ordinary block. -/
+theorem skolem_same_pair {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) {T : Finset (Option (Q×Fin 3))}
+    (hT : T∈skolemBlocks D) {x y : Q} {i : Fin 3} (hne : x≠y)
+    (hx : some (x,i)∈T) (hy : some (y,i)∈T) :
+    T=finiteBlock (ordinaryBlock D.op x y i) := by
+  rcases skolemBlocks_cases D hT with ⟨l,rfl⟩|⟨a,b,j,_,rfl⟩|⟨l,j,rfl⟩
+  · rw [finiteBlock_mem,verticalBlock_mem] at hx hy
+    exact False.elim (hne (hx.trans hy.symm))
+  · rw [finiteBlock_mem] at hx hy
+    obtain ⟨hj,h⟩ := ordinary_same_pair D.op hne hx hy
+    subst j
+    rcases h with ⟨hx,hy⟩|⟨hx,hy⟩
+    · subst x
+      subst y
+      rfl
+    · subst x
+      subst y
+      rw [ordinaryBlock_swap D.op D.comm a b i]
+  · rw [infinityBlock_mem] at hx hy
+    have hn := layerNext_ne j
+    rcases hx with ⟨hx,hxj⟩|⟨hx,hxj⟩ <;>
+      rcases hy with ⟨hy,hyj⟩|⟨hy,hyj⟩
+    · exact False.elim (hne (hx.trans hy.symm))
+    · exact False.elim (hn (hyj.symm.trans hxj))
+    · exact False.elim (hn (hxj.symm.trans hyj))
+    · exact False.elim (hne (hx.trans hy.symm))
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.layerPrev_next
+#print axioms ReflectedRepair.layerNext_prev
+#print axioms ReflectedRepair.finiteBlock_mem
+#print axioms ReflectedRepair.none_not_mem_finiteBlock
+#print axioms ReflectedRepair.finiteBlock_card
+#print axioms ReflectedRepair.infinityBlock_card
+#print axioms ReflectedRepair.infinityBlock_mem
+#print axioms ReflectedRepair.skolemBlocks_cases
+#print axioms ReflectedRepair.skolemBlock_card
+#print axioms ReflectedRepair.skolem_same_pair
