@@ -30,7 +30,7 @@ theorem firstBucket_tail_card {n : ℕ} (F : Finset (Fin (n+1) → ℤ)) (j : Fi
     · intro _
       exact hb0
     · intro hl
-      exact haz l (by omega)
+      exact haz l (by simpa using hl)
   exact (Finset.card_le_card hsub).trans Finset.card_image_le
 
 /-- The coordinate height depends on the largest individual bucket,
@@ -186,7 +186,7 @@ theorem collision_bucket_card_le {κ : Type*} [Fintype κ] {n : ℕ}
     _ ≤ (T.image (collisionForm v)).card := Finset.card_le_card hsub
     _ ≤ T.card := Finset.card_image_le
     _ ≤ _ := hT
-    _ = _ := by simp [T1,T2,T3,T4,U,E,Finset.card_product,Fintype.card_prod,pow_succ] <;> ring
+    _ = _ := by simp [T1,T2,T3,T4,U,E,Finset.card_product,Fintype.card_prod,pow_succ]; ring
 
 /-- If each column has at most C active signed letters, the generic
 greedy embedding needs only cubic coordinate weights. -/
@@ -228,8 +228,8 @@ theorem markCoord_l1_le_three {α ι : Type*} [Fintype α] [Fintype ι]
     (∑ j : α⊕ι,|markCoord pair a j|)≤3 := by
   classical
   rcases a with i | (P | P)
-  · simp [Fintype.sum_sum_type,markCoord,apply_ite,Finset.sum_ite_eq']
-  · simp [Fintype.sum_sum_type,markCoord,apply_ite,Finset.sum_ite_eq']
+  · simp [Fintype.sum_sum_type,markCoord,apply_ite]
+  · simp [Fintype.sum_sum_type,markCoord,apply_ite]
   · rw [Fintype.sum_sum_type]
     have h1 : (∑ i : α,|markCoord pair (.inr (.inr P)) (.inl i)|) = 2 := by
       simp only [markCoord,apply_ite,abs_neg,abs_one,abs_zero]
@@ -238,7 +238,7 @@ theorem markCoord_l1_le_three {α ι : Type*} [Fintype α] [Fintype ι]
       rw [he]
       simp [hp]
     have h2 : (∑ Q : ι,|markCoord pair (.inr (.inr P)) (.inr Q)|)=1 := by
-      simp [markCoord,apply_ite,Finset.sum_ite_eq']
+      simp [markCoord,apply_ite]
     rw [h1,h2]
     norm_num
 
@@ -264,17 +264,19 @@ theorem graph_active_letter_bound {α ι : Type*} [Fintype α] [Fintype ι]
     · let E := (univ : Finset ι).filter (fun P=>i∈pair P)
       have hVE : V = {Sum.inl i} ∪ (E.image (fun P=>Sum.inr (Sum.inr P))) := by
         ext a
-        rcases a with k | (Q | Q) <;> simp [V,E,markCoord]
+        simp only [V, Finset.mem_filter, Finset.mem_univ, true_and]
+        rcases a with k | (Q | Q) <;> simp [E,markCoord,apply_ite]
       rw [hVE]
       have hh := Finset.card_union_le ({Sum.inl i} : Finset (PrivateMark α ι))
         (E.image (fun P=>Sum.inr (Sum.inr P)))
       rw [Finset.card_singleton] at hh
-      have hec : (E.image (fun P=>Sum.inr (Sum.inr P) : PrivateMark α ι)).card≤E.card := Finset.card_image_le
+      have hec : (E.image (fun P => (Sum.inr (Sum.inr P) : PrivateMark α ι))).card≤E.card := Finset.card_image_le
       have hD' : E.card≤D := hD i
       omega
     · have hVE : V = {Sum.inr (Sum.inl P), Sum.inr (Sum.inr P)} := by
         ext a
-        rcases a with k | (Q | Q) <;> simp [V,markCoord]
+        simp only [V, Finset.mem_filter, Finset.mem_univ, true_and]
+        rcases a with k | (Q | Q) <;> simp [markCoord,apply_ite]
       rw [hVE]
       have h := Finset.card_insert_le (a:= (Sum.inr (Sum.inl P) : PrivateMark α ι))
         (s:={Sum.inr (Sum.inr P)})
