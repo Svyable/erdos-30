@@ -4,11 +4,11 @@ open Finset
 open scoped BigOperators
 namespace ReflectedRepair
 
-def vertexRow {α ι : Type*} [Fintype α] [DecidableEq α] [DecidableEq ι]
+noncomputable def vertexRow {α ι : Type*} [Fintype α] [DecidableEq α] [DecidableEq ι]
     (pair : ι→Finset α) (a : PrivateMark α ι) (i : Fin (Fintype.card α)) : ℤ :=
   markCoord pair a (.inl ((Fintype.equivFin α).symm i))
 
-def privateRow {α ι : Type*} [Fintype ι] [DecidableEq α] [DecidableEq ι]
+noncomputable def privateRow {α ι : Type*} [Fintype ι] [DecidableEq α] [DecidableEq ι]
     (pair : ι→Finset α) (a : PrivateMark α ι) (i : Fin (Fintype.card ι)) : ℤ :=
   markCoord pair a (.inr ((Fintype.equivFin ι).symm i))
 
@@ -37,7 +37,7 @@ theorem collisionForm_weighted {κ : Type*} [Fintype κ] [DecidableEq κ] {n : �
     (v : κ→Fin n→ℤ) (p : SignedQuad κ) (i : Fin n) :
     collisionForm v p i = ∑ z,collisionWeight p z*v z i := by
   simp [collisionForm,collisionWeight,fourWeight,pointWeight,add_mul,Finset.sum_add_distrib,
-    mul_ite,ite_mul,Finset.sum_ite_eq',mul_assoc,signedMark_coeffSign]
+    mul_ite,ite_mul,Finset.sum_ite_eq',signedMark_coeffSign,sub_eq_add_neg]
 
 theorem vertex_collision_l1 {α ι : Type*} [Fintype α] [Fintype ι]
     [DecidableEq α] [DecidableEq ι] (pair : ι→Finset α)
@@ -58,7 +58,7 @@ theorem vertex_collision_l1 {α ι : Type*} [Fintype α] [Fintype ι]
   rw [he]
   exact (markCoord_vertex_l1_of_private_zero pair hp w haux).trans (collisionWeight_l1 p)
 
-def affineGraphRow {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq α] [DecidableEq ι]
+noncomputable def affineGraphRow {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq α] [DecidableEq ι]
     (pair : ι→Finset α) (wv : Fin (Fintype.card α)→ℤ) (a : PrivateMark α ι) :
     Fin (Fintype.card ι+1)→ℤ :=
   Fin.snoc (privateRow pair a) (project wv (vertexRow pair a))
