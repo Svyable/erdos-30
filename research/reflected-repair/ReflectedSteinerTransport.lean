@@ -653,3 +653,179 @@ end ReflectedRepair
 #print axioms ReflectedRepair.skolemBlocks_cases
 #print axioms ReflectedRepair.skolemBlock_card
 #print axioms ReflectedRepair.skolem_same_pair
+
+
+namespace ReflectedRepair
+
+def diagonalBlock {Q L : Type*} [DecidableEq Q] (D : HalfQuasigroup Q L)
+    (x : Q) (i : Fin 3) : Finset (Option (Q×Fin 3)) :=
+  if x=D.low (D.base x) then finiteBlock (verticalBlock x)
+  else infinityBlock D (D.base x) i
+
+def extraPointBlock {Q L : Type*} [DecidableEq Q] (D : HalfQuasigroup Q L)
+    (x : Q) (i : Fin 3) : Finset (Option (Q×Fin 3)) :=
+  infinityBlock D (D.base x) (if x=D.low (D.base x) then layerPrev i else i)
+
+theorem skolem_next_pair {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) {T : Finset (Option (Q×Fin 3))}
+    (hT : T∈skolemBlocks D) {x y : Q} {i : Fin 3}
+    (hx : some (x,i)∈T) (hy : some (y,layerNext i)∈T) :
+    (y=D.op x x ∧ T=diagonalBlock D x i) ∨
+      ∃ z,z≠x ∧ D.op x z=y ∧ T=finiteBlock (ordinaryBlock D.op x z i) := by
+  rcases skolemBlocks_cases D hT with ⟨l,rfl⟩|⟨a,b,j,hab,rfl⟩|⟨l,j,rfl⟩
+  · rw [finiteBlock_mem,verticalBlock_mem] at hx hy
+    subst x
+    subst y
+    left
+    simp [diagonalBlock,D.diagonal,D.base_low]
+  · rw [finiteBlock_mem] at hx hy
+    obtain ⟨hj,h⟩ := ordinary_next_pair D.op hx hy
+    subst j
+    rcases h with ⟨hx,hy⟩|⟨hx,hy⟩
+    · subst x
+      exact Or.inr ⟨b,hab.symm,hy.symm,rfl⟩
+    · subst x
+      exact Or.inr ⟨a,hab,(D.comm b a).trans hy.symm,
+        congrArg finiteBlock (ordinaryBlock_swap D.op D.comm a b i)⟩
+  · rw [infinityBlock_mem] at hx hy
+    rcases hx with ⟨hx,hij⟩|⟨hx,hij⟩
+    · subst j
+      rcases hy with ⟨_,hyj⟩|⟨hy,_⟩
+      · exact False.elim (layerNext_ne i hyj)
+      · subst x
+        subst y
+        left
+        have hn : D.high l≠D.low l := (D.disjoint l l).symm
+        simp [D.diagonal,D.base_high,diagonalBlock,hn]
+    · subst i
+      rcases hy with ⟨_,hyj⟩|⟨_,hyj⟩
+      · exact False.elim (layerNext_twice_ne j hyj)
+      · exact False.elim (layerNext_ne (layerNext j) hyj)
+
+theorem skolem_extra_pair {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) {T : Finset (Option (Q×Fin 3))}
+    (hT : T∈skolemBlocks D) {x : Q} {i : Fin 3}
+    (hn : none∈T) (hx : some (x,i)∈T) :
+    T=extraPointBlock D x i := by
+  rcases skolemBlocks_cases D hT with ⟨l,rfl⟩|⟨a,b,j,_,rfl⟩|⟨l,j,rfl⟩
+  · exact False.elim (none_not_mem_finiteBlock _ hn)
+  · exact False.elim (none_not_mem_finiteBlock _ hn)
+  · rw [infinityBlock_mem] at hx
+    rcases hx with ⟨hx,hij⟩|⟨hx,hij⟩
+    · subst x
+      subst i
+      have he : D.high l≠D.low l := (D.disjoint l l).symm
+      simp [extraPointBlock,D.base_high,he]
+    · subst x
+      subst i
+      simp [extraPointBlock,D.base_low,layerPrev_next]
+
+theorem skolem_diagonal_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (x : Q) (i : Fin 3) :
+    diagonalBlock D x i∈skolemBlocks D ∧
+      some (x,i)∈diagonalBlock D x i ∧
+      some (D.op x x,layerNext i)∈diagonalBlock D x i := by
+  rcases D.halves x with hx|hx
+  · rw [diagonalBlock,if_pos hx]
+    refine ⟨?_,?_,?_⟩
+    · have h := skolem_vertical_mem D (D.base x)
+      rw [← hx] at h
+      exact h
+    · rw [finiteBlock_mem,verticalBlock_mem]
+    · rw [finiteBlock_mem,verticalBlock_mem,D.diagonal]
+      exact hx.symm
+  · have hn : x≠D.low (D.base x) := by
+      intro he
+      exact D.disjoint (D.base x) (D.base x) (he.symm.trans hx)
+    rw [diagonalBlock,if_neg hn,D.diagonal]
+    exact ⟨skolem_infinity_mem D (D.base x) i,
+      (infinityBlock_mem D (D.base x) i i x).mpr (Or.inl ⟨hx,rfl⟩),
+      (infinityBlock_mem D (D.base x) i (layerNext i) _).mpr (Or.inr ⟨rfl,rfl⟩)⟩
+
+theorem skolem_extra_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) (x : Q) (i : Fin 3) :
+    extraPointBlock D x i∈skolemBlocks D ∧
+      none∈extraPointBlock D x i ∧ some (x,i)∈extraPointBlock D x i := by
+  rcases D.halves x with hx|hx
+  · rw [extraPointBlock,if_pos hx]
+    exact ⟨skolem_infinity_mem D _ _,by simp [infinityBlock],
+      (infinityBlock_mem D _ _ _ _).mpr (Or.inr ⟨hx,(layerNext_prev i).symm⟩)⟩
+  · have hn : x≠D.low (D.base x) := by
+      intro he
+      exact D.disjoint (D.base x) (D.base x) (he.symm.trans hx)
+    rw [extraPointBlock,if_neg hn]
+    exact ⟨skolem_infinity_mem D _ _,by simp [infinityBlock],
+      (infinityBlock_mem D _ _ _ _).mpr (Or.inl ⟨hx,rfl⟩)⟩
+
+theorem skolem_pair_unique {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) :
+    ∀ T∈skolemBlocks D,∀ U∈skolemBlocks D,∀ x y : Option (Q×Fin 3),x≠y →
+      x∈T→y∈T→x∈U→y∈U→T=U := by
+  have next_unique (T U : Finset (Option (Q×Fin 3))) (hT : T∈skolemBlocks D)
+      (hU : U∈skolemBlocks D) (x y : Q) (i : Fin 3)
+      (hx : some (x,i)∈T) (hy : some (y,layerNext i)∈T)
+      (hx' : some (x,i)∈U) (hy' : some (y,layerNext i)∈U) : T=U := by
+    rcases skolem_next_pair D hT hx hy with ⟨hy,hT'⟩|⟨z,hz,hz',hT'⟩
+    · rcases skolem_next_pair D hU hx' hy' with ⟨_,hU'⟩|⟨z,hz,hz',hU'⟩
+      · exact hT'.trans hU'.symm
+      · exact False.elim (hz ((D.bij x).1 (hz'.trans hy)))
+    · rcases skolem_next_pair D hU hx' hy' with ⟨hy,hU'⟩|⟨w,_,hw',hU'⟩
+      · exact False.elim (hz ((D.bij x).1 (hz'.trans hy)))
+      · have he : z=w := (D.bij x).1 (hz'.trans hw'.symm)
+        rw [hT',hU',he]
+  intro T hT U hU x y hne hx hy hx' hy'
+  rcases x with _|⟨x,i⟩ <;> rcases y with _|⟨y,j⟩
+  · exact False.elim (hne rfl)
+  · exact (skolem_extra_pair D hT hx hy).trans (skolem_extra_pair D hU hx' hy').symm
+  · exact (skolem_extra_pair D hT hy hx).trans (skolem_extra_pair D hU hy' hx').symm
+  · by_cases hij : i=j
+    · subst j
+      have hxy : x≠y := fun he=>hne (congrArg some (Prod.ext he rfl))
+      exact (skolem_same_pair D hT hxy hx hy).trans (skolem_same_pair D hU hxy hx' hy').symm
+    · rcases layerNext_orientation i j hij with rfl|hi
+      · exact next_unique T U hT hU x y i hx hy hx' hy'
+      · subst i
+        exact next_unique T U hT hU y x j hy hx hy' hx'
+
+theorem skolem_pair_cover {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) :
+    ∀ x y : Option (Q×Fin 3),x≠y → ∃ T∈skolemBlocks D,x∈T ∧ y∈T := by
+  have next_cover (x y : Q) (i : Fin 3) :
+      ∃ T∈skolemBlocks D,some (x,i)∈T ∧ some (y,layerNext i)∈T := by
+    obtain ⟨z,hz⟩ := (D.bij x).2 y
+    by_cases h : z=x
+    · subst z
+      subst y
+      exact ⟨diagonalBlock D x i,skolem_diagonal_cover D x i⟩
+    · exact ⟨finiteBlock (ordinaryBlock D.op x z i),skolem_ordinary_mem D x z i h.symm,
+        by simp [ordinaryBlock],by simp [ordinaryBlock,hz]⟩
+  intro x y hne
+  rcases x with _|⟨x,i⟩ <;> rcases y with _|⟨y,j⟩
+  · exact False.elim (hne rfl)
+  · exact ⟨extraPointBlock D y j,skolem_extra_cover D y j⟩
+  · have h := skolem_extra_cover D x i
+    exact ⟨extraPointBlock D x i,h.1,h.2.2,h.2.1⟩
+  · by_cases hij : i=j
+    · subst j
+      have hxy : x≠y := fun he=>hne (congrArg some (Prod.ext he rfl))
+      exact ⟨finiteBlock (ordinaryBlock D.op x y i),skolem_ordinary_mem D x y i hxy,
+        by simp [ordinaryBlock],by simp [ordinaryBlock]⟩
+    · rcases layerNext_orientation i j hij with rfl|hi
+      · exact next_cover x y i
+      · subst i
+        obtain ⟨T,hT,hy,hx⟩ := next_cover y x j
+        exact ⟨T,hT,hx,hy⟩
+
+def skolemDesign {Q L : Type*} [Fintype Q] [Fintype L] [DecidableEq Q]
+    (D : HalfQuasigroup Q L) : SteinerDesign (Option (Q×Fin 3)) :=
+  ⟨skolemBlocks D,skolemBlock_card D,skolem_pair_unique D,skolem_pair_cover D⟩
+
+end ReflectedRepair
+
+#print axioms ReflectedRepair.skolem_next_pair
+#print axioms ReflectedRepair.skolem_extra_pair
+#print axioms ReflectedRepair.skolem_diagonal_cover
+#print axioms ReflectedRepair.skolem_extra_cover
+#print axioms ReflectedRepair.skolem_pair_unique
+#print axioms ReflectedRepair.skolem_pair_cover
+#print axioms ReflectedRepair.skolemDesign
