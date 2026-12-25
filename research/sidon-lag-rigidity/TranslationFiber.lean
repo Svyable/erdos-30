@@ -539,6 +539,24 @@ theorem half_integral_center_control :
     translationPairs ({0,1,4,10}:Finset ℤ) 0 1 1=∅ ∧
     commonLags ({0,1,4,10}:Finset ℤ) 6 7={6} := by decide
 
+def packingControlA : Finset ℤ := {0,3,4,11}
+
+/-- Dropping the compatible-displacement premise actually falsifies the
+packing inequality, even when the old set is Sidon and all lags unspent. -/
+theorem compatible_premise_falsifier :
+    Sidon (fun m=>m∈packingControlA) ∧
+    unspentLags packingControlA (-2)={2,5,6,13} ∧
+    unspentLags packingControlA 5={2,5,6} ∧
+    (7:ℤ)∈reverseDifferences packingControlA ∧
+    (∑ y∈({-2,5}:Finset ℤ),(unspentLags packingControlA y).card.choose 3) >
+      ({2,5,6,13}:Finset ℕ).card.choose 3 := by
+  refine ⟨?_,?_⟩
+  · change ∀ a∈packingControlA, ∀ b∈packingControlA, ∀ c∈packingControlA, ∀ d∈packingControlA,
+      a+b=c+d → (a=c ∧ b=d) ∨ (a=d ∧ b=c)
+    decide
+  · decide
+
+#print axioms compatible_premise_falsifier
 #print axioms unspent_three_forces_spent_step
 #print axioms compatible_lag_triple_packing
 #print axioms compatible_lag_triple_uniform
