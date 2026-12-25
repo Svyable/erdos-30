@@ -122,7 +122,7 @@ theorem interval_count_upper {A : Finset ℤ} {N H : ℕ} {E : ℚ}
     apply inter_eq_right.mpr
     intro x hx
     obtain ⟨hx1,hx2⟩ := mem_Icc.mp hx
-    exact mem_Icc.mpr ⟨by unfold L at hx1; omega,by unfold R at hx2; omega⟩
+    exact mem_Icc.mpr ⟨by omega,by omega⟩
   rw [hI,hB]
   by_cases hLR : L≤ R
   · let J := Icc L (R+(H:ℤ)-1)
