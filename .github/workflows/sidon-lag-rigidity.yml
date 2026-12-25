@@ -34,10 +34,14 @@ jobs:
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/SignedLagRigidity.olean "$target" | tee audit.log
           lake env leanchecker -v SignedLagRigidity
+          target2=research/sidon-lag-rigidity/TranslationFiber.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationFiber.olean "$target2" | tee -a audit.log
+          lake env leanchecker -v TranslationFiber
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair'}
+          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair','disjoint_owners_mirror','same_shadow_opposite_owner_incidence','commonLags_owner_union','commonLags_card_le_three','translationGlide_signature','commonLags_three_iff','unspentCommon_three_iff','centerOf_injective','saturatedCenters_card','unspentSaturatedCenters_card','saturatedCenters_spec','unspentSaturatedCenters_spec','homometric_translation_fiber_control'}
           for n in expected:
               name = 'SidonLagSplit.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
