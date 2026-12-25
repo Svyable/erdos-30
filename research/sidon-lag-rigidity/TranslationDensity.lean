@@ -399,7 +399,11 @@ private theorem shortUnspent_card_bound {A : Finset ℤ} {N : ℕ}
     inter_subset_left
   rw [hEq,hEq',card_sdiff_of_subset hsub]
   have hh := diff_short_cover hS hbox
-  have hcard : (Icc 1 ((N/2:ℕ):ℤ)).card=N/2 := by simp [Int.card_Icc]
+  have hcard : (Icc 1 ((N/2:ℕ):ℤ)).card=N/2 := by
+    rw [Int.card_Icc]
+    have he : ((N/2:ℕ):ℤ)+1-1=((N/2:ℕ):ℤ) := by omega
+    rw [he]
+    rfl
   rw [hcard]
   omega
 
