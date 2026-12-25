@@ -180,7 +180,7 @@ theorem globalFiberRecords_window_certificate {A : Finset ℤ} {N H K : ℕ} {E 
 a square root of the variance budget. The two inequalities tend to
 hold with arbitrarily small tau whenever H/N→0, nH/N→∞, n²/N→1. -/
 theorem window_error_from_scale (A : Finset ℤ) {N H : ℕ} {τ : ℚ}
-    (hH : 0<H) (hτ : 0≤ τ)
+    (hH : 0<H)
     (h1 : (N:ℚ)+H≤ (τ^2/2)*((A.card:ℚ)*H))
     (h2 : (N:ℚ)+H≤ (1+τ^2/2)*(A.card:ℚ)^2) :
     windowErrorBudget A N H≤ (τ*(A.card:ℚ)*H)^2 := by
@@ -211,7 +211,7 @@ theorem globalFiberRecords_scale_certificate {A : Finset ℤ} {N H K : ℕ} {τ 
         (K:ℚ)*δ+(K:ℚ)*((K:ℚ)+1)*δ^2/2 := by
   let E := τ*(A.card:ℚ)*H
   have hE : 0≤ E := by unfold E; positivity
-  have hE2 : windowErrorBudget A N H≤ E^2 := window_error_from_scale A hH hτ h1 h2
+  have hE2 : windowErrorBudget A N H≤ E^2 := window_error_from_scale A hH h1 h2
   have hh := globalFiberRecords_window_certificate hS hbox hN hH hK hE hE2
   dsimp only at hh ⊢
   have hHne : (H:ℚ)≠0 := by exact_mod_cast (Nat.ne_of_gt hH)
