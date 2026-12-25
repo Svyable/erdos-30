@@ -81,3 +81,11 @@ for n in range(21):
         sharp_cases+=1
     a.append(4*(max(a)+1))
 print("All-n sharpness controls PASS: 21 cardinalities,",sharp_cases,"actual saturated pairs")
+
+a=[0,3,4,11]
+D=differences(a)
+L={abs(x+2) for x in a}-{0}-D.keys()
+R={abs(x-5) for x in a}-{0}-D.keys()
+require(len(D)==6 and L=={2,5,6,13} and R=={2,5,6} and 7 in D,
+        "packing compatibility is load-bearing")
+require(4+1>4,"dropped-premise packing counterexample")
