@@ -10,13 +10,18 @@ open Finset
 private def binLo (N K i : ℕ) : ℤ := ((i*N/K:ℕ):ℤ)+1
 private def binHi (N K i : ℕ) : ℤ := (((i+1)*N/K:ℕ):ℤ)
 
-private theorem binIndex_nat_iff {N K i p : ℕ} (hN : 0<N) (hK : 0<K) (hp : 0<p) :
-    (K*p-1)/N=i ↔ i*N/K<p ∧ p≤ (i+1)*N/K := by
+private theorem binLo_pos (N K i : ℕ) : 1≤binLo N K i := by
+  unfold binLo
+  have h : 0≤((i*N/K:ℕ):ℤ) := by positivity
+  omega
+
+private theorem binIndex_nat_iff {N K i p : ℕ} (hN : 0< N) (hK : 0< K) (hp : 0< p) :
+    (K*p-1)/N=i ↔ i*N/K< p ∧ p≤ (i+1)*N/K := by
   have hkp := Nat.mul_pos hK hp
   constructor
   · intro he
     have hlo : i≤ (K*p-1)/N := he.ge
-    have hhi : (K*p-1)/N<i+1 := by omega
+    have hhi : (K*p-1)/N< i+1 := by omega
     have h1 := (Nat.le_div_iff_mul_le hN).mp hlo
     have h2 := (Nat.div_lt_iff_lt_mul hN).mp hhi
     constructor
@@ -31,10 +36,10 @@ private theorem binIndex_nat_iff {N K i p : ℕ} (hN : 0<N) (hK : 0<K) (hp : 0<p
     have h2 := (Nat.le_div_iff_mul_le hK).mp hhi
     rw [Nat.mul_comm p K] at h1 h2
     have h3 : i≤ (K*p-1)/N := (Nat.le_div_iff_mul_le hN).mpr (by omega)
-    have h4 : (K*p-1)/N<i+1 := (Nat.div_lt_iff_lt_mul hN).mpr (by omega)
+    have h4 : (K*p-1)/N< i+1 := (Nat.div_lt_iff_lt_mul hN).mpr (by omega)
     omega
 
-private theorem binHi_le {N K i : ℕ} (hK : 0<K) (hi : i<K) :
+private theorem binHi_le {N K i : ℕ} (hK : 0< K) (hi : i< K) :
     binHi N K i≤ (N:ℤ) := by
   unfold binHi
   have hle := Nat.mul_le_mul_right N (show i+1≤ K by omega)
@@ -44,30 +49,30 @@ private theorem binHi_le {N K i : ℕ} (hK : 0<K) (hi : i<K) :
   exact_mod_cast hh
 
 private theorem binFiber_interval (A : Finset ℤ) {N K i : ℕ}
-    (hN : 0<N) (hK : 0<K) (hi : i<K) :
+    (hN : 0< N) (hK : 0< K) (hi : i< K) :
     binFiber A N K i=Icc (binLo N K i) (binHi N K i) \ reverseDifferences A := by
   ext d
   simp only [binFiber,unspentInterval,mem_filter,mem_sdiff,mem_Icc]
   constructor
   · rintro ⟨⟨⟨hd1,hdN⟩,hspent⟩,hbin⟩
-    have hp : 0<d.natAbs := by omega
+    have hp : 0< d.natAbs := by omega
     obtain ⟨hlo,hhi⟩ := (binIndex_nat_iff hN hK hp).mp hbin
     unfold binLo binHi
     exact ⟨⟨by omega,by omega⟩,hspent⟩
   · rintro ⟨⟨hlo,hhi⟩,hspent⟩
-    have hd1 : 1≤ d := by unfold binLo at hlo; omega
+    have hd1 : 1≤ d := (binLo_pos N K i).trans hlo
     have hdN : d≤ (N:ℤ) := hhi.trans (binHi_le hK hi)
-    have hp : 0<d.natAbs := by omega
-    have hlow : i*N/K<d.natAbs := by unfold binLo at hlo; omega
+    have hp : 0< d.natAbs := by omega
+    have hlow : i*N/K< d.natAbs := by unfold binLo at hlo; omega
     have hhigh : d.natAbs≤ (i+1)*N/K := by unfold binHi at hhi; omega
     exact ⟨⟨⟨hd1,hdN⟩,hspent⟩,(binIndex_nat_iff hN hK hp).mpr ⟨hlow,hhigh⟩⟩
 
-private theorem bin_interval_width {N K i : ℕ} (hK : 0<K) :
+private theorem bin_interval_width {N K i : ℕ} (hK : 0< K) :
     ((Icc (binLo N K i) (binHi N K i)).card:ℚ)≤ (N:ℚ)/K+1 := by
   let a := i*N/K
   let b := (i+1)*N/K
   have hab : a≤ b := Nat.div_le_div_right (Nat.mul_le_mul_right N (Nat.le_succ i))
-  have h1 : i*N<(a+1)*K := (Nat.div_lt_iff_lt_mul hK).mp (Nat.lt_succ_self a)
+  have h1 : i*N< (a+1)*K := (Nat.div_lt_iff_lt_mul hK).mp (Nat.lt_succ_self a)
   have h2 : b*K≤ (i+1)*N := Nat.div_mul_le_self _ _
   have hcard : (Icc (binLo N K i) (binHi N K i)).card=b-a := by
     rw [Int.card_Icc]
@@ -75,26 +80,26 @@ private theorem bin_interval_width {N K i : ℕ} (hK : 0<K) :
     change ((b:ℤ)+1-((a:ℤ)+1)).toNat=b-a
     omega
   rw [hcard,Nat.cast_sub hab]
-  have h1' : (i:ℚ)*N<((a:ℚ)+1)*K := by exact_mod_cast h1
+  have h1' : (i:ℚ)*N< ((a:ℚ)+1)*K := by exact_mod_cast h1
   have h2' : (b:ℚ)*K≤ ((i:ℚ)+1)*N := by exact_mod_cast h2
-  have hKpos : (0:ℚ)<K := by exact_mod_cast hK
+  have hKpos : (0:ℚ)< K := by exact_mod_cast hK
   have hKne := ne_of_gt hKpos
   have hEq : (N:ℚ)/K+1=((N:ℚ)+K)/K := by field_simp [hKne]
   rw [hEq]
   apply (le_div_iff₀ hKpos).mpr
   nlinarith
 
-private theorem bin_ideal_mass_bound {N K i : ℕ} (hN : 0<N) (hK : 0<K) (hi : i<K) :
+private theorem bin_ideal_mass_bound {N K i : ℕ} (hN : 0< N) (hK : 0< K) (hi : i< K) :
     (∑ d∈Icc (binLo N K i) (binHi N K i),(d:ℚ)/((N:ℚ)+1))≤
       (N:ℚ)*idealBin K i+(N:ℚ)/(2*(K:ℚ)^2)+1 := by
   let J := Icc (binLo N K i) (binHi N K i)
-  have hKpos : (0:ℚ)<K := by exact_mod_cast hK
-  have hNpos : (0:ℚ)<N := by exact_mod_cast hN
-  have hMpos : (0:ℚ)<(N:ℚ)+1 := by positivity
+  have hKpos : (0:ℚ)< K := by exact_mod_cast hK
+  have hNpos : (0:ℚ)< N := by exact_mod_cast hN
+  have hMpos : (0:ℚ)< (N:ℚ)+1 := by positivity
   have hterm : ∀ d∈J,(d:ℚ)/((N:ℚ)+1)≤ ((i:ℚ)+1)/K := by
     intro d hd
     obtain ⟨hlo,hhi⟩ := mem_Icc.mp hd
-    have hd0 : 0≤ d := by unfold binLo at hlo; omega
+    have hd0 : 0≤ d := (show (0:ℤ)≤1 by norm_num).trans ((binLo_pos N K i).trans hlo)
     have hh : d.natAbs≤ (i+1)*N/K := by unfold binHi at hhi; omega
     have hprod := (Nat.le_div_iff_mul_le hK).mp hh
     have hprod' : (d:ℚ)*K≤ ((i:ℚ)+1)*N := by
@@ -110,6 +115,7 @@ private theorem bin_ideal_mass_bound {N K i : ℕ} (hN : 0<N) (hK : 0<K) (hi : i
   have hm := mul_le_mul_of_nonneg_right hwidth (by positivity : 0≤ ((i:ℚ)+1)/K)
   have hf : ((i:ℚ)+1)/K≤ 1 := by
     apply (div_le_iff₀ hKpos).mpr
+    rw [one_mul]
     exact_mod_cast (show i+1≤ K by omega)
   have hKne := ne_of_gt hKpos
   have he : ((N:ℚ)/K+1)*(((i:ℚ)+1)/K)=
@@ -127,16 +133,16 @@ def actualBinError (A : Finset ℤ) (N H K : ℕ) (E : ℚ) : ℚ :=
     4*(A.card:ℚ)*intervalSlack A N H E/(N:ℚ)
 
 theorem actual_bin_discrepancy {A : Finset ℤ} {N H K : ℕ} {E : ℚ}
-    (hS : Sidon (fun m=>m∈A)) (hbox : A⊆ markBox N) (hN : 0<N)
-    (hH : 0<H) (hK : 0<K) (hE : 0≤ E) (hE2 : windowErrorBudget A N H≤ E^2)
-    (i : ℕ) (hi : i<K) :
+    (hS : Sidon (fun m=>m∈A)) (hbox : A⊆ markBox N) (hN : 0< N)
+    (hH : 0< H) (hK : 0< K) (hE : 0≤ E) (hE2 : windowErrorBudget A N H≤ E^2)
+    (i : ℕ) (hi : i< K) :
     ((binFiber A N K i).card:ℚ)/(N:ℚ)≤ idealBin K i+actualBinError A N H K E := by
   rw [binFiber_interval A hN hK hi]
-  have hlo : 1≤ binLo N K i := by unfold binLo; omega
+  have hlo : 1≤ binLo N K i := binLo_pos N K i
   have hhi := binHi_le (N:=N) hK hi
   have hu := unspent_interval_discrepancy hS hbox hH hE hE2 hlo hhi
   have hm := bin_ideal_mass_bound (N:=N) hN hK hi
-  have hNpos : (0:ℚ)<N := by exact_mod_cast hN
+  have hNpos : (0:ℚ)< N := by exact_mod_cast hN
   apply (div_le_iff₀ hNpos).mpr
   unfold actualBinError
   have he : (idealBin K i+(1/(2*(K:ℚ)^2)+1/(N:ℚ)+
@@ -155,8 +161,8 @@ theorem actual_bin_discrepancy {A : Finset ℤ} {N H K : ℕ} {E : ℚ}
 /-- Every premise is now an explicit finite arithmetic certificate:
 no external equidistribution assumption is used. -/
 theorem globalFiberRecords_window_certificate {A : Finset ℤ} {N H K : ℕ} {E : ℚ}
-    (hS : Sidon (fun m=>m∈A)) (hbox : A⊆ markBox N) (hN : 0<N)
-    (hH : 0<H) (hK : 0<K) (hE : 0≤ E) (hE2 : windowErrorBudget A N H≤ E^2) :
+    (hS : Sidon (fun m=>m∈A)) (hbox : A⊆ markBox N) (hN : 0< N)
+    (hH : 0< H) (hK : 0< K) (hE : 0≤ E) (hE2 : windowErrorBudget A N H≤ E^2) :
     let δ := actualBinError A N H K E
     ((globalFiberRecords A).card:ℚ)/(N:ℚ)^2≤
       ((K:ℚ)+1)*((K:ℚ)^2+K+1)/(24*(K:ℚ)^3)+
