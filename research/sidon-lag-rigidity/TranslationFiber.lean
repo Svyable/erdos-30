@@ -406,6 +406,146 @@ theorem homometric_translation_fiber_control :
     unspentSaturatedCenters reverseBloomA 2 34 32=∅ ∧
     unspentSaturatedCenters reverseBloomB 2 34 32={-5,-3,3,5} := by decide
 
+/-- A saturated unspent pair nevertheless has a spent *displacement*.
+The two notions of being unspent must not be identified. -/
+theorem unspent_three_forces_spent_step {A : Finset ℤ} (hS : Sidon (fun m=>m∈A))
+    {y z : ℤ} (hyz : y<z) (h3 : (unspentCommon A y z).card=3) :
+    z-y∈reverseDifferences A := by
+  obtain ⟨u,v,c,e,h,_⟩ := (unspentCommon_three_iff hS (ne_of_lt hyz)).mp h3
+  have hs := h.step
+  exact mem_image.mpr ⟨(v,u),mem_filter.mpr ⟨mem_product.mpr ⟨h.hv,h.hu⟩,by omega⟩,hs⟩
+
+def unspentLags (A : Finset ℤ) (y : ℤ) : Finset ℕ :=
+  (LagTripleAt y A).filter fun p => p≠0 ∧ (p:ℤ)∉reverseDifferences A
+
+theorem unspentCommon_inter (A : Finset ℤ) (y z : ℤ) :
+    unspentCommon A y z=unspentLags A y∩unspentLags A z := by
+  ext p
+  simp only [unspentCommon,unspentLags,commonLags,mem_filter,mem_erase,mem_inter]
+  tauto
+
+theorem unspent_step_common_le_two {A : Finset ℤ} (hS : Sidon (fun m=>m∈A))
+    {y z : ℤ} (hyz : y<z) (hstep : z-y∉reverseDifferences A) :
+    (unspentLags A y∩unspentLags A z).card≤2 := by
+  rw [← unspentCommon_inter]
+  have hle := (card_le_card (filter_subset _ (commonLags A y z))).trans
+    (commonLags_card_le_three hS (ne_of_lt hyz))
+  change (unspentCommon A y z).card≤3 at hle
+  by_contra! hn
+  exact hstep (unspent_three_forces_spent_step hS hyz (by omega))
+
+/-- If the prospective insertion pool spends no old differences, every
+three-lag label is owned by at most one point. This is a nonuniform
+packing certificate, stricter than a repeated-quartet correction. -/
+theorem compatible_lag_triple_packing {A P : Finset ℤ} {U : Finset ℕ}
+    (hS : Sidon (fun m=>m∈A))
+    (hcompat : ∀ y∈P, ∀ z∈P, y<z → z-y∉reverseDifferences A)
+    (hsub : ∀ y∈P, unspentLags A y⊆U) :
+    ∑ y∈P,(unspentLags A y).card.choose 3≤U.card.choose 3 := by
+  classical
+  let F := fun y => (unspentLags A y).powersetCard 3
+  have hdis : (P:Set ℤ).PairwiseDisjoint F := by
+    intro y hy z hz hyz
+    change Disjoint (F y) (F z)
+    rw [Finset.disjoint_left]
+    intro T hTy hTz
+    obtain ⟨hTy,hT3⟩ := mem_powersetCard.mp hTy
+    have hTz := (mem_powersetCard.mp hTz).1
+    have hle : (unspentLags A y∩unspentLags A z).card≤2 := by
+      rcases lt_or_gt_of_ne hyz with h|h
+      · exact unspent_step_common_le_two hS h (hcompat y hy z hz h)
+      · rw [inter_comm]
+        exact unspent_step_common_le_two hS h (hcompat z hz y hy h)
+    have hTsub : T⊆unspentLags A y∩unspentLags A z :=
+      fun x hx=>mem_inter.mpr ⟨hTy hx,hTz hx⟩
+    have hc := card_le_card hTsub
+    omega
+  have hU : P.biUnion F⊆U.powersetCard 3 := by
+    intro T hT
+    obtain ⟨y,hy,hTy⟩ := mem_biUnion.mp hT
+    obtain ⟨hTy,hT3⟩ := mem_powersetCard.mp hTy
+    exact mem_powersetCard.mpr ⟨hTy.trans (hsub y hy),hT3⟩
+  have hc := card_le_card hU
+  rw [card_biUnion hdis,card_powersetCard] at hc
+  simpa only [F,card_powersetCard] using hc
+
+/-- Uniform client, with no assumption about the actual insertion result. -/
+theorem compatible_lag_triple_uniform {A P : Finset ℤ} {U : Finset ℕ} {k : ℕ}
+    (hS : Sidon (fun m=>m∈A))
+    (hcompat : ∀ y∈P, ∀ z∈P, y<z → z-y∉reverseDifferences A)
+    (hsub : ∀ y∈P, unspentLags A y⊆U)
+    (hcard : ∀ y∈P,(unspentLags A y).card=k) :
+    P.card*k.choose 3≤U.card.choose 3 := by
+  have h := compatible_lag_triple_packing hS hcompat hsub
+  have he : ∀ y∈P,(unspentLags A y).card.choose 3=k.choose 3 :=
+    fun y hy=>by rw [hcard y hy]
+  rw [sum_congr rfl he,sum_const,nsmul_eq_mul] at h
+  simpa using h
+
+/-- Raw saturation can never exceed the number of complementary unordered
+pairs. This uses the sorted pair to preserve multiplicities. -/
+theorem translationPairs_card_upper {A : Finset ℤ} {u v d : ℤ}
+    (hu : u∈A) (hv : v∈A) (huv : u≠v) :
+    (translationPairs A u v d).card≤(A.card-2).choose 2 := by
+  let C := (A.erase u).erase v
+  let f := fun ce : ℤ×ℤ => ({ce.1,ce.2}:Finset ℤ)
+  let P := translationPairs A u v d
+  have hi : Set.InjOn f (P:Set (ℤ×ℤ)) := by
+    rintro ⟨c,e⟩ hce ⟨g,j⟩ hgj he
+    have h1 := (mem_translationPairs.mp hce).2.2.2.2.2.2.1
+    have h2 := (mem_translationPairs.mp hgj).2.2.2.2.2.2.1
+    change ({c,e}:Finset ℤ)={g,j} at he
+    have hg : g∈({c,e}:Finset ℤ) := by rw [he]; simp
+    have hj : j∈({c,e}:Finset ℤ) := by rw [he]; simp
+    simp only [mem_insert,mem_singleton] at hg hj
+    apply Prod.ext <;> rcases hg with hg|hg <;> rcases hj with hj|hj <;> simp_all
+  have hsub : P.image f⊆C.powersetCard 2 := by
+    intro T hT
+    obtain ⟨⟨c,e⟩,hp,rfl⟩ := mem_image.mp hT
+    obtain ⟨hc,he,hcu,hcv,heu,hev,hce,_⟩ := mem_translationPairs.mp hp
+    refine mem_powersetCard.mpr ⟨?_,?_⟩
+    · change ({c,e}:Finset ℤ)⊆C
+      intro a ha
+      simp only [mem_insert,mem_singleton] at ha
+      rcases ha with rfl|rfl
+      · exact mem_erase.mpr ⟨hcv,mem_erase.mpr ⟨hcu,hc⟩⟩
+      · exact mem_erase.mpr ⟨hev,mem_erase.mpr ⟨heu,he⟩⟩
+    · change ({c,e}:Finset ℤ).card=2
+      simp [ne_of_lt hce]
+  have hh := card_le_card hsub
+  rw [card_image_iff.mpr hi,card_powersetCard] at hh
+  have hC : C.card=A.card-2 := by
+    unfold C
+    rw [card_erase_of_mem (mem_erase.mpr ⟨huv.symm,hv⟩),card_erase_of_mem hu]
+    omega
+  rw [hC] at hh
+  exact hh
+
+theorem unspent_translation_fiber_upper {A : Finset ℤ} (hS : Sidon (fun m=>m∈A))
+    {u v d : ℤ} (hu : u∈A) (hv : v∈A) (huv : u≠v) :
+    (unspentSaturatedCenters A u v d).card≤(A.card-2).choose 2 := by
+  rw [unspentSaturatedCenters_card hS]
+  exact (card_le_card (filter_subset _ _)).trans (translationPairs_card_upper hu hv huv)
+
+/-- A genuine overlapping translation and glide: summing cardinalities
+of these classes would overcount. -/
+theorem translation_glide_overlap_control :
+    ownerLags (translationOwners ({-1,2,3}:Finset ℤ) 0 1) 0={2} ∧
+    ownerLags (glideOwners ({-1,2,3}:Finset ℤ) 0 1) 0={1,2} ∧
+    commonLags ({-1,2,3}:Finset ℤ) 0 1={1,2} := by decide
+
+/-- Truncating a half-integral center without checking parity is unsound. -/
+theorem half_integral_center_control :
+    translationPairs ({0,1,4,10}:Finset ℤ) 0 1 1=∅ ∧
+    commonLags ({0,1,4,10}:Finset ℤ) 6 7={6} := by decide
+
+#print axioms unspent_three_forces_spent_step
+#print axioms compatible_lag_triple_packing
+#print axioms compatible_lag_triple_uniform
+#print axioms translationPairs_card_upper
+#print axioms unspent_translation_fiber_upper
+#print axioms translation_glide_overlap_control
+#print axioms half_integral_center_control
 #print axioms commonLags_owner_union
 #print axioms commonLags_card_le_three
 #print axioms translationGlide_signature
