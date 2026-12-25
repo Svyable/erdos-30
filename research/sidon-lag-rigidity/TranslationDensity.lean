@@ -466,7 +466,7 @@ private theorem twice_choose_two (n : ℕ) : 2*n.choose 2=n*(n-1) := by
     cases n with
     | zero => decide
     | succ n =>
-      simp only [Nat.succ_sub_one,Nat.succ_eq_add_one]
+      simp only [Nat.succ_sub_one]
       ring
 
 private theorem choose_split_identity (a b : ℕ) :
@@ -489,7 +489,7 @@ private theorem cross_product_balanced (a b : ℕ) :
   let t := a+b-s
   have hst : s ≤ t := by unfold s t; omega
   have hab : s+t=a+b := by unfold s t; omega
-  have help (x y : ℕ) (hxy : x+y=a+b) (hx : x ≤ s) : x*y≤s*t := by
+  have help (x y : ℕ) (hxy : x+y=a+b) (hx : x ≤ s) : x*y≤ s*t := by
     have hx' : x ≤ t := hx.trans hst
     have hsum : (s:ℤ)+t=x+y := by
       exact_mod_cast hab.trans hxy.symm
