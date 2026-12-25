@@ -189,7 +189,10 @@ theorem repeated_triples_admissible_bound {A P : Finset ℤ} {U : Finset ℕ}
     rw [hT']
     unfold orderedLagPairs
     rw [filter_card_sum_ones,sum_product]
-    simp [hpq,hpr,hqr,hpq.symm,hpr.symm,hqr.symm] <;> split_ifs <;> omega
+    have hp : p∉({q,r}:Finset ℕ) := by simp [hpq,hpr]
+    have hq : q∉({r}:Finset ℕ) := by simpa using hqr
+    simp only [sum_insert hp,sum_insert hq,sum_singleton]
+    split_ifs <;> omega
   have hsub' : R.biUnion orderedLagPairs⊆admissibleLagPairs A U := by
     rintro ⟨p,q⟩ hpq
     obtain ⟨T,hT,hpq⟩ := mem_biUnion.mp hpq
