@@ -428,9 +428,8 @@ theorem unspent_step_common_le_two {A : Finset ℤ} (hS : Sidon (fun m=>m∈A))
     {y z : ℤ} (hyz : y<z) (hstep : z-y∉reverseDifferences A) :
     (unspentLags A y∩unspentLags A z).card≤2 := by
   rw [← unspentCommon_inter]
-  have hle := (card_le_card (filter_subset _ (commonLags A y z))).trans
-    (commonLags_card_le_three hS (ne_of_lt hyz))
-  change (unspentCommon A y z).card≤3 at hle
+  have hsub : unspentCommon A y z⊆commonLags A y z := filter_subset _ _
+  have hle := (card_le_card hsub).trans (commonLags_card_le_three hS (ne_of_lt hyz))
   by_contra! hn
   exact hstep (unspent_three_forces_spent_step hS hyz (by omega))
 
@@ -499,6 +498,7 @@ theorem translationPairs_card_upper {A : Finset ℤ} {u v d : ℤ}
     have hj : j∈({c,e}:Finset ℤ) := by rw [he]; simp
     simp only [mem_insert,mem_singleton] at hg hj
     apply Prod.ext <;> rcases hg with hg|hg <;> rcases hj with hj|hj <;> simp_all
+    all_goals omega
   have hsub : P.image f⊆C.powersetCard 2 := by
     intro T hT
     obtain ⟨⟨c,e⟩,hp,rfl⟩ := mem_image.mp hT
