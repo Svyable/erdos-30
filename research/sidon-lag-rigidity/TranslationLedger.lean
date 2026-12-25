@@ -74,7 +74,7 @@ theorem lag_triple_incidence_identity (A P : Finset ℤ) :
       intro y hy
       rw [← card_powersetCard]
       change (lagTriples A y).card=_
-      rw [he y hy,filter_card_sum_ones]
+      exact (congrArg Finset.card (he y hy)).trans (filter_card_sum_ones _ _)
     _ = ∑ T∈triplePool A P, ∑ y∈P, if T∈lagTriples A y then 1 else 0 := sum_comm
     _ = _ := by
       apply sum_congr rfl
@@ -185,10 +185,13 @@ theorem repeated_triples_admissible_bound {A P : Finset ℤ} {U : Finset ℕ}
     intro T hT
     obtain ⟨y,hy,hTy⟩ := mem_biUnion.mp (mem_filter.mp hT).1
     have hc := (mem_powersetCard.mp hTy).2
-    have hh := Finset.two_mul_card_product_filter_gt T
-    change 2*(orderedLagPairs T).card=T.card*(T.card-1) at hh
-    rw [hc] at hh
-    omega
+    obtain ⟨p,q,r,hpq,hpr,hqr,hT'⟩ := card_eq_three.mp hc
+    rw [hT']
+    unfold orderedLagPairs
+    rw [filter_card_sum_ones,sum_product]
+    simp [hpq,hpr,hqr] only [sum_insert,mem_insert,mem_singleton,not_or,
+      sum_singleton,lt_irrefl,if_false,zero_add,add_zero]
+    split_ifs <;> omega
   have hsub' : R.biUnion orderedLagPairs⊆admissibleLagPairs A U := by
     rintro ⟨p,q⟩ hpq
     obtain ⟨T,hT,hpq⟩ := mem_biUnion.mp hpq
@@ -300,7 +303,7 @@ theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
       exact mem_inter.mpr ⟨hTy hp,hTr' hp⟩
   have hfmem (T : Finset ℕ) (y : ℤ) (hy : (T,y)∈D) : f (T,y)∈saturatedPairs A P := by
     obtain ⟨hyP,hrP,hne,hTs,hT3⟩ := hdata T y hy
-    have hlt : min (repr T) y<max (repr T) y := by omega
+    have hlt : min (repr T) y < max (repr T) y := by omega
     have hle := (card_le_card (filter_subset (fun p : ℕ=>(p:ℤ)∉reverseDifferences A)
       (commonLags A (min (repr T) y) (max (repr T) y)))).trans
       (commonLags_card_le_three hS (ne_of_lt hlt))
@@ -331,6 +334,7 @@ theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
     have hT := eq_of_subset_of_card_le hs (by omega)
     have hT' := eq_of_subset_of_card_le hs' (by omega)
     have hEq : T=T' := hT.trans hT'.symm
+    clear hT hT'
     subst T'
     have hsum := min_add_max (repr T) y
     have hsum' := min_add_max (repr T) z
