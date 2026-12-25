@@ -8,12 +8,12 @@ namespace SidonLagSplit
 open Finset
 
 def unitBins (K : ℕ) : Finset (ℕ×ℕ) :=
-  ((range K) ×ˢ (range K)).filter fun ij= > ij.1+ij.2 < K
+  ((range K) ×ˢ (range K)).filter fun ij=>ij.1+ij.2 < K
 
-def binIndex (N K : ℕ) (p : ℤ) : ℕ := (K*p.natAbs-1)/(N:ℚ)
+def binIndex (N K : ℕ) (p : ℤ) : ℕ := (K*p.natAbs-1)/N
 
 def binFiber (A : Finset ℤ) (N K i : ℕ) : Finset ℤ :=
-  (unspentInterval A N).filter fun p= > binIndex N K p=i
+  (unspentInterval A N).filter fun p=>binIndex N K p=i
 
 private theorem binIndex_lt_scaled {N K : ℕ} {p : ℤ}
     (hK : 0 < K) (hp : 0 < p) :
@@ -47,12 +47,12 @@ private theorem binIndex_pair_lt {N K : ℕ} {p q : ℤ}
   omega
 
 private def sumPairs (A : Finset ℤ) (N : ℕ) : Finset (ℤ×ℤ) :=
-  ((unspentInterval A N) ×ˢ (unspentInterval A N)).filter fun pq= > pq.1+pq.2 ≤ (N:ℤ)
+  ((unspentInterval A N) ×ˢ (unspentInterval A N)).filter fun pq=>pq.1+pq.2 ≤ (N:ℤ)
 
 private theorem twice_sumAdmissible_le {A : Finset ℤ} {N : ℕ} :
     2*(sumAdmissible A N).card ≤ (sumPairs A N).card := by
   let G := sumAdmissible A N
-  let f := fun pq : ℤ×ℤ= > (pq.2,pq.1)
+  let f := fun pq : ℤ×ℤ=>(pq.2,pq.1)
   have hinj : Function.Injective f := by
     rintro ⟨a,b⟩ ⟨c,d⟩ h
     exact Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
@@ -88,10 +88,10 @@ private theorem twice_sumAdmissible_le {A : Finset ℤ} {N : ℕ} :
 unspent lag bins. Unlike a full-square product bound, it pays only
 bin pairs whose lower endpoints can sum below the diameter. -/
 theorem globalFiberRecords_bin_tariff {A : Finset ℤ} {N K : ℕ}
-    (hS : Sidon (fun m= > m∈A)) (hbox : ∀ a∈A,0 ≤ a ∧ a ≤ (N:ℤ)) (hK : 0 < K) :
+    (hS : Sidon (fun m=>m∈A)) (hbox : ∀ a∈A,0 ≤ a ∧ a ≤ (N:ℤ)) (hK : 0 < K) :
     (globalFiberRecords A).card≤
       ∑ ij∈unitBins K,(binFiber A N K ij.1).card*(binFiber A N K ij.2).card := by
-  let F := fun ij : ℕ×ℕ= > binFiber A N K ij.1 ×ˢ binFiber A N K ij.2
+  let F := fun ij : ℕ×ℕ=>binFiber A N K ij.1 ×ˢ binFiber A N K ij.2
   have hsub : sumPairs A N⊆(unitBins K).biUnion F := by
     intro pq hpq
     obtain ⟨hm,hs⟩ := mem_filter.mp hpq
@@ -132,7 +132,7 @@ private theorem sum_unitBins {β : Type*} [AddCommMonoid β] (K : ℕ)
   apply sum_congr rfl
   intro i hi
   rw [←sum_filter]
-  have he : (range K).filter (fun j= > i+j < K)=range (K-i) := by
+  have he : (range K).filter (fun j=>i+j < K)=range (K-i) := by
     ext j
     simp only [mem_filter,mem_range]
     omega
@@ -175,7 +175,7 @@ theorem triangular_ideal_sum (K : ℕ) (hK : 0 < K) :
     ∑ ij∈unitBins K,idealBin K ij.1*idealBin K ij.2 =
       ((K:ℚ)+1)*((K:ℚ)^2+K+1)/(24*(K:ℚ)^3) := by
   have hK' : (K:ℚ)≠0 := by exact_mod_cast (Nat.ne_of_gt hK)
-  rw [sum_unitBins K (fun i j= > idealBin K i*idealBin K j)]
+  rw [sum_unitBins K (fun i j=>idealBin K i*idealBin K j)]
   have hg : (∑ i∈range K,∑ j∈range (K-i),idealBin K i*idealBin K j)=
       (∑ i∈range K,(2*(i:ℚ)+1)*((K:ℚ)-i)^2)/(4*(K:ℚ)^4) := by
     rw [sum_div]
@@ -204,7 +204,7 @@ private theorem unitBins_card_rat (K : ℕ) :
     ((unitBins K).card:ℚ)=(K:ℚ)*((K:ℚ)+1)/2 := by
   calc
     _ = ∑ ij∈unitBins K,(1:ℚ) := by simp
-    _ = ∑ i∈range K,∑ j∈range (K-i),(1:ℚ) := sum_unitBins K (fun _ _= > (1:ℚ))
+    _ = ∑ i∈range K,∑ j∈range (K-i),(1:ℚ) := sum_unitBins K (fun _ _=>(1:ℚ))
     _ = ∑ i∈range K,((K:ℚ)-i) := by
       apply sum_congr rfl
       intro i hi
@@ -262,15 +262,15 @@ theorem triangular_discrepancy_tariff (K : ℕ) (hK : 0 < K) (m : ℕ→ℚ) (δ
 classical dense-Sidon equidistribution bridge is a separate input;
 this statement does not assume the limiting estimate. -/
 theorem globalFiberRecords_normalized_bins {A : Finset ℤ} {N K : ℕ}
-    (hS : Sidon (fun m= > m∈A)) (hbox : ∀ a∈A,0 ≤ a ∧ a ≤ (N:ℤ))
+    (hS : Sidon (fun m=>m∈A)) (hbox : ∀ a∈A,0 ≤ a ∧ a ≤ (N:ℤ))
     (hN : 0 < N) (hK : 0 < K) (δ : ℚ) (hδ : 0 ≤ δ)
     (hm : ∀ i < K,((binFiber A N K i).card:ℚ)/(N:ℚ) ≤ idealBin K i+δ) :
     ((globalFiberRecords A).card:ℚ)/(N:ℚ)^2 ≤
       ((K:ℚ)+1)*((K:ℚ)^2+K+1)/(24*(K:ℚ)^3)+
         (K:ℚ)*δ+(K:ℚ)*((K:ℚ)+1)*δ^2/2 := by
-  let m := fun i= > ((binFiber A N K i).card:ℚ)/(N:ℚ)
+  let m := fun i=>((binFiber A N K i).card:ℚ)/(N:ℚ)
   have h := triangular_discrepancy_tariff K hK m δ hδ
-    (fun i hi= > ⟨by unfold m; positivity,hm i hi⟩)
+    (fun i hi=>⟨by unfold m; positivity,hm i hi⟩)
   have hf := globalFiberRecords_bin_tariff hS hbox hK
   have hf' : ((globalFiberRecords A).card:ℚ)≤
       ∑ ij∈unitBins K,((binFiber A N K ij.1).card:ℚ)*(binFiber A N K ij.2).card := by
