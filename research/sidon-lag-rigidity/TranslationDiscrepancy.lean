@@ -171,8 +171,9 @@ theorem interval_count_upper {A : Finset ℤ} {N H : ℕ} {E : ℚ}
         field_simp [hMne,hHne]
         ring
   · have he : I=∅ := by
-      ext x
-      simp only [I,mem_Icc,not_mem_empty,iff_false]
+      apply eq_empty_iff_forall_notMem.mpr
+      intro x hx
+      obtain ⟨h1,h2⟩ := mem_Icc.mp hx
       omega
     simp only [he,inter_empty,card_empty,Nat.cast_zero,mul_zero,zero_add]
     exact intervalSlack_nonneg A N H hE
@@ -242,9 +243,9 @@ theorem interval_count_lower {A : Finset ℤ} {N H : ℕ} {E : ℚ}
     rw [he] at hmul
     nlinarith
   · have he (B : Finset ℤ) : intervalPart B l r=∅ := by
-      ext x
-      simp only [intervalPart,mem_filter,not_mem_empty,iff_false]
-      rintro ⟨_,h1,h2⟩
+      apply eq_empty_iff_forall_notMem.mpr
+      intro x hx
+      obtain ⟨_,h1,h2⟩ := mem_filter.mp hx
       omega
     rw [he (markBox N),he A]
     simp only [card_empty,Nat.cast_zero,mul_zero,zero_sub,neg_nonpos]
