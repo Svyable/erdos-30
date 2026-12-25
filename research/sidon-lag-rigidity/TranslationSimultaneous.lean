@@ -59,12 +59,12 @@ private theorem radixSet_sidon (n : ℕ) : Sidon (fun m=>m∈radixSet n) := by
     refine ⟨rfl,congrArg radixMark ?_⟩
     by_contra hn
     have hh' := hh j
-    simp [unitDigit,hn] at hh' <;> omega
+    simp [unitDigit,hn] at hh'
   · right
     refine ⟨rfl,congrArg radixMark ?_⟩
     by_contra hn
     have hh' := hh j
-    simp [unitDigit,hn] at hh' <;> omega
+    simp [unitDigit,hn] at hh'
 
 private theorem four_radix_unspent {n : ℕ} (i j k l : Fin n)
     (hij : i≠j) (hik : i≠k) (hil : i≠l) :
@@ -80,7 +80,9 @@ private theorem four_radix_unspent {n : ℕ} (i j k l : Fin n)
   have hw : radix w=radix (unitDigit i)+radix (unitDigit j)-
       radix (unitDigit k)-radix (unitDigit l) := by
     simp only [radix,w,add_mul,sub_mul,sum_add_distrib,sum_sub_distrib]
-  change radixMark x-radixMark y=((radix w).natAbs:ℤ) at he
+  change radixMark x-radixMark y=((radix (unitDigit i)+radix (unitDigit j)-
+    radix (unitDigit k)-radix (unitDigit l)).natAbs:ℤ) at he
+  rw [←hw] at he
   have hs : Signed (radix w) ((radix w).natAbs:ℤ) := Int.natAbs_eq_iff.mp rfl
   have hbnd : ∀ t, -2≤w t ∧ w t≤2 := by
     intro t
