@@ -500,7 +500,7 @@ theorem reflected_conflict_card_bound {A J I : Finset ℤ} (t : ℤ)
     have h2 : t-z∈({t-y',t-z'}:Finset ℤ) := by rw [←he]; simp
     simp only [mem_insert,mem_singleton] at h1 h2
     rcases h1 with h1|h1 <;> rcases h2 with h2|h2 <;>
-      first | exact Prod.ext (by omega) (by omega) | omega
+      exact Prod.ext (by omega) (by omega)
   have hh := card_le_card hs
   rw [card_image_iff.mpr hinj,card_powersetCard] at hh
   exact hh
