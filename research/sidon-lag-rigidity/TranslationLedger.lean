@@ -196,7 +196,7 @@ theorem repeated_triples_admissible_bound {A P : Finset ℤ} {U : Finset ℕ}
     obtain ⟨hp,hq⟩ := mem_product.mp hpq
     obtain ⟨y,hy,hTy⟩ := mem_biUnion.mp (mem_filter.mp hT).1
     have hs := (mem_powersetCard.mp hTy).1.trans (hsub y hy)
-    have hq0 := (lagTriple_realizes hTy).2 q hq |>.1
+    have hq0 := ((lagTriple_realizes hTy).2 q hq).1
     exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨hs hp,hs hq⟩,hlt⟩,
       hq0,quartet_lag_pair_owners (repeated_quartet_and_cap hS hT).1 hp hq hlt⟩
   have hle := card_le_card hsub'
@@ -270,7 +270,7 @@ theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
     obtain ⟨T,hT,rfl⟩ := mem_image.mp hx
     obtain ⟨hy,hTy⟩ := hrepr T hT
     exact mem_biUnion.mpr ⟨repr T,hy,mem_image.mpr ⟨T,hTy,rfl⟩⟩
-  let D := IC
+  let D := I \ C
   let f := fun x : Finset ℕ×ℤ=>(min (repr x.1) x.2,max (repr x.1) x.2)
   have hdata (T : Finset ℕ) (y : ℤ) (hy : (T,y)∈D) :
       y∈P ∧ repr T∈P ∧ y≠repr T ∧
@@ -278,7 +278,10 @@ theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
     obtain ⟨hyI,hyC⟩ := mem_sdiff.mp hy
     obtain ⟨z,hz,hz'⟩ := mem_biUnion.mp hyI
     obtain ⟨T',hT',he⟩ := mem_image.mp hz'
-    obtain ⟨rfl,rfl⟩ := Prod.ext_iff.mp he
+    have hT' : T'=T := congrArg Prod.fst he
+    have hz' : z=y := congrArg Prod.snd he
+    subst T'
+    subst z
     have hTR : T∈R := mem_biUnion.mpr ⟨y,hz,hT'⟩
     obtain ⟨hr,hTr⟩ := hrepr T hTR
     have hne : y≠repr T := by
