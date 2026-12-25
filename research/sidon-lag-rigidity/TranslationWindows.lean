@@ -194,4 +194,14 @@ theorem windowCount_second_moment {A : Finset ℤ} {N H : ℕ}
 #print axioms sidon_overlap_budget
 #print axioms windowCount_second_moment
 
+
+/-- Sharp second-moment control for a perfect four-mark ruler, and an
+explicit repeated-difference control that violates the Sidon budget. -/
+theorem window_moment_controls :
+    (∑ t∈windowIndices 6 7,(windowCount ({0,1,4,6}:Finset ℤ) 7 t)^2)=70 ∧
+    (∑ t∈windowIndices 2 2,(windowCount ({0,1,2}:Finset ℤ) 2 t)^2)=10 ∧ 8<10 := by
+  decide +kernel
+
+#print axioms window_moment_controls
+
 end SidonLagSplit
