@@ -79,8 +79,10 @@ theorem translationPairs_card_eq_choose_of_parity {A : Finset ℤ} {u v d : ℤ}
       obtain ⟨c,e,hce,hTeq⟩ := card_eq_two.mp hcard
       have hcC : c∈C := hsub (by rw [hTeq]; simp)
       have heC : e∈C := hsub (by rw [hTeq]; simp)
-      obtain ⟨hcv,hcu,hc⟩ := mem_erase.mp hcC |>.imp_right mem_erase.mp
-      obtain ⟨hev,heu,he⟩ := mem_erase.mp heC |>.imp_right mem_erase.mp
+      obtain ⟨hcv,hc'⟩ := mem_erase.mp hcC
+      obtain ⟨hcu,hc⟩ := mem_erase.mp hc'
+      obtain ⟨hev,he'⟩ := mem_erase.mp heC
+      obtain ⟨heu,he⟩ := mem_erase.mp he'
       by_cases hlt : c<e
       · refine ⟨(c,e),fun _=>⟨mem_translationPairs.mpr
           ⟨hc,he,hcu,hcv,heu,hev,hlt,hpar c hcC e heC⟩,hTeq⟩⟩
