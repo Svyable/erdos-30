@@ -65,3 +65,19 @@ require(fiber(a,32)[1]==set() and fiber(b,32)[1]=={-5,-3,3,5},"d=32 reversed")
 require(actual([-1,2,3],0,1)=={1,2},"owner overlap control")
 require(fiber([0,1,4,10],1)[0]==set() and actual([0,1,4,10],6,7)=={6},"parity control")
 print("Translation fiber PASS: sets, checks, raw, unspent, parity rejected =",counts)
+
+# The all-n sharpness construction: exact positive old differences, all
+# complementary pairs admitted, and actual raw/unspent lag tests.
+a=[0,2]
+sharp_cases=0
+for n in range(21):
+    diffs=differences(a)
+    require(len(diffs)==len(a)*(len(a)-1)//2,("sharp Sidon",n))
+    raw,unspent,rejected=fiber(a,2)
+    require(len(raw)==len(unspent)==n*(n-1)//2 and rejected==0,("sharp size",n))
+    for y in raw:
+        c=actual(a,y,y+2)
+        require(len(c)==3 and c.isdisjoint(diffs),("sharp actual lags",n,y,c))
+        sharp_cases+=1
+    a.append(4*(max(a)+1))
+print("All-n sharpness controls PASS: 21 cardinalities,",sharp_cases,"actual saturated pairs")
