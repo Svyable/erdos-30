@@ -21,8 +21,14 @@ private theorem sortedPairs_card (A : Finset ℤ) :
       obtain ⟨hm,hlt⟩ := mem_filter.mp huv
       obtain ⟨hu,hv⟩ := mem_product.mp hm
       change u<v at hlt
-      exact mem_powersetCard.mpr ⟨by simpa [f] using And.intro hu hv,
-        by simp [f,ne_of_lt hlt]⟩
+      apply mem_powersetCard.mpr
+      change ({u,v}:Finset ℤ)⊆A ∧ ({u,v}:Finset ℤ).card=2
+      refine ⟨?_,by simp [ne_of_lt hlt]⟩
+      intro x hx
+      simp only [mem_insert,mem_singleton] at hx
+      rcases hx with rfl|rfl
+      · exact hu
+      · exact hv
     · intro hT
       obtain ⟨hsub,hc⟩ := mem_powersetCard.mp hT
       obtain ⟨u,v,huv,rfl⟩ := card_eq_two.mp hc
@@ -111,6 +117,7 @@ theorem globalFiberRecords_eq_sum {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
   let f := fun uv : ℤ×ℤ=>(admissiblePairs A uv.1 uv.2 (uv.2-uv.1)).image fun ce=>(uv,ce)
   have hdis : (sortedPairs A:Set (ℤ×ℤ)).PairwiseDisjoint f := by
     intro u hu v hv hne
+    change Disjoint (f u) (f v)
     rw [Finset.disjoint_left]
     intro x hx hx'
     obtain ⟨_,_,rfl⟩ := mem_image.mp hx
@@ -152,6 +159,7 @@ private theorem record_data {A : Finset ℤ} {r : (ℤ×ℤ)×(ℤ×ℤ)}
   obtain ⟨hc,he,hcu,hcv,heu,hev,hce',hpar⟩ := mem_translationPairs.mp hce
   change u<v at hlt
   change c<e at hce'
+  change (c+e-(v-u))%2=0 at hpar
   have hceS : (c,e)∈sortedPairs A := mem_filter.mpr ⟨mem_product.mpr ⟨hc,he⟩,hce'⟩
   have hDne : v-u≠e-c := by
     intro heq
@@ -159,7 +167,10 @@ private theorem record_data {A : Finset ℤ} {r : (ℤ×ℤ)×(ℤ×ℤ)}
     exact hcu (congrArg Prod.fst h).symm
   have hpar' : (v-u+(e-c))%2=0 := by omega
   let y := centerOf (v-u) (c,e)
-  have hy : 2*y=c+e-(v-u) := by unfold y centerOf; omega
+  have hy : 2*y=c+e-(v-u) := by
+    unfold y centerOf
+    change 2*((c+e-(v-u))/2)=c+e-(v-u)
+    omega
   have hp0 : ((e-y).natAbs:ℤ)∉reverseDifferences A :=
     hlags _ (by simp [candidateLags,y])
   have hq0 : ((c-y).natAbs:ℤ)∉reverseDifferences A :=
@@ -173,7 +184,7 @@ private theorem record_data {A : Finset ℤ} {r : (ℤ×ℤ)×(ℤ×ℤ)}
     have hs : Signed (c-y) ((c-y).natAbs:ℤ) := Int.natAbs_eq_iff.mp rfl
     have hn : 0≤((c-y).natAbs:ℤ) := by positivity
     rcases hs with hs|hs <;> omega
-  refine ⟨hceS,by unfold recordD diffOf; omega,by unfold recordH diffOf; omega,
+  refine ⟨hceS,by change 0<v-u; omega,by change 0<e-c; omega,
     hDne,hpar',?_,?_⟩
   · change (v-u+(e-c))/2∉reverseDifferences A
     rw [←hpeq]
@@ -263,7 +274,8 @@ theorem globalFiberRecords_short_tariff {A : Finset ℤ} {N : ℕ}
     (hS : Sidon (fun m=>m∈A)) (hbox : ∀ a∈A,0≤a ∧ a≤(N:ℤ)) :
     (globalFiberRecords A).card≤2*((unspentInterval A N).card.choose 2-
       (longUnspent A N).card.choose 2) := by
-  have hsub := sortedPairs_mono (filter_subset (fun p : ℤ=>(N:ℤ)<2*p) (unspentInterval A N))
+  have hsub : sortedPairs (longUnspent A N)⊆sortedPairs (unspentInterval A N) :=
+    sortedPairs_mono (filter_subset _ _)
   have hgood : sumAdmissible A N⊆sortedPairs (unspentInterval A N) \ sortedPairs (longUnspent A N) := by
     intro pq hpq
     obtain ⟨hm,hsum⟩ := mem_filter.mp hpq
@@ -342,7 +354,7 @@ private theorem diff_short_cover {A : Finset ℤ} {N : ℕ}
     rcases mem_union.mp hx with hx|hx
     · exact sortedPairs_mono (filter_subset _ _) hx
     · exact sortedPairs_mono (filter_subset _ _) hx
-  have hInj : Set.InjOn diffOf ((L∪H:Set (ℤ×ℤ))) :=
+  have hInj : Set.InjOn diffOf (((L∪H):Finset (ℤ×ℤ)):Set (ℤ×ℤ)) :=
     fun x hx y hy he=>diffOf_inj hS (hA hx) (hA hy) he
   have hh := card_le_card hsub
   rw [card_image_iff.mpr hInj,card_union_of_disjoint hdis] at hh
@@ -373,7 +385,11 @@ private theorem shortUnspent_card_bound {A : Finset ℤ} {N : ℕ}
   have hEq : shortUnspent A N=Icc 1 ((N/2:ℕ):ℤ) \ reverseDifferences A := by
     ext p
     simp only [shortUnspent,unspentInterval,mem_filter,mem_sdiff,mem_Icc]
-    constructor <;> intro h <;> omega
+    constructor
+    · rintro ⟨⟨⟨hp1,hpN⟩,hd⟩,hs⟩
+      exact ⟨⟨hp1,by omega⟩,hd⟩
+    · rintro ⟨⟨hp1,hpN⟩,hd⟩
+      exact ⟨⟨⟨hp1,by omega⟩,hd⟩,by omega⟩
   have hEq' : Icc 1 ((N/2:ℕ):ℤ) \ reverseDifferences A =
       Icc 1 ((N/2:ℕ):ℤ) \ (Icc 1 ((N/2:ℕ):ℤ)∩reverseDifferences A) := by
     ext p
@@ -383,7 +399,8 @@ private theorem shortUnspent_card_bound {A : Finset ℤ} {N : ℕ}
     inter_subset_left
   rw [hEq,hEq',card_sdiff_of_subset hsub]
   have hh := diff_short_cover hS hbox
-  simp [Int.card_Icc]
+  have hcard : (Icc 1 ((N/2:ℕ):ℤ)).card=N/2 := by simp [Int.card_Icc]
+  rw [hcard]
   omega
 
 private theorem split_card (A : Finset ℤ) (N : ℕ) :
@@ -391,7 +408,8 @@ private theorem split_card (A : Finset ℤ) (N : ℕ) :
   have he : lowerHalf A N∪upperHalf A N=A := by
     ext x
     simp only [lowerHalf,upperHalf,mem_union,mem_filter]
-    omega
+    have hx : 2*x≤(N:ℤ) ∨ (N:ℤ)<2*x := le_or_gt _ _
+    tauto
   have hd : Disjoint (lowerHalf A N) (upperHalf A N) := by
     rw [Finset.disjoint_left]
     intro x hx hy
@@ -405,7 +423,8 @@ private theorem lag_split_card (A : Finset ℤ) (N : ℕ) :
   have he : shortUnspent A N∪longUnspent A N=unspentInterval A N := by
     ext x
     simp only [shortUnspent,longUnspent,mem_union,mem_filter]
-    omega
+    have hx : 2*x≤(N:ℤ) ∨ (N:ℤ)<2*x := le_or_gt _ _
+    tauto
   have hd : Disjoint (shortUnspent A N) (longUnspent A N) := by
     rw [Finset.disjoint_left]
     intro x hx hy
