@@ -153,10 +153,10 @@ theorem sidon_overlap_budget {A : Finset ℤ} (H : ℕ)
     intro uv huv
     have hpos := positive_gap huv
     by_cases h : gapIndex uv<H
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       unfold gapIndex
       omega
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       unfold gapIndex at h
       omega
   have hinj : Set.InjOn gapIndex (F:Set (ℤ×ℤ)) :=
