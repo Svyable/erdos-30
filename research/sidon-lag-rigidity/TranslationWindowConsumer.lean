@@ -189,8 +189,12 @@ theorem window_error_from_scale (A : Finset ℤ) {N H : ℕ} {τ : ℚ}
   have hh2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg (H:ℚ))
   have hm : (H:ℚ)*((H:ℚ)-1)≤ (H:ℚ)^2 := by nlinarith
   have hh3 := mul_le_mul_of_nonneg_left hm hT
+  have hcast : ((H-1:ℕ):ℚ)=(H:ℚ)-1 := by
+    have hh : ((H-1:ℕ):ℚ)+1=H := by exact_mod_cast (show H-1+1=H by omega)
+    linarith
   unfold windowErrorBudget
-  push_cast [Nat.cast_sub (Nat.le_of_lt hH)]
+  push_cast
+  rw [hcast]
   nlinarith
 
 /-- The final finite certificate uses normalized scale comparisons only;
@@ -218,7 +222,6 @@ theorem globalFiberRecords_scale_certificate {A : Finset ℤ} {N H K : ℕ} {τ 
         4*(A.card:ℚ)^2/(N:ℚ)*((H:ℚ)/((N:ℚ)+1)+τ) := by
     unfold actualBinError intervalSlack E
     field_simp [hHne,hNne,hMne]
-    ring
   rw [he] at hh
   exact hh
 
