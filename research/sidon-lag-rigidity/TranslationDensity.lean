@@ -456,4 +456,87 @@ theorem globalFiberRecords_half_density {A : Finset ℤ} {N : ℕ}
 
 #print axioms globalFiberRecords_half_density
 
+private theorem choose_split_identity (a b : ℕ) :
+    (a+b).choose 2=a.choose 2+b.choose 2+a*b := by
+  rcases a with _|a <;> rcases b with _|b
+  · simp
+  · simp
+  · simp
+  · have h1 := Nat.two_mul_choose_two (a.succ+b.succ)
+    have h2 := Nat.two_mul_choose_two a.succ
+    have h3 := Nat.two_mul_choose_two b.succ
+    have hsub : a.succ+b.succ-1=a+b+1 := by omega
+    rw [hsub] at h1
+    simp only [Nat.succ_sub_one,Nat.succ_eq_add_one] at h1 h2 h3 ⊢
+    nlinarith
+
+private theorem cross_product_balanced (a b : ℕ) :
+    a*b≤((a+b)/2)*(a+b-(a+b)/2) := by
+  let s := (a+b)/2
+  let t := a+b-s
+  have hst : s≤t := by unfold s t; omega
+  have hab : s+t=a+b := by unfold s t; omega
+  have help (x y : ℕ) (hxy : x+y=a+b) (hx : x≤s) : x*y≤s*t := by
+    have hx' : x≤t := hx.trans hst
+    have hsum : (s:ℤ)+t=x+y := by
+      exact_mod_cast hab.trans hxy.symm
+    have hmul := congrArg (fun z : ℤ=>(x:ℤ)*z) hsum
+    have hn : 0≤((s:ℤ)-x)*((t:ℤ)-x) := mul_nonneg (by omega) (by omega)
+    have hf : (x:ℤ)*y≤(s:ℤ)*t := by nlinarith
+    exact_mod_cast hf
+  change a*b≤s*t
+  by_cases ha : a≤s
+  · exact help a b rfl ha
+  · have hb : b≤s := by unfold s at *; omega
+    have hh := help b a (Nat.add_comm b a) hb
+    simpa [Nat.mul_comm] using hh
+
+/-- The extremal short-difference charge is minimized by balancing the
+two half populations. This removes the actual split from the bound. -/
+private theorem half_population_balance (A : Finset ℤ) (N : ℕ) :
+    A.card.choose 2-(A.card/2)*(A.card-A.card/2)≤
+      (lowerHalf A N).card.choose 2+(upperHalf A N).card.choose 2 := by
+  let a := (lowerHalf A N).card
+  let b := (upperHalf A N).card
+  have hcard : a+b=A.card := split_card A N
+  have h1 := choose_split_identity a b
+  have h2 := cross_product_balanced a b
+  rw [hcard] at h1 h2
+  change _ ≤ a.choose 2+b.choose 2
+  omega
+
+/-- Density-only tariff: optimize over all half-populations of a set
+of size n. For n/sqrt(N)→1 the right side is (3/16+o(1))N²,
+rather than the unrestricted (1/4+o(1))N². -/
+theorem globalFiberRecords_density_only {A : Finset ℤ} {N : ℕ}
+    (hS : Sidon (fun m=>m∈A)) (hbox : ∀ a∈A,0≤a ∧ a≤(N:ℤ)) :
+    let n := A.card
+    let U := N-n.choose 2
+    let B := n.choose 2-(n/2)*(n-n/2)
+    let S := N/2-B
+    (globalFiberRecords A).card≤2*(U.choose 2-(U-S).choose 2) := by
+  dsimp only
+  have h0 := globalFiberRecords_half_density hS hbox
+  dsimp only at h0
+  have h1 := half_population_balance A N
+  have hh : N-A.card.choose 2-
+    (N/2-(A.card.choose 2-(A.card/2)*(A.card-A.card/2)))≤
+      N-A.card.choose 2-(N/2-
+        ((lowerHalf A N).card.choose 2+(upperHalf A N).card.choose 2)) := by omega
+  have hq := Nat.choose_le_choose 2 hh
+  omega
+
+/-- A near-minimal six-mark ruler: the actual fiber count is six and
+the short-sum tariff gives ten, versus unrestricted ninety. -/
+theorem density_control :
+    let A : Finset ℤ := {0,1,6,8,18,21}
+    (globalFiberRecords A).card=6 ∧
+      (sumAdmissible A 21).card=5 ∧
+      (unspentInterval A 21).card=6 ∧ (longUnspent A 21).card=4 ∧
+      (lowerHalf A 21).card=4 ∧ (upperHalf A 21).card=2 := by
+  decide +kernel
+
+#print axioms globalFiberRecords_density_only
+#print axioms density_control
+
 end SidonLagSplit
