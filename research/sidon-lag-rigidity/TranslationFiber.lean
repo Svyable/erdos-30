@@ -551,9 +551,10 @@ theorem compatible_premise_falsifier :
     (∑ y∈({-2,5}:Finset ℤ),(unspentLags packingControlA y).card.choose 3) >
       ({2,5,6,13}:Finset ℕ).card.choose 3 := by
   refine ⟨?_,?_⟩
-  · change ∀ a∈packingControlA, ∀ b∈packingControlA, ∀ c∈packingControlA, ∀ d∈packingControlA,
-      a+b=c+d → (a=c ∧ b=d) ∨ (a=d ∧ b=c)
-    decide
+  · intro a b c d ha hb hc hd he
+    have hf : ∀ a∈packingControlA, ∀ b∈packingControlA, ∀ c∈packingControlA, ∀ d∈packingControlA,
+        a+b=c+d → (a=c ∧ b=d) ∨ (a=d ∧ b=c) := by decide
+    exact hf a ha b hb c hc d hd he
   · decide
 
 #print axioms compatible_premise_falsifier

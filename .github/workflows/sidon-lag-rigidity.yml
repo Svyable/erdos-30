@@ -9,6 +9,9 @@ on:
       - 'research/sidon-lag-rigidity/**'
       - '.github/workflows/sidon-lag-rigidity.yml'
   workflow_dispatch:
+concurrency:
+  group: sidon-lag-rigidity-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

@@ -54,7 +54,6 @@ theorem even_fiber_sidon (n : ℕ) :
       omega
     refine ⟨insert N A,?_,sidon_insert_far hS hr hN,mem_insert_of_mem h0,mem_insert_of_mem h2,?_⟩
     · rw [card_insert_of_notMem hnA,hcard]
-      omega
     · intro a ha
       rcases mem_insert.mp ha with rfl|ha
       · unfold N
