@@ -10,7 +10,7 @@ open Finset
 def sortedPairs (A : Finset ℤ) : Finset (ℤ×ℤ) :=
   (A ×ˢ A).filter fun uv=>uv.1<uv.2
 
-private theorem sortedPairs_card (A : Finset ℤ) :
+theorem sortedPairs_card (A : Finset ℤ) :
     (sortedPairs A).card=A.card.choose 2 := by
   let f := fun uv : ℤ×ℤ=>({uv.1,uv.2}:Finset ℤ)
   have hEq : (sortedPairs A).image f=A.powersetCard 2 := by
@@ -56,10 +56,10 @@ private theorem sortedPairs_card (A : Finset ℤ) :
       exact Prod.ext (by omega) (by omega)
   rw [← card_powersetCard,← hEq,card_image_iff.mpr hinj]
 
-private def diffOf (uv : ℤ×ℤ) : ℤ := uv.2-uv.1
+def diffOf (uv : ℤ×ℤ) : ℤ := uv.2-uv.1
 
 /-- Sorted owner pairs are recovered from their positive differences. -/
-private theorem diffOf_inj {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
+theorem diffOf_inj {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
     Set.InjOn diffOf (sortedPairs A:Set (ℤ×ℤ)) := by
   rintro ⟨a,b⟩ hab ⟨c,d⟩ hcd he
   obtain ⟨hm,hlt⟩ := mem_filter.mp hab
@@ -73,7 +73,7 @@ private theorem diffOf_inj {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
   · exact Prod.ext h.2.symm h.1
   · omega
 
-private theorem reverseDifferences_eq_image (A : Finset ℤ) :
+theorem reverseDifferences_eq_image (A : Finset ℤ) :
     reverseDifferences A=(sortedPairs A).image diffOf := by
   ext d
   constructor
@@ -88,7 +88,7 @@ private theorem reverseDifferences_eq_image (A : Finset ℤ) :
     obtain ⟨hu,hv⟩ := mem_product.mp hm
     exact mem_image.mpr ⟨(v,u),mem_filter.mpr ⟨mem_product.mpr ⟨hv,hu⟩,hlt⟩,he⟩
 
-private theorem reverseDifferences_card {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
+theorem reverseDifferences_card {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
     (reverseDifferences A).card=A.card.choose 2 := by
   rw [reverseDifferences_eq_image,card_image_iff.mpr (diffOf_inj hS),sortedPairs_card]
 
@@ -456,7 +456,7 @@ theorem globalFiberRecords_half_density {A : Finset ℤ} {N : ℕ}
 
 #print axioms globalFiberRecords_half_density
 
-private theorem twice_choose_two (n : ℕ) : 2*n.choose 2=n*(n-1) := by
+theorem twice_choose_two (n : ℕ) : 2*n.choose 2=n*(n-1) := by
   induction n with
   | zero => decide
   | succ n ih =>

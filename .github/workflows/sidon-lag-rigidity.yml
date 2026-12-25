@@ -36,39 +36,55 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target"; then exit 1; fi
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/SignedLagRigidity.olean "$target" | tee audit.log
-          lake env leanchecker -v SignedLagRigidity
           target2=research/sidon-lag-rigidity/TranslationFiber.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationFiber.olean "$target2" | tee -a audit.log
-          lake env leanchecker -v TranslationFiber
           target3=research/sidon-lag-rigidity/TranslationSharp.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationSharp.olean "$target3" | tee -a audit.log
-          lake env leanchecker -v TranslationSharp
           target4=research/sidon-lag-rigidity/TranslationLedger.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target4"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationLedger.olean "$target4" | tee -a audit.log
-          lake env leanchecker -v TranslationLedger
           donor=research/reflected-repair/ReflectedRadix.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$donor"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/reflected-repair -o .lake/build/lib/lean/ReflectedRadix.olean "$donor" | tee -a audit.log
-          lake env leanchecker -v ReflectedRadix
           target5=research/sidon-lag-rigidity/TranslationSimultaneous.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target5"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationSimultaneous.olean "$target5" | tee -a audit.log
-          lake env leanchecker -v TranslationSimultaneous
           target6=research/sidon-lag-rigidity/TranslationDensity.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target6"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationDensity.olean "$target6" | tee -a audit.log
-          lake env leanchecker -v TranslationDensity
           target7=research/sidon-lag-rigidity/TranslationBins.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target7"; then exit 1; fi
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationBins.olean "$target7" | tee -a audit.log
+          target8=research/sidon-lag-rigidity/TranslationWindows.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target8"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationWindows.olean "$target8" | tee -a audit.log
+          target9=research/sidon-lag-rigidity/TranslationDiscrepancy.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target9"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationDiscrepancy.olean "$target9" | tee -a audit.log
+          target10=research/sidon-lag-rigidity/TranslationDifferenceTransport.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target10"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationDifferenceTransport.olean "$target10" | tee -a audit.log
+          target11=research/sidon-lag-rigidity/TranslationWindowConsumer.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target11"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationWindowConsumer.olean "$target11" | tee -a audit.log
+          lake env leanchecker -v SignedLagRigidity
+          lake env leanchecker -v TranslationFiber
+          lake env leanchecker -v TranslationSharp
+          lake env leanchecker -v TranslationLedger
+          lake env leanchecker -v ReflectedRadix
+          lake env leanchecker -v TranslationSimultaneous
+          lake env leanchecker -v TranslationDensity
           lake env leanchecker -v TranslationBins
+          lake env leanchecker -v TranslationWindows
+          lake env leanchecker -v TranslationDiscrepancy
+          lake env leanchecker -v TranslationDifferenceTransport
+          lake env leanchecker -v TranslationWindowConsumer
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair','disjoint_owners_mirror','same_shadow_opposite_owner_incidence','commonLags_owner_union','commonLags_card_le_three','translationGlide_signature','commonLags_three_iff','unspentCommon_three_iff','centerOf_injective','saturatedCenters_card','unspentSaturatedCenters_card','saturatedCenters_spec','unspentSaturatedCenters_spec','homometric_translation_fiber_control','unspent_three_forces_spent_step','compatible_lag_triple_packing','compatible_lag_triple_uniform','translationPairs_card_upper','unspent_translation_fiber_upper','translation_glide_overlap_control','half_integral_center_control','sidon_insert_far','even_fiber_sidon','translationPairs_card_eq_choose_of_parity','even_marks_odd_center_unspent','all_complements_admissible','unspent_translation_fiber_sharp','compatible_premise_falsifier','lag_triple_incidence_identity','repeated_quartet_and_cap','lag_triple_excess_bound','quartet_lag_pair_owners','repeated_triples_admissible_bound','lag_triple_difference_tariff','saturatedPairs_subset_conflicts','lag_triple_saturated_pair_tariff','lag_triple_choose_tariff','reflected_survivor_compatible','reflected_survivor_triple_packing','lag_triple_actual_difference_tariff','lag_triple_actual_saturated_tariff','lag_triple_actual_choose_tariff','reflected_step_spent_iff','reflected_conflict_card_bound','reflected_survivor_collision_tariff','simultaneous_translation_fibers_sharp','globalFiberRecords_eq_sum','globalFiberRecords_sum_bound','globalFiberRecords_short_tariff','globalFiberRecords_half_density','globalFiberRecords_density_only','density_control','globalFiberRecords_bin_tariff','triangular_ideal_sum','triangular_discrepancy_tariff','globalFiberRecords_normalized_bins'}
+          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair','disjoint_owners_mirror','same_shadow_opposite_owner_incidence','commonLags_owner_union','commonLags_card_le_three','translationGlide_signature','commonLags_three_iff','unspentCommon_three_iff','centerOf_injective','saturatedCenters_card','unspentSaturatedCenters_card','saturatedCenters_spec','unspentSaturatedCenters_spec','homometric_translation_fiber_control','unspent_three_forces_spent_step','compatible_lag_triple_packing','compatible_lag_triple_uniform','translationPairs_card_upper','unspent_translation_fiber_upper','translation_glide_overlap_control','half_integral_center_control','sidon_insert_far','even_fiber_sidon','translationPairs_card_eq_choose_of_parity','even_marks_odd_center_unspent','all_complements_admissible','unspent_translation_fiber_sharp','compatible_premise_falsifier','lag_triple_incidence_identity','repeated_quartet_and_cap','lag_triple_excess_bound','quartet_lag_pair_owners','repeated_triples_admissible_bound','lag_triple_difference_tariff','saturatedPairs_subset_conflicts','lag_triple_saturated_pair_tariff','lag_triple_choose_tariff','reflected_survivor_compatible','reflected_survivor_triple_packing','lag_triple_actual_difference_tariff','lag_triple_actual_saturated_tariff','lag_triple_actual_choose_tariff','reflected_step_spent_iff','reflected_conflict_card_bound','reflected_survivor_collision_tariff','simultaneous_translation_fibers_sharp','globalFiberRecords_eq_sum','globalFiberRecords_sum_bound','globalFiberRecords_short_tariff','globalFiberRecords_half_density','globalFiberRecords_density_only','density_control','globalFiberRecords_bin_tariff','triangular_ideal_sum','triangular_discrepancy_tariff','globalFiberRecords_normalized_bins','windowCount_sum','windowCount_pair_sum','sidon_overlap_budget','windowCount_second_moment','windowVariance_scaled_identity','windowVariance_scaled_bound','windowCount_subset_upper','interval_count_upper','interval_count_lower','difference_interval_count','translated_box_count_sum','difference_interval_lower','unspent_interval_discrepancy','actual_bin_discrepancy','globalFiberRecords_window_certificate','window_moment_controls','window_error_from_scale','globalFiberRecords_scale_certificate'}
           for n in expected:
               name = 'SidonLagSplit.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
@@ -91,3 +107,5 @@ jobs:
           python3 -O research/sidon-lag-rigidity/check_translation_fiber.py
           python3 research/sidon-lag-rigidity/check_global_ledger.py
           python3 -O research/sidon-lag-rigidity/check_global_ledger.py
+          python3 research/sidon-lag-rigidity/check_window_transport.py
+          python3 -O research/sidon-lag-rigidity/check_window_transport.py
