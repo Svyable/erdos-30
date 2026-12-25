@@ -73,7 +73,7 @@ theorem windowCount_sum_cover (A W : Finset ℤ) (H : ℕ)
 theorem windowCount_sum {A : Finset ℤ} {N H : ℕ}
     (hbox : A⊆ markBox N) :
     ∑ t∈windowIndices N H,windowCount A H t=A.card*H :=
-  windowCount_sum_cover A (windowIndices N H) H (fun a ha=>markWindow_subset_indices (hbox ha))
+  windowCount_sum_cover A (windowIndices N H) H (fun a ha=>markWindow_subset_indices (a:=a) (hbox ha))
 
 private theorem markWindow_inter_card {u v : ℤ} {H : ℕ} (huv : u<v) :
     (markWindow H u∩markWindow H v).card=H-(v-u).toNat := by
@@ -99,7 +99,7 @@ private theorem sorted_active_pairs (A : Finset ℤ) (H : ℕ) (t : ℤ) :
 paid once per actual positive difference owner. -/
 theorem windowCount_pair_sum {A : Finset ℤ} {N H : ℕ} (hbox : A⊆ markBox N) :
     ∑ t∈windowIndices N H,(windowCount A H t).choose 2=
-      ∑ uv∈sortedPairs A,H-(diffOf uv).toNat := by
+      ∑ uv∈sortedPairs A,(H-(diffOf uv).toNat) := by
   let W := windowIndices N H
   calc
     _ = ∑ t∈W,∑ uv∈sortedPairs A,
@@ -143,10 +143,10 @@ private theorem gapIndex_inj {A : Finset ℤ} (hS : Sidon (fun m=>m∈A)) :
 
 theorem sidon_overlap_budget {A : Finset ℤ} (H : ℕ)
     (hS : Sidon (fun m=>m∈A)) :
-    2*(∑ uv∈sortedPairs A,H-(diffOf uv).toNat)≤ H*(H-1) := by
+    2*(∑ uv∈sortedPairs A,(H-(diffOf uv).toNat))≤ H*(H-1) := by
   let F := (sortedPairs A).filter fun uv=>gapIndex uv<H
-  have he : (∑ uv∈sortedPairs A,H-(diffOf uv).toNat)=
-      ∑ uv∈F,H-1-gapIndex uv := by
+  have he : (∑ uv∈sortedPairs A,(H-(diffOf uv).toNat))=
+      ∑ uv∈F,(H-1-gapIndex uv) := by
     unfold F
     rw [sum_filter]
     apply sum_congr rfl
