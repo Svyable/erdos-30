@@ -235,10 +235,10 @@ theorem saturatedPairs_subset_conflicts {A P : Finset ℤ}
 
 /-- Second tariff: assign every noncanonical occurrence to the actual
 saturated pair consisting of it and its canonical occurrence. -/
-theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
-    (hS : Sidon (fun m=>m∈A)) (hsub : ∀ y∈P,unspentLags A y⊆U) :
+theorem lag_triple_actual_saturated_tariff {A P : Finset ℤ}
+    (hS : Sidon (fun m=>m∈A)) :
     ∑ y∈P,(unspentLags A y).card.choose 3 ≤
-      U.card.choose 3+(saturatedPairs A P).card := by
+      (triplePool A P).card+(saturatedPairs A P).card := by
   classical
   let F := fun y=> (lagTriples A y).image fun T=>(T,y)
   let I := P.biUnion F
@@ -347,10 +347,17 @@ theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
   have hD := card_le_card hDsub
   rw [card_image_iff.mpr hfinj] at hD
   have hDcard : D.card=I.card-C.card := card_sdiff_of_subset hCI
-  have hR := card_le_card (triplePool_subset hsub)
-  change R.card≤(U.powersetCard 3).card at hR
-  rw [card_powersetCard] at hR
   have hCIcard := card_le_card hCI
+  change _ ≤ R.card+_
+  omega
+
+theorem lag_triple_saturated_pair_tariff {A P : Finset ℤ} {U : Finset ℕ}
+    (hS : Sidon (fun m=>m∈A)) (hsub : ∀ y∈P,unspentLags A y⊆U) :
+    ∑ y∈P,(unspentLags A y).card.choose 3 ≤
+      U.card.choose 3+(saturatedPairs A P).card := by
+  have hh := lag_triple_actual_saturated_tariff (P:=P) hS
+  have hR := card_le_card (triplePool_subset hsub)
+  rw [card_powersetCard] at hR
   omega
 
 theorem lag_triple_choose_tariff {A P : Finset ℤ} {U : Finset ℕ}
@@ -407,5 +414,112 @@ theorem reflected_survivor_triple_packing {A J I : Finset ℤ} {U : Finset ℕ} 
 #print axioms lag_triple_choose_tariff
 #print axioms reflected_survivor_compatible
 #print axioms reflected_survivor_triple_packing
+
+/-- On the actual triple pool, neither tariff pays nonexistent labels. -/
+theorem lag_triple_actual_difference_tariff {A P : Finset ℤ} {U : Finset ℕ}
+    (hS : Sidon (fun m=>m∈A)) (hsub : ∀ y∈P,unspentLags A y⊆U) :
+    ∑ y∈P,(unspentLags A y).card.choose 3 ≤
+      (triplePool A P).card+(admissibleDifferencePairs A U).card := by
+  have h1 := lag_triple_excess_bound (P:=P) hS
+  have h2 := repeated_triples_admissible_bound hS hsub
+  omega
+
+#print axioms lag_triple_actual_difference_tariff
+
+theorem lag_triple_actual_choose_tariff {A P : Finset ℤ} {U : Finset ℕ}
+    (hS : Sidon (fun m=>m∈A)) (hsub : ∀ y∈P,unspentLags A y⊆U) :
+    ∑ y∈P,(unspentLags A y).card.choose 3 ≤
+      (triplePool A P).card+min (admissibleDifferencePairs A U).card (saturatedPairs A P).card := by
+  have h1 := lag_triple_actual_difference_tariff hS hsub
+  have h2 := lag_triple_actual_saturated_tariff (P:=P) hS
+  omega
+
+#print axioms lag_triple_actual_saturated_tariff
+#print axioms lag_triple_actual_choose_tariff
+
+/-- A reflected displacement is spent against retained old marks iff
+both originals are still retained. No pairwise shadow overquotienting. -/
+theorem reflected_step_spent_iff {A J : Finset ℤ} {a b : ℤ}
+    (hS : Sidon (fun m=>m∈A)) (hJ : J⊆A) (ha : a∈A) (hb : b∈A) (hlt : b<a) :
+    a-b∈reverseDifferences J ↔ a∈J ∧ b∈J := by
+  constructor
+  · intro hspent
+    obtain ⟨⟨u,v⟩,huv,he⟩ := mem_image.mp hspent
+    obtain ⟨hm,_⟩ := mem_filter.mp huv
+    obtain ⟨hu,hv⟩ := mem_product.mp hm
+    change u-v=a-b at he
+    rcases hS u b a v (hJ hu) hb ha (hJ hv) (by omega) with h|h
+    · exact ⟨h.1 ▸ hu,h.2.symm ▸ hv⟩
+    · omega
+  · rintro ⟨haJ,hbJ⟩
+    exact mem_image.mpr ⟨(a,b),mem_filter.mpr ⟨mem_product.mpr ⟨haJ,hbJ⟩,hlt⟩,rfl⟩
+
+/-- The remaining potential for repeated triples among a reflected
+candidate family is priced by pairs of original marks still retained. -/
+theorem reflected_conflict_card_bound {A J I : Finset ℤ} (t : ℤ)
+    (hS : Sidon (fun m=>m∈A)) (hJ : J⊆A) (hI : I⊆A) :
+    (spentConflictPairs J (I.image fun a=>t-a)).card≤(I∩J).card.choose 2 := by
+  let D := spentConflictPairs J (I.image fun a=>t-a)
+  let f := fun yz : ℤ×ℤ=>({t-yz.1,t-yz.2}:Finset ℤ)
+  have hs : D.image f⊆(I∩J).powersetCard 2 := by
+    intro T hT
+    obtain ⟨⟨y,z⟩,hyz,rfl⟩ := mem_image.mp hT
+    obtain ⟨hm,hlt,hspent⟩ := mem_filter.mp hyz
+    obtain ⟨hy,hz⟩ := mem_product.mp hm
+    obtain ⟨a,ha,hae⟩ := mem_image.mp hy
+    obtain ⟨b,hb,hbe⟩ := mem_image.mp hz
+    change t-a=y at hae
+    change t-b=z at hbe
+    change y<z at hlt
+    change z-y∈reverseDifferences J at hspent
+    have hba : b<a := by omega
+    have hsd : a-b=z-y := by omega
+    rw [←hsd] at hspent
+    obtain ⟨haJ,hbJ⟩ := (reflected_step_spent_iff hS hJ (hI ha) (hI hb) hba).mp hspent
+    have h1 : t-y=a := by omega
+    have h2 : t-z=b := by omega
+    apply mem_powersetCard.mpr
+    change ({t-y,t-z}:Finset ℤ)⊆I∩J ∧ ({t-y,t-z}:Finset ℤ).card=2
+    rw [h1,h2]
+    refine ⟨?_,?_⟩
+    · intro x hx
+      rcases mem_insert.mp hx with rfl|hx
+      · exact mem_inter.mpr ⟨ha,haJ⟩
+      · have he := mem_singleton.mp hx
+        subst x
+        exact mem_inter.mpr ⟨hb,hbJ⟩
+    · simp [ne_of_gt hba]
+  have hinj : Set.InjOn f (D:Set (ℤ×ℤ)) := by
+    rintro ⟨y,z⟩ hyz ⟨y',z'⟩ hyz' he
+    have hlt := (mem_filter.mp hyz).2.1
+    have hlt' := (mem_filter.mp hyz').2.1
+    change y<z at hlt
+    change y'<z' at hlt'
+    change ({t-y,t-z}:Finset ℤ)={t-y',t-z'} at he
+    have h1 : t-y∈({t-y',t-z'}:Finset ℤ) := by rw [←he]; simp
+    have h2 : t-z∈({t-y',t-z'}:Finset ℤ) := by rw [←he]; simp
+    simp only [mem_insert,mem_singleton] at h1 h2
+    rcases h1 with h1|h1 <;> rcases h2 with h2|h2 <;>
+      first | exact Prod.ext (by omega) (by omega) | omega
+  have hh := card_le_card hs
+  rw [card_image_iff.mpr hinj,card_powersetCard] at hh
+  exact hh
+
+theorem reflected_survivor_collision_tariff {A J I : Finset ℤ} {U : Finset ℕ} (t : ℤ)
+    (hS : Sidon (fun m=>m∈A)) (hJ : J⊆A) (hI : I⊆A)
+    (hsub : ∀ y∈I.image (fun a=>t-a),unspentLags J y⊆U) :
+    ∑ a∈I,(unspentLags J (t-a)).card.choose 3 ≤
+      U.card.choose 3+(I∩J).card.choose 2 := by
+  have hSJ : Sidon (fun m=>m∈J) :=
+    fun a b c d ha hb hc hd he=>hS a b c d (hJ ha) (hJ hb) (hJ hc) (hJ hd) he
+  have hh := lag_triple_saturated_pair_tariff hSJ hsub
+  rw [sum_image (fun a ha b hb he=>by omega)] at hh
+  have h1 := card_le_card (saturatedPairs_subset_conflicts (P:=I.image fun a=>t-a) hSJ)
+  have h2 := reflected_conflict_card_bound t hS hJ hI
+  omega
+
+#print axioms reflected_step_spent_iff
+#print axioms reflected_conflict_card_bound
+#print axioms reflected_survivor_collision_tariff
 
 end SidonLagSplit
