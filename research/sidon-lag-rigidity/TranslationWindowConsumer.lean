@@ -176,4 +176,53 @@ theorem globalFiberRecords_window_certificate {A : Finset ℤ} {N H K : ℕ} {E 
 #print axioms actual_bin_discrepancy
 #print axioms globalFiberRecords_window_certificate
 
+/-- A rational normalized scale certificate suffices without constructing
+a square root of the variance budget. The two inequalities tend to
+hold with arbitrarily small tau whenever H/N→0, nH/N→∞, n²/N→1. -/
+theorem window_error_from_scale (A : Finset ℤ) {N H : ℕ} {τ : ℚ}
+    (hH : 0<H) (hτ : 0≤ τ)
+    (h1 : (N:ℚ)+H≤ (τ^2/2)*((A.card:ℚ)*H))
+    (h2 : (N:ℚ)+H≤ (1+τ^2/2)*(A.card:ℚ)^2) :
+    windowErrorBudget A N H≤ (τ*(A.card:ℚ)*H)^2 := by
+  have hT : 0≤ (N:ℚ)+H := by positivity
+  have hh1 := mul_le_mul_of_nonneg_right h1 (by positivity : 0≤ (A.card:ℚ)*H)
+  have hh2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg (H:ℚ))
+  have hm : (H:ℚ)*((H:ℚ)-1)≤ (H:ℚ)^2 := by nlinarith
+  have hh3 := mul_le_mul_of_nonneg_left hm hT
+  unfold windowErrorBudget
+  push_cast [Nat.cast_sub (Nat.le_of_lt hH)]
+  nlinarith
+
+/-- The final finite certificate uses normalized scale comparisons only;
+no distribution or square-root premise remains. -/
+theorem globalFiberRecords_scale_certificate {A : Finset ℤ} {N H K : ℕ} {τ : ℚ}
+    (hS : Sidon (fun m=>m∈A)) (hbox : A⊆ markBox N) (hN : 0<N)
+    (hH : 0<H) (hK : 0<K) (hτ : 0≤ τ)
+    (h1 : (N:ℚ)+H≤ (τ^2/2)*((A.card:ℚ)*H))
+    (h2 : (N:ℚ)+H≤ (1+τ^2/2)*(A.card:ℚ)^2) :
+    let δ := 1/(2*(K:ℚ)^2)+1/(N:ℚ)+|1-(A.card:ℚ)^2/((N:ℚ)+1)|+
+      4*(A.card:ℚ)^2/(N:ℚ)*((H:ℚ)/((N:ℚ)+1)+τ)
+    ((globalFiberRecords A).card:ℚ)/(N:ℚ)^2≤
+      ((K:ℚ)+1)*((K:ℚ)^2+K+1)/(24*(K:ℚ)^3)+
+        (K:ℚ)*δ+(K:ℚ)*((K:ℚ)+1)*δ^2/2 := by
+  let E := τ*(A.card:ℚ)*H
+  have hE : 0≤ E := by unfold E; positivity
+  have hE2 : windowErrorBudget A N H≤ E^2 := window_error_from_scale A hH hτ h1 h2
+  have hh := globalFiberRecords_window_certificate hS hbox hN hH hK hE hE2
+  dsimp only at hh ⊢
+  have hHne : (H:ℚ)≠0 := by exact_mod_cast (Nat.ne_of_gt hH)
+  have hNne : (N:ℚ)≠0 := by exact_mod_cast (Nat.ne_of_gt hN)
+  have hMne : ((N:ℚ)+1)≠0 := by positivity
+  have he : actualBinError A N H K E=
+      1/(2*(K:ℚ)^2)+1/(N:ℚ)+|1-(A.card:ℚ)^2/((N:ℚ)+1)|+
+        4*(A.card:ℚ)^2/(N:ℚ)*((H:ℚ)/((N:ℚ)+1)+τ) := by
+    unfold actualBinError intervalSlack E
+    field_simp [hHne,hNne,hMne]
+    ring
+  rw [he] at hh
+  exact hh
+
+#print axioms window_error_from_scale
+#print axioms globalFiberRecords_scale_certificate
+
 end SidonLagSplit
