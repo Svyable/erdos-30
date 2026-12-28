@@ -9,6 +9,9 @@ on:
       - 'research/sidon-lag-rigidity/**'
       - '.github/workflows/sidon-lag-rigidity.yml'
   workflow_dispatch:
+concurrency:
+  group: sidon-lag-rigidity-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -34,10 +37,18 @@ jobs:
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/SignedLagRigidity.olean "$target" | tee audit.log
           lake env leanchecker -v SignedLagRigidity
+          target2=research/sidon-lag-rigidity/TranslationFiber.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target2"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationFiber.olean "$target2" | tee -a audit.log
+          lake env leanchecker -v TranslationFiber
+          target3=research/sidon-lag-rigidity/TranslationSharp.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$target3"; then exit 1; fi
+          lake env lean -DwarningAsError=true --root=research/sidon-lag-rigidity -o .lake/build/lib/lean/TranslationSharp.olean "$target3" | tee -a audit.log
+          lake env leanchecker -v TranslationSharp
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair'}
+          expected={'three_lag_mirror','pair_determines_marks','same_unique','opposite_swap','pair_magnitudes','global_mirror_rigidity','pair_determines_center','pair_determines_lag_signature','quartet_lags_at_mirror','finset_rigidity','quartet_pair_determines','hpair','disjoint_owners_mirror','same_shadow_opposite_owner_incidence','commonLags_owner_union','commonLags_card_le_three','translationGlide_signature','commonLags_three_iff','unspentCommon_three_iff','centerOf_injective','saturatedCenters_card','unspentSaturatedCenters_card','saturatedCenters_spec','unspentSaturatedCenters_spec','homometric_translation_fiber_control','unspent_three_forces_spent_step','compatible_lag_triple_packing','compatible_lag_triple_uniform','translationPairs_card_upper','unspent_translation_fiber_upper','translation_glide_overlap_control','half_integral_center_control','sidon_insert_far','even_fiber_sidon','translationPairs_card_eq_choose_of_parity','even_marks_odd_center_unspent','all_complements_admissible','unspent_translation_fiber_sharp','compatible_premise_falsifier'}
           for n in expected:
               name = 'SidonLagSplit.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
@@ -49,3 +60,5 @@ jobs:
           PY
           python3 research/sidon-lag-rigidity/check.py
           python3 -O research/sidon-lag-rigidity/check.py
+          python3 research/sidon-lag-rigidity/check_translation_fiber.py
+          python3 -O research/sidon-lag-rigidity/check_translation_fiber.py
