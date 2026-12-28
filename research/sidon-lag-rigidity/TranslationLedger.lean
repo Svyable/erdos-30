@@ -49,7 +49,7 @@ theorem triplePool_subset {A P : Finset ℤ} {U : Finset ℕ}
   obtain ⟨hs,hc⟩ := mem_powersetCard.mp hTy
   exact mem_powersetCard.mpr ⟨hs.trans (hsub y hy),hc⟩
 
-private theorem filter_card_sum_ones {α : Type*} (S : Finset α)
+theorem filter_card_sum_ones {α : Type*} (S : Finset α)
     (q : α→Prop) [DecidablePred q] :
     (S.filter q).card=∑ x∈S, if q x then 1 else 0 := by
   rw [← sum_filter]
