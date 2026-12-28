@@ -576,3 +576,80 @@ theorem hpair {A : Finset ℤ} (hS : Sidon (fun m => m ∈ A))
 #print axioms hpair
 
 end SidonLagSplit
+
+namespace SidonLagSplit
+
+/-- Reverse pair recovery: the two disjoint oriented difference owners construct
+the center and all three signed lags, instead of presupposing a quartet. -/
+theorem disjoint_owners_mirror {A : ℤ → Prop} (hS : Sidon A)
+    {p q u v w z : ℤ} (hq : 0 < q) (hpq : q < p)
+    (hu : A u) (hv : A v) (hw : A w) (hz : A z)
+    (huw : u ≠ w) (huz : u ≠ z) (hvw : v ≠ w) (hvz : v ≠ z)
+    (h1 : u-v = p+q) (h2 : w-z = p-q) :
+    ∃ t r : ℤ, 2*t = u+v+w+z ∧ 0 < r ∧ r ≠ p ∧ r ≠ q ∧
+      QuartetLags u v w z t p ∧ QuartetLags u v w z t q ∧
+      QuartetLags u v w z t r := by
+  let t : ℤ := (u+v+w+z)/2
+  have ht : 2*t = u+v+w+z := by
+    dsimp [t]
+    omega
+  have hU : u-(t-z) = q := by omega
+  have hV : v-(t-z) = -p := by omega
+  let e : ℤ := w-(t-z)
+  have he : e ≠ 0 := by
+    intro hzero
+    have hsum : u+v = w+z := by dsimp [e] at hzero; omega
+    rcases hS u v w z hu hv hw hz hsum with h | h
+    · exact huw h.1
+    · exact huz h.1
+  have heq : e ≠ q := by dsimp [e]; omega
+  have heqn : e ≠ -q := by dsimp [e]; omega
+  have hep : e ≠ p := by dsimp [e]; omega
+  have hepn : e ≠ -p := by dsimp [e]; omega
+  let r : ℤ := if 0 ≤ e then e else -e
+  have hr : 0 < r := by dsimp [r]; split_ifs <;> omega
+  have hrp : r ≠ p := by dsimp [r]; split_ifs <;> omega
+  have hrq : r ≠ q := by dsimp [r]; split_ifs <;> omega
+  refine ⟨t,r,ht,hr,hrp,hrq,?_,?_,?_⟩
+  · exact (quartet_lags_at_mirror ht).mpr (Or.inr (Or.inl (Or.inr hV)))
+  · exact (quartet_lags_at_mirror ht).mpr (Or.inl (Or.inl hU))
+  · apply (quartet_lags_at_mirror ht).mpr
+    right; right
+    change e = r ∨ e = -r
+    dsimp [r]
+    split_ifs <;> omega
+
+open Finset
+
+def reverseBloomA : Finset ℤ := {0,2,8,20,24,34}
+def reverseBloomB : Finset ℤ := {0,2,16,22,26,34}
+
+def reverseDifferenceOwners (A : Finset ℤ) (d : ℤ) : Finset (ℤ × ℤ) :=
+  (A ×ˢ A).filter fun ab => ab.1 - ab.2 = d
+
+def reverseDifferences (A : Finset ℤ) : Finset ℤ :=
+  ((A ×ˢ A).filter fun ab => ab.2 < ab.1).image fun ab => ab.1-ab.2
+
+def reverseLags : Finset ℕ := {1,5,17}
+
+/-- The tested triple contains lag one, so every occurrence is at one of
+the marked points shifted by plus or minus one. -/
+def reverseOccurrences (A : Finset ℤ) : Finset ℤ :=
+  ((A.image fun m => m+1) ∪ (A.image fun m => m-1)).filter
+    fun y => reverseLags ⊆ LagTripleAt y A
+
+theorem same_shadow_opposite_owner_incidence :
+    reverseDifferences reverseBloomA = reverseDifferences reverseBloomB ∧
+    (reverseDifferences reverseBloomA).card = 15 ∧
+    reverseDifferenceOwners reverseBloomA 6 = {(8,2)} ∧
+    reverseDifferenceOwners reverseBloomA 4 = {(24,20)} ∧
+    reverseDifferenceOwners reverseBloomB 6 = {(22,16)} ∧
+    reverseDifferenceOwners reverseBloomB 4 = {(26,22)} ∧
+    Disjoint (reverseDifferences reverseBloomA) ({1,5,17} : Finset ℤ) ∧
+    reverseOccurrences reverseBloomA = {3,7,19,25} ∧
+    reverseOccurrences reverseBloomB = {17} := by decide
+
+#print axioms disjoint_owners_mirror
+#print axioms same_shadow_opposite_owner_incidence
+
+end SidonLagSplit
