@@ -1,0 +1,51 @@
+name: Singer prime-power to Erdos30 (optional GPL subpackage)
+on:
+  pull_request:
+    paths:
+      - 'research/singer-unconditional/**'
+      - '.github/workflows/singer-unconditional-bridge.yml'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile licensed Singer dependency and exact FC bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/singer-unconditional
+          lake update
+          lake exe cache get
+          lake build SingerUnconditional
+          lake env lean -DwarningAsError=true SingerBridge.lean 2>&1 | tee singer-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path("SingerBridge.lean").read_text()
+          assert not re.search(r'\b(sorry|admit|axiom|native_decide)\b', src), "Forbidden proof shortcuts"
+          log = Path("singer-axioms.log").read_text()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          names = ["mod_sidon_to_interval", "singer_card_le_h_primePower",
+                   "singer_excess_gt_third_primePower"]
+          for short in names:
+              name = "Erdos30." + short
+              m = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(",") if x.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise AssertionError("Missing #print axioms: " + name)
+              assert actual <= allowed, (name, sorted(actual - allowed))
+              print(name, sorted(actual))
+          PY
