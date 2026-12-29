@@ -1,0 +1,230 @@
+/-
+  Erdős #30 overnight front 3 — owner-transversal finite core (internal).
+
+  Extends the wrap-ownership dichotomy (PR #17, do not merge there):
+  present wrap values are owned by unique short pairs; owners of
+  distinct present values have distinct sums (transversal); and every
+  present value is owned internally to an end cluster, or by a pair
+  touching the bulk — cross-cluster owners are excluded by separation.
+  Hence present ≤ internal capacity + bulk-touching short differences.
+  This is ONLY the finite counting core: it does not prove a uniform
+  ε, ML/OWN, or any coefficient bound.  Finite present-horn examples
+  (exact search, REPORT) show the bulk term cannot be removed without
+  a profile / bulk-V hypothesis.
+-/
+
+import Mathlib.Data.Finset.Card
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
+namespace OwnerTransversal
+
+/-- Sidon in difference form (same as WrapOwnership). -/
+def IsSidonDiff (A : Finset ℤ) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
+    a - b = c - d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
+
+/-- Wrap values of two end clusters at scale `N`. -/
+def wrapSet (L R : Finset ℤ) (N : ℤ) : Finset ℤ :=
+  (L ×ˢ R).image fun p => p.1 + N - p.2
+
+/-- Positive differences realised inside `S`. -/
+def posDiffs (S : Finset ℤ) : Finset ℤ :=
+  ((S ×ˢ S).filter fun p => p.1 < p.2).image fun p => p.2 - p.1
+
+/-- Positive differences of pairs in `A` touching the bulk `A \ (L ∪ R)`. -/
+def bulkTouchDiffs (A L R : Finset ℤ) : Finset ℤ :=
+  ((A ×ˢ A).filter fun p => p.1 < p.2 ∧ (p.1 ∉ L ∪ R ∨ p.2 ∉ L ∪ R)).image
+    fun p => p.2 - p.1
+
+theorem mem_posDiffs {S : Finset ℤ} {u : ℤ} :
+    u ∈ posDiffs S ↔ ∃ x ∈ S, ∃ y ∈ S, x < y ∧ y - x = u := by
+  constructor
+  · intro hu
+    rw [posDiffs, Finset.mem_image] at hu
+    obtain ⟨p, hp, hpu⟩ := hu
+    rw [Finset.mem_filter, Finset.mem_product] at hp
+    exact ⟨p.1, hp.1.1, p.2, hp.1.2, hp.2, hpu⟩
+  · rintro ⟨x, hx, y, hy, hlt, rfl⟩
+    rw [posDiffs, Finset.mem_image]
+    exact ⟨(x, y), Finset.mem_filter.mpr
+      ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hlt⟩, rfl⟩
+
+/-- Owner uniqueness: a positive difference has at most one owner pair. -/
+theorem owner_unique {A : Finset ℤ} (hA : IsSidonDiff A)
+    {x y x' y' : ℤ} (hx : x ∈ A) (hy : y ∈ A) (hx' : x' ∈ A) (hy' : y' ∈ A)
+    (h : y - x = y' - x') (hpos : 0 < y - x) :
+    x = x' ∧ y = y' := by
+  rcases hA y hy x hx y' hy' x' hx' h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact ⟨h2, h1⟩
+  · -- y = x' and x = y' gives y - x = -(y - x), contra positivity
+    omega
+
+/-- Transversal: owners of distinct positive differences have distinct
+sums.  The map present value ↦ owner sum is injective. -/
+theorem owner_sum_ne_of_diff_ne {A : Finset ℤ} (hA : IsSidonDiff A)
+    {x y x' y' : ℤ} (hx : x ∈ A) (hy : y ∈ A) (hx' : x' ∈ A) (hy' : y' ∈ A)
+    (hpos : 0 < y - x) (hpos' : 0 < y' - x')
+    (hdiff : y - x ≠ y' - x') :
+    x + y ≠ x' + y' := by
+  intro hsum
+  have h : x - y' = x' - y := by omega
+  rcases hA x hx y' hy' x' hx' y hy h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact hdiff (by omega)
+  · omega
+
+/-- Internal difference sets of disjoint clusters in a Sidon set are
+disjoint (positive differences are uniquely owned). -/
+theorem posDiffs_disjoint {A L R : Finset ℤ} (hA : IsSidonDiff A)
+    (hL : L ⊆ A) (hR : R ⊆ A) (hdisj : Disjoint L R) :
+    Disjoint (posDiffs L) (posDiffs R) := by
+  rw [Finset.disjoint_left]
+  intro u huL huR
+  rw [mem_posDiffs] at huL huR
+  obtain ⟨x, hxL, y, hyL, hlt, hu⟩ := huL
+  obtain ⟨x', hxR, y', hyR, hlt', hu'⟩ := huR
+  have h := owner_unique hA (hL hxL) (hL hyL) (hR hxR) (hR hyR)
+    (by omega : y - x = y' - x') (by omega)
+  -- x = x' ∈ L ∩ R contradicts disjointness
+  have hmem : x ∈ L ∩ R := Finset.mem_inter.mpr ⟨hxL, h.1 ▸ hxR⟩
+  rw [Finset.disjoint_iff_inter_eq_empty] at hdisj
+  rw [hdisj] at hmem
+  exact Finset.notMem_empty x hmem
+
+/-- Internal capacity: `|Δ⁺(S)| ≤ |S|²` (image of the pair set). -/
+theorem card_posDiffs_le {S : Finset ℤ} :
+    (posDiffs S).card ≤ S.card * S.card := by
+  unfold posDiffs
+  calc (((S ×ˢ S).filter fun p => p.1 < p.2).image fun p => p.2 - p.1).card
+      ≤ ((S ×ˢ S).filter fun p => p.1 < p.2).card := Finset.card_image_le
+    _ ≤ (S ×ˢ S).card := Finset.card_filter_le _ _
+    _ = S.card * S.card := Finset.card_product S S
+
+/-- Sharp internal capacity: `2·|Δ⁺(S)| ≤ |S|²`, since positive and
+negative differences are disjoint subsets of all `|S|²` pair differences
+with equal cardinality.  At profile scale this matches `|W_τ|` to
+leading order, so internal owners alone cannot absorb the present horn
+with any margin. -/
+theorem two_mul_card_posDiffs_le {S : Finset ℤ} :
+    2 * (posDiffs S).card ≤ S.card * S.card := by
+  set P := posDiffs S with hP
+  set Q := P.image (fun u => -u) with hQ
+  have hQcard : Q.card = P.card :=
+    Finset.card_image_of_injective P (fun a b h => by omega)
+  have hdisj : Disjoint P Q := by
+    rw [Finset.disjoint_left]
+    intro u hu huQ
+    rw [mem_posDiffs] at hu
+    obtain ⟨x, -, y, -, hlt, hu_eq⟩ := hu
+    rw [hQ, Finset.mem_image] at huQ
+    obtain ⟨v, hv, hvu⟩ := huQ
+    rw [mem_posDiffs] at hv
+    obtain ⟨x', -, y', -, hlt', hv_eq⟩ := hv
+    omega
+  have hsub : P ∪ Q ⊆ (S ×ˢ S).image (fun p => p.2 - p.1) := by
+    intro u hu
+    rw [Finset.mem_union] at hu
+    rcases hu with hu | hu
+    · rw [mem_posDiffs] at hu
+      obtain ⟨x, hx, y, hy, -, hu_eq⟩ := hu
+      exact Finset.mem_image.mpr
+        ⟨(x, y), Finset.mem_product.mpr ⟨hx, hy⟩, hu_eq⟩
+    · rw [hQ, Finset.mem_image] at hu
+      obtain ⟨v, hv, hvu⟩ := hu
+      rw [mem_posDiffs] at hv
+      obtain ⟨x, hx, y, hy, -, hv_eq⟩ := hv
+      exact Finset.mem_image.mpr
+        ⟨(y, x), Finset.mem_product.mpr ⟨hy, hx⟩, by omega⟩
+  have h1 : (P ∪ Q).card = P.card + Q.card :=
+    Finset.card_union_of_disjoint hdisj
+  have h2 : (P ∪ Q).card ≤ ((S ×ˢ S).image (fun p => p.2 - p.1)).card :=
+    Finset.card_le_card hsub
+  have h3 : ((S ×ˢ S).image (fun p => p.2 - p.1)).card ≤ S.card * S.card := by
+    calc ((S ×ˢ S).image (fun p => p.2 - p.1)).card
+        ≤ (S ×ˢ S).card := Finset.card_image_le
+      _ = S.card * S.card := Finset.card_product S S
+  omega
+
+/-- Owner-transversal counting core.  Under separation
+(`B < r - l` for `l ∈ L, r ∈ R`) and wrap bound (`u ≤ B` on `W`),
+every present wrap value is owned inside `L`, inside `R`, or by a
+bulk-touching pair.  Cross-cluster owners cannot own a wrap value. -/
+theorem present_subset {A L R : Finset ℤ} {N B : ℤ}
+    (hL : L ⊆ A) (hR : R ⊆ A)
+    (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
+    (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
+    (wrapSet L R N) ∩ posDiffs A ⊆
+      posDiffs L ∪ posDiffs R ∪ bulkTouchDiffs A L R := by
+  intro u hu
+  rw [Finset.mem_inter] at hu
+  obtain ⟨huW, huΔ⟩ := hu
+  rw [mem_posDiffs] at huΔ
+  obtain ⟨x, hxA, y, hyA, hlt, hu_eq⟩ := huΔ
+  by_cases hxbulk : x ∈ L ∪ R
+  · by_cases hybulk : y ∈ L ∪ R
+    · -- both endpoints in clusters: classify
+      rw [Finset.mem_union] at hxbulk hybulk
+      rcases hxbulk with hxL | hxR <;> rcases hybulk with hyL | hyR
+      · exact Finset.mem_union_left _ (Finset.mem_union_left _
+          (mem_posDiffs.mpr ⟨x, hxL, y, hyL, hlt, hu_eq⟩))
+      · -- cross L→R: separation contradicts u ≤ B
+        exfalso
+        have h1 := hsep x hxL y hyR
+        have h2 := hW u huW
+        omega
+      · -- cross R→L: separation gives y < x, contra x < y
+        exfalso
+        have h1 := hsep y hyL x hxR
+        have h2 := hW u huW
+        omega
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _
+          (mem_posDiffs.mpr ⟨x, hxR, y, hyR, hlt, hu_eq⟩))
+    · -- y in bulk
+      refine Finset.mem_union_right _ ?_
+      simp only [bulkTouchDiffs, Finset.mem_image, Finset.mem_filter,
+        Finset.mem_product]
+      exact ⟨(x, y), ⟨⟨hxA, hyA⟩, hlt, Or.inr hybulk⟩, hu_eq⟩
+  · -- x in bulk
+    refine Finset.mem_union_right _ ?_
+    simp only [bulkTouchDiffs, Finset.mem_image, Finset.mem_filter,
+      Finset.mem_product]
+    exact ⟨(x, y), ⟨⟨hxA, hyA⟩, hlt, Or.inl hxbulk⟩, hu_eq⟩
+
+/-- Present count ≤ internal capacity + bulk-touching differences. -/
+theorem present_le_internal_add_bulk {A L R : Finset ℤ} {N B : ℤ}
+    (hL : L ⊆ A) (hR : R ⊆ A)
+    (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
+    (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
+    ((wrapSet L R N) ∩ posDiffs A).card ≤
+      (posDiffs L).card + (posDiffs R).card + (bulkTouchDiffs A L R).card := by
+  calc ((wrapSet L R N) ∩ posDiffs A).card
+      ≤ (posDiffs L ∪ posDiffs R ∪ bulkTouchDiffs A L R).card :=
+        Finset.card_le_card (present_subset hL hR hsep hW)
+    _ ≤ (posDiffs L ∪ posDiffs R).card + (bulkTouchDiffs A L R).card :=
+        Finset.card_union_le _ _
+    _ ≤ ((posDiffs L).card + (posDiffs R).card) + (bulkTouchDiffs A L R).card := by
+        have := Finset.card_union_le (posDiffs L) (posDiffs R)
+        omega
+
+/-- Bulk deficit form: bulk-touching short differences must cover any
+present excess over internal capacity `|L|² + |R|²`.  Pricing this bulk
+term (bulk-V excess) or bounding present away from `|L|·|R|` (missing
+horn) is exactly the remaining owner-transversal gate — not proved here. -/
+theorem bulk_ge_present_sub_internal {A L R : Finset ℤ} {N B : ℤ}
+    (hL : L ⊆ A) (hR : R ⊆ A)
+    (hsep : ∀ l ∈ L, ∀ r ∈ R, B < r - l)
+    (hW : ∀ u ∈ wrapSet L R N, u ≤ B) :
+    2 * ((wrapSet L R N) ∩ posDiffs A).card -
+        (L.card * L.card + R.card * R.card) ≤
+      2 * (bulkTouchDiffs A L R).card := by
+  have h1 := present_le_internal_add_bulk hL hR hsep hW
+  have h2 := two_mul_card_posDiffs_le (S := L)
+  have h3 := two_mul_card_posDiffs_le (S := R)
+  omega
+
+end OwnerTransversal
+
+#print axioms OwnerTransversal.owner_unique
+#print axioms OwnerTransversal.owner_sum_ne_of_diff_ne
+#print axioms OwnerTransversal.posDiffs_disjoint
+#print axioms OwnerTransversal.present_le_internal_add_bulk
+#print axioms OwnerTransversal.bulk_ge_present_sub_internal
