@@ -88,3 +88,8 @@ Route: finite-field perfect difference sets (Singer 1938). Gap: no perfect
 difference set API in Mathlib; the construction (projective planes over
 `𝔽_q`, `q` prime power) would have to be built from scratch. Status: open,
 unlinked, sorry in fc.
+
+## License
+
+Apache License 2.0 — see `LICENSE`. Attribution and license scope
+for copied/ported material: see `NOTICE.md`.
