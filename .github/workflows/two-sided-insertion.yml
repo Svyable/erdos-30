@@ -1,0 +1,35 @@
+name: Two-sided Sidon insertion and wrap repair
+on:
+  pull_request:
+    paths:
+      - 'research/two-sided-insertion/**'
+      - 'research/wrap-rank-obstruction/**'
+      - 'research/renewal-deficit-port/**'
+      - 'research/singer-gap-unbounded/check_dilates.py'
+      - '.github/workflows/two-sided-insertion.yml'
+      - 'Erdos30.lean'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install elan
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact-head dual-toolchain proof and replay
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          bash research/two-sided-insertion/verify.sh

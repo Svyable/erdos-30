@@ -1,0 +1,64 @@
+name: Singer short inverse and signed energy gate
+on:
+  pull_request:
+    paths:
+      - 'research/singer-short-inverse/**'
+      - 'research/singer-gap-unbounded/check_dilates.py'
+      - '.github/workflows/singer-short-inverse.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Literal-head proof and replay
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "HEAD=$(git rev-parse HEAD)"
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/singer-short-inverse/ShortInverse.lean 2>&1 | tee short-inverse.log
+          lake env lean -DwarningAsError=true research/singer-short-inverse/EnergyGate.lean 2>&1 | tee energy-gate.log
+          python3 research/singer-short-inverse/check_inverse.py
+          python3 -O research/singer-short-inverse/check_inverse.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          log = Path('short-inverse.log').read_text() + '\n' + Path('energy-gate.log').read_text()
+          names = []
+          for path in Path('research/singer-short-inverse').glob('*.lean'):
+              code = re.sub(r'/-.*?-/', '', path.read_text(), flags=re.S)
+              if re.search(r'\b(sorry|admit|native_decide|axiom)\b', code):
+                  raise SystemExit('forbidden proof escape: '+str(path))
+              names.extend(re.findall(r'^#print axioms ([^\s]+)', code, flags=re.M))
+          if len(names) < 17:
+              raise SystemExit('incomplete named axiom inventory')
+          for name in names:
+              m = re.search(re.escape("'"+name+"'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if m:
+                  actual = {x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('missing audit: '+name)
+              if not actual <= allowed:
+                  raise SystemExit((name,actual))
+              print(name,sorted(actual))
+          PY

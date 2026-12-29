@@ -1,0 +1,67 @@
+name: Singer moment wall and cyclic inverse
+
+on:
+  pull_request:
+    paths:
+      - 'research/singer-moment-wall/**'
+      - 'research/singer-gap-unbounded/check_dilates.py'
+      - '.github/workflows/singer-moment-wall.yml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify literal head, arithmetic proofs, and integer replay
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "HEAD=$(git rev-parse HEAD)"
+          lake exe cache get
+          lake env lean -DwarningAsError=true research/singer-moment-wall/MomentWall.lean 2>&1 | tee moment-wall.log
+          lake env lean -DwarningAsError=true research/singer-moment-wall/BoxKernel.lean 2>&1 | tee box-kernel.log
+          python3 research/singer-moment-wall/check_wall.py
+          python3 -O research/singer-moment-wall/check_wall.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for path in Path('research/singer-moment-wall').glob('*.lean'):
+              source = re.sub(r'/-.*?-/', '', path.read_text(), flags=re.S)
+              if re.search(r'\b(sorry|admit|native_decide|axiom)\b', source):
+                  raise SystemExit(f'Forbidden declaration or tactic: {path}')
+          log = Path('moment-wall.log').read_text() + '\n' + Path('box-kernel.log').read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          names = (
+              'exact_mass', 'exact_first_moment', 'exact_second_moment',
+              'support_bounds', 'no_vacancy_moment_histogram', 'quadratic_split',
+              'integer_binary_rigidity', 'box_kernel', 'box_injective',
+              'two_box_cancellation')
+          for suffix in names:
+              name = 'Erdos30.SingerMomentWall.' + suffix
+              match = re.search(re.escape("'" + name + "'") + r" depends on axioms: \[([^\]]*)\]", log)
+              if match:
+                  actual = {x.strip() for x in match.group(1).split(',') if x.strip()}
+              elif "'" + name + "' does not depend on any axioms" in log:
+                  actual = set()
+              else:
+                  raise SystemExit('Missing report: ' + name)
+              if not actual <= allowed:
+                  raise SystemExit((name, actual))
+              print(name, sorted(actual))
+          PY
