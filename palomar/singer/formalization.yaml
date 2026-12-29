@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 30, Singer variant: h(N) ≥ (1 − o(1))√N"
+  description: >-
+    Lean 4 formalization of the Singer variant of Erdős Problem 30 as stated in google-deepmind/formal-conjectures (erdos_30.variants.singer): for every ε > 0, eventually (1 − ε)√N ≤ h(N), where h(N) is the maximum size of a Sidon set in {1, …, N}. Proved via the Bose–Chowla/Singer Sidon construction (a Sidon set of size p in [1, p² − 1] for prime p) combined with prime gaps o(x) from a vendored medium-strength prime number theorem. Classical result (Singer 1938; Bose–Chowla 1962/63), formalized — not new mathematics. This entry is the singer variant only; the Erdős–Turán upper bound and the isEquivalent_sqrt and CHO §2 variants in the same repository are separate entries.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B75"]
+
+sources:
+  - title: "A theorem in finite projective geometry and some applications to number theory"
+    authors: ["James Singer"]
+    id: "Si38"
+    type: "article"
+    location: "Trans. Amer. Math. Soc. 43 (1938), 377–385"
+    relationship: "formalizes"
+    author_endorsement: "n/a"
+  - title: "Theorems in the additive theory of numbers"
+    authors: ["R. C. Bose", "S. Chowla"]
+    type: "article"
+    location: "Comment. Math. Helv. 37 (1962/63), 141–147"
+    relationship: "formalizes"
+    author_endorsement: "n/a"
+
+related_formalizations:
+  - id: "PALOMAR-2026-11-29-000061"
+    relationship: "other"
+    note: "Registers Lindström's bound h(N) ≤ √N + N^(1/4) + 1 (among other results); that statement is not re-registered here."
+  - id: "PALOMAR-2026-12-03-000049"
+    relationship: "other"
+    note: "nyapicom's Balogh–Füredi–Roy (0.998) and O'Bryant (0.99703) upper bounds for Erdős Problem 30; different variants from this entry."
+
+status:
+  scope: "Formalized: Erdos30.erdos_30.variants.singer only, as stated in Challenge.lean in this directory."
+  sorry_count: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
