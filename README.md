@@ -1,90 +1,50 @@
-# Erdős 30 — Erdős–Turán upper bound (Attacker 30)
+# Erdős Problem 30: the size of Sidon sets, in Lean 4
 
-## Problem (one line)
+A **Sidon set** is a set of integers whose pairwise sums are all different. Let `h(N)` be the largest size of a Sidon set inside `{1, …, N}`. [Erdős Problem 30](https://www.erdosproblems.com/30) asks whether `h(N) = √N + O(N^ε)` for every `ε > 0`.
 
-`h(N)` = max size of a Sidon set in `{1, …, N}`. Erdős–Turán proved
-`h(N) ≤ N^{1/2} + O(N^{1/4})`; Singer proved `h(N) ≥ (1−o(1)) N^{1/2}`.
+**That question is open, and this repository does not settle it.** What you will find here are complete Lean proofs of the classical bounds from both sides, and a research folder on what stands in the way of better ones.
 
-## Verification (done firsthand, 2026-12-08)
+## What is proved
 
-- **erdosproblems.com/30** (read live): problem is OPEN — asks whether
-  `h(N) = N^{1/2} + O_ε(N^ε)` for every `ε > 0`. It records the ET bound
-  `N^{1/2} + O(N^{1/4})`, Lindström's sharp form `h(N) ≤ N^{1/2} + N^{1/4} + 1`,
-  the BFR/O'Bryant/CHO refinements, and Singer's lower bound.
-- **fc `30.lean`** (local clone HEAD `356751ee`, re-checked against upstream
-  `main` the same day): `erdos_turan` still a `sorry` (line 81) with NO
-  `formal_proof` link; `lindstrom` still carries the Palomar link
-  `PALOMAR-2026-11-29-000061` (line 88) and is still a `sorry` in fc;
-  `singer` still a `sorry` (line 126). The textbook lemmas
-  (`elementary_difference_count`, `distinct_sums_card`,
-  `erdos_turan_counting`, `lindstrom_weak`) are proved in fc. The fc
-  statement matches the problem page.
-- **Palomar `PALOMAR-2026-11-29-000061`** (read live via
-  `data.palomar-registry.org`): registered, v1, title "Erdos Combinatorial
-  Number Theory Formalizations (#1, #30, #329, #350, #470)", source
-  `aimer-qz/erdos-406-lean4-certified` @ `b3f9d64`, toolchain v4.36.0. Its
-  theorem list contains `PalomarErdos.erdos_30_lindstrom` — the Lindström
-  bound — and NO `erdos_turan` asymptotic variant. Its `Erdos30.lean`
-  (371 lines, sorry-free, `#print axioms` checked) is the Lean source this
-  package adapts. **Do not duplicate the Lindström registration.**
+| Result | Lean declaration | Mathematics due to |
+| --- | --- | --- |
+| `h(N) ≤ √N + N^(1/4) + 1` | [`Erdos30.lindstrom`](Erdos30.lean) | Lindström (1969) |
+| `h(N) ≤ √N + O(N^(1/4))` | [`Erdos30.erdos_turan`](Solution.lean) | Erdős and Turán (1941) |
+| `h(N) ≥ (1 − ε)√N` for all large `N` | [`Erdos30.erdos_30.variants.singer`](Singer.lean) | Singer (1938), through a Bose–Chowla construction |
+| `h(N) ~ √N` | [`Erdos30.erdos_30.variants.isEquivalent_sqrt`](IsEquivalentSqrt.lean) | the two bounds combined |
+| `h(N) ≤ √N + 0.99529·N^(1/4) + C` | [`cho_s2`](ChoS2b.lean) | Carter, Hunter and O'Bryant, [§2](https://arxiv.org/abs/2310.20032) |
 
-## Novelty verdict
+These are formalizations of known theorems, not new mathematics. The last row is the bound the authors prove by hand. Their stronger computer-assisted coefficient, 0.98183, is not formalized here.
 
-**Not a new theorem.** This is a formalization of the classical
-Erdős–Turán (1941) / Lindström (1969) upper bound. The only new formal
-content is the `∃ C` asymptotic packaging (`C = 2`) of the already-registered
-Lindström bound, re-targeted to the fc `IsSidon` / `maxSidonSubsetCard` API.
-Labelled as such in every file and in `formalization.yaml`.
+The proofs contain no `sorry` and depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). [CI](https://github.com/Svyable/erdos-30/actions/workflows/verify.yml) rebuilds them and audits the axioms on every change to `main` ([December 28, 2026 run](https://github.com/Svyable/erdos-30/actions/runs/52383198285)). `Challenge.lean` contains `sorry` on purpose: it holds the bare statements that `Solution.lean` is compared against, and no proof imports it.
 
-## Proof route
+## Check it yourself
 
-Lindström's counting argument (see `Erdos30.lean` header): order `A` as
-`a₀ < … < a_{m−1}`, step bound `k = ⌊N^{1/4}⌋ + 1`. The `T = km − k(k+1)/2`
-step-`r` differences (`1 ≤ r ≤ k`) are distinct by the Sidon property, so
-`T(T+1)/2 ≤ Σ` of them; telescoping gives `Σ ≤ k(k+1)/2 · N`; hence
-`T² ≤ k(k+1)N`, and `m ≤ √N + √N/(2k) + (k+1)/2 ≤ √N + N^{1/4} + 1`.
-Then `erdos_turan` follows with `C = 2` since `1 ≤ N^{1/4}` for `N ≥ 1`.
-
-## Files
-
-- `Challenge.lean` — fc-identical statements (`erdos_turan`, `lindstrom`),
-  sorry-marked; vendored fc Sidon API. Never imported by `Solution.lean`.
-- `Erdos30.lean` — the proof: `sidon_card_le_lindstrom` + `lindstrom`
-  (sorry-free goal), adapted from the registered entry (see its header).
-- `Solution.lean` — `erdos_turan` from `lindstrom`, `C = 2`.
-- `formalization.yaml` — DRAFT Palomar metadata (fill repo/commit on tap).
-- `lakefile.toml`, `lean-toolchain` — v4.35.0-rc2, Mathlib v4.35.0-rc2.
-
-## Build
-
-Needs Mathlib v4.35.0-rc2 oleans. Sibling dirs with a built copy:
-`~/workspace/erdos-cook/erdos-514`, `erdos-1168`, `erdos-1218-palomar`.
-Set up `.lake/packages` by symlinking those packages (same revisions as
-`erdos-1168/lake-manifest.json`) and run:
+With [Lean installed](https://lean-lang.org/install/):
 
 ```bash
-export PATH="$HOME/.elan/bin:$PATH"
+git clone https://github.com/Svyable/erdos-30
+cd erdos-30
+lake exe cache get
 lake build
+lake env lean Singer.lean      # prints the axioms Singer's bound uses
 ```
 
-`lake build` (no `--wfail`) tolerates the `sorry` warnings in
-`Challenge.lean`; `Solution.lean` / `Erdos30.lean` must be sorry-free.
-`#print axioms` at the end of both files is the axiom check.
+The toolchain is pinned to Lean and Mathlib v4.35.0-rc2. `lake build` warns about the intentional `sorry`s in `Challenge.lean`.
 
-## What remains (needs Sven's tap — nothing submitted)
+## Where things are
 
-1. Build on this cell; fix any v4.36.0 → v4.35.0-rc2 drift (see Build above).
-2. Sven's tap → submit a new Palomar entry for `erdos_turan` (the `∃ C`
-   variant only — NOT lindstrom), then an fc PR adding the `formal_proof`
-   link to `erdos_30.variants.erdos_turan` (per fc `AGENTS.md` / `PROOFS.md`).
-3. Singer as second burner only after `erdos_turan` lands: needs perfect
-   difference sets, which are NOT in Mathlib — that is the gap. Do not start
-   it inside this package.
+- `Erdos30.lean`, `Solution.lean`: the upper bounds.
+- `SingerCore.lean`, `Singer.lean`, `IsEquivalentSqrt.lean`: the lower bound and the asymptotic.
+- `ChoS2.lean`, `ChoS2b.lean`: the 0.99529 bound.
+- `Erdos44*.lean`: related results on extending Sidon sets ([Erdős Problem 44](https://www.erdosproblems.com/44)).
+- [`research/`](research/): exploratory work on gaps, repair, collisions and endpoint structure. Each folder states its own scope, and some contain conditional results or failed routes.
+- [`research/PACKAGING-NOTES.md`](research/PACKAGING-NOTES.md): earlier provenance and registry notes.
 
-## Singer (second burner, not started)
+## Credit
 
-`erdos_30.variants.singer`: `∀ ε > 0, ∀ᶠ N, (1 − ε)·√N ≤ h N`.
-Route: finite-field perfect difference sets (Singer 1938). Gap: no perfect
-difference set API in Mathlib; the construction (projective planes over
-`𝔽_q`, `q` prime power) would have to be built from scratch. Status: open,
-unlinked, sorry in fc.
+- The Lindström proof is adapted from [`aimer-qz/erdos-406-lean4-certified`](https://github.com/aimer-qz/erdos-406-lean4-certified), registered as PALOMAR-2026-11-29-000061.
+- The lower bound needs primes in short intervals. That comes from the prime number theorem in [PrimeNumberTheoremAnd](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd), vendored here.
+- Definitions and problem statements follow [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures).
+
+Corrections are welcome, especially a mismatch between a Lean statement and its source. Please [open an issue](https://github.com/Svyable/erdos-30/issues/new).
